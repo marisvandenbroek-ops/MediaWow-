@@ -5,13 +5,18 @@ W,H,FPS=1080,1920,30
 txt=Image.open(S+'tekst2.png').convert('RGBA'); txt=txt.crop(txt.getbbox())
 BG=Image.open('achtergrond-hip.jpg').convert('RGB')
 beats=[3.85+0.58*k for k in range(13)]
-def tscale(t):   # tekst groeit in stappen mee met de 'knijp' van de vingers, zoals in het sjabloon
-    if t<4.0: return 0
-    steps=[(4.0,0.0,0.2),(4.85,0.2,0.53),(5.55,0.53,1.0)]
-    s=0
-    for t0,a,b in steps:
-        if t>=t0: k=min((t-t0)/0.08,1); s=a+(b-a)*(1-(1-k)**2)
-    return s
+# exact gemeten uit de sjabloon-tekst in haar eigen video: (start, hoogte, middelpunt x, y)
+STEPS=[(4.40,170,536,945),(4.93,460,531,922),(5.60,833,523,892)]
+def tstate(t):
+    cur=None
+    for i,(t0,h,cx,cy) in enumerate(STEPS):
+        if t>=t0:
+            k=min((t-t0)/0.07,1)
+            if i==0: cur=(h*k,cx,cy)
+            else:
+                ph,px,py=STEPS[i-1][1:]
+                e=1-(1-k)**2; cur=(ph+(h-ph)*e,px+(cx-px)*e,py+(cy-py)*e)
+    return cur
 dec=subprocess.Popen(['ffmpeg','-loglevel','error','-c:v','libvpx-vp9','-i',S+'cut.webm','-f','rawvideo','-pix_fmt','rgba','-'],stdout=subprocess.PIPE)
 enc=subprocess.Popen(['ffmpeg','-loglevel','error','-y','-f','rawvideo','-pix_fmt','rgb24','-s',f'{W}x{H}','-r',str(FPS),'-i','-','-i','eigen-tekst.mov','-map','0:v','-map','1:a?','-c:v','libx264','-pix_fmt','yuv420p','-crf','18','-c:a','aac','-shortest','-movflags','+faststart','dans-reel-hip.mp4'],stdin=subprocess.PIPE)
 f=0
@@ -25,10 +30,10 @@ while True:
         if 0<=t-bt<0.12: bg=ImageEnhance.Brightness(bg).enhance(1.06)
     MS=1.06; me2=rgb.resize((int(W*MS),int(H*MS))); a2=a.resize(me2.size); ox=(W-me2.width)//2; oy=H-me2.height+40
     bg.paste(me2,(ox,oy),a2); im=bg
-    s=tscale(t)
-    if s>0.01:
-        tw,th=int(txt.width*s*0.92),int(txt.height*s*0.92); tt=txt.resize((tw,th),Image.BICUBIC)
-        cx,cy=540,int(920*MS+oy)
+    st=tstate(t)
+    if st and st[0]>8:
+        th=int(st[0]); tw=int(txt.width*th/txt.height); tt=txt.resize((tw,th),Image.BICUBIC)
+        cx=int(st[1]*MS+ox); cy=int(st[2]*MS+oy)
         im.paste(tt,(cx-tw//2,cy-th//2),tt)
     z=1.0+0.03*min(t/3.85,1)
     for b in beats:
