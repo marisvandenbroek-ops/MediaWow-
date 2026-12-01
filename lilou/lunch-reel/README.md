@@ -85,7 +85,7 @@ REEL=reel-opening.html FRAMES=frames-opening node render.js video
 
 `reel-lunchtijd.html` → `export/lilou-een-lunch-bij-lilou.mp4` (15,2 s) en een cover.
 Elke foto krijgt een tijdstip, en bovenin loopt een tijdlijn van 12:00 naar 14:30:
-12:00 "Morgen gaan de deuren open." · 12:04 "Eerst bubbels." · 12:15 "Iets kleins vooraf." · 12:40 "Dan het echte werk." · 13:10 "Vers van de pas." · 13:45 "Nog eentje dan." · 14:30 "Niemand die op de klok kijkt."
+12:00 Mark op de bank, "Morgen gaan de deuren open." · 12:04 "Eerst bubbels." · 12:15 "Iets kleins vooraf." · 12:40 "Dan het echte werk." · 13:10 "Vers van de pas." · 13:45 "Nog eentje dan." · 14:30 "Niemand die op de klok kijkt."
 Daarna volgt de eindkaart: "Lunch of diner?" en "Reserveer op lilou-ede.nl". De muziek is `audio/house-groovy.mp3` en de knippen vallen op de tel.
 
 ```bash
