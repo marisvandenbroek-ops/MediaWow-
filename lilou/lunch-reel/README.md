@@ -91,3 +91,14 @@ Daarna volgt de eindkaart: "Lunch of diner?" en "Reserveer op lilou-ede.nl". De 
 ```bash
 REEL=reel-lunchtijd.html FRAMES=frames-lunchtijd node render.js video
 ```
+
+### Versie 2: `reel-wow.html` (dezelfde export-naam)
+
+- **Foto's:** puur, zonder donkere overlay of filter.
+- **Tijdkaart:** een compacte terracotta kaart onderin met de tijdlijn. De cijfers rollen door als een vertrekbord, en de regels schuiven per moment.
+- **Overgangen:** swipes met bewegingsonscherpte en een punch-zoom op elke tel.
+- **Einde:** de kaart schiet weg vlak voor de eindkaart "Lunch of diner?".
+
+```bash
+REEL=reel-wow.html FRAMES=frames-wow node render.js video
+```

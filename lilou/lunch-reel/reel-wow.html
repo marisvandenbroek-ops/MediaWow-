@@ -1,0 +1,149 @@
+<!doctype html>
+<html lang="nl"><head><meta charset="utf-8">
+<!-- "Een lunch bij LILOU" v2: pure foto's (geen overlay), terracotta tijdkaart met rollende cijfers,
+     whip-overgangen en punch-zooms op de beat van house-groovy.mp3 (123 BPM). -->
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:opsz,wght@9..40,400;9..40,500;9..40,600&display=block" rel="stylesheet">
+<style>
+@font-face{font-family:Vonca;src:url(fonts/Vonca-Light.woff) format('woff');font-weight:300}
+@font-face{font-family:Vonca;src:url(fonts/Vonca-Regular.woff) format('woff');font-weight:400}
+:root{--terra:#8F2509;--ivory:#FFFDF8;--ink:#17110E}
+*{margin:0;padding:0;box-sizing:border-box}
+html,body{width:1080px;height:1920px;overflow:hidden;background:var(--ink)}
+.scene{position:absolute;inset:0;overflow:hidden;display:none}
+.ph{position:absolute;inset:-2px;background-size:cover;background-position:center;will-change:transform,filter}
+.c{position:absolute;left:0;right:0;text-align:center;color:var(--ivory)}
+.d{font-family:Vonca,serif;font-weight:300;line-height:.95;letter-spacing:-.02em;white-space:nowrap}
+.i{font-style:italic}
+.cap{font-family:"DM Sans",sans-serif;font-weight:500;font-size:22px;letter-spacing:.3em;text-transform:uppercase}
+.m{overflow:hidden;display:block;padding:0 0 .12em}
+.m>span{display:inline-block;will-change:transform}
+.fade{will-change:opacity,transform}
+.terra{background:var(--terra)}
+/* tijdkaart */
+#card{position:absolute;left:72px;top:1150px;width:660px;z-index:60;background:var(--terra);color:var(--ivory);
+  padding:28px 44px 30px;box-shadow:0 24px 70px rgba(23,17,14,.28);will-change:transform}
+#prog{position:relative;height:22px;margin-bottom:16px}
+#prog .a,#prog .b{position:absolute;top:0}#prog .a{left:0}#prog .b{right:0}
+#prog .track{position:absolute;left:110px;right:110px;top:10px;height:2px;background:rgba(255,253,248,.35)}
+#prog .fill{position:absolute;left:0;top:0;bottom:0;background:var(--ivory)}
+#prog .dot{position:absolute;top:-6px;width:14px;height:14px;border-radius:50%;background:var(--ivory);margin-left:-7px}
+#clock{font-family:Vonca,serif;font-weight:400;font-size:165px;line-height:1;letter-spacing:-.02em;height:165px;display:flex}
+.dg{position:relative;overflow:hidden;width:.56em;height:1em;text-align:center}
+.dg.colon{width:.3em}
+.dg span{position:absolute;left:0;right:0;top:0;will-change:transform}
+#lines{position:relative;height:126px;margin-top:12px}
+.ln{position:absolute;left:0;top:0;font-family:Vonca,serif;font-weight:300;font-size:58px;line-height:1.05;white-space:nowrap}
+.ln div{overflow:hidden;padding-bottom:.08em}.ln div span{display:inline-block;will-change:transform}
+</style></head><body>
+
+<section class="scene" id="s1"><div class="ph" style="background-image:url(foto/mark-bank.jpeg);background-position:45% 45%"></div></section>
+<section class="scene" id="s2"><div class="ph" style="background-image:url(foto/champagne.jpeg)"></div></section>
+<section class="scene" id="s3"><div class="ph" style="background-image:url(foto/bites.jpeg)"></div></section>
+<section class="scene" id="s4"><div class="ph" style="background-image:url(foto/gerecht-1.jpeg)"></div></section>
+<section class="scene" id="s5"><div class="ph" style="background-image:url(foto/opmaken.jpeg);background-position:40% 50%"></div></section>
+<section class="scene" id="s6"><div class="ph" style="background-image:url(foto/glazen.jpeg)"></div></section>
+<section class="scene" id="s7"><div class="ph" style="background-image:url(foto/gerecht-2.jpeg)"></div></section>
+
+<div id="card">
+  <div id="prog" class="cap"><span class="a">12:00</span><div class="track"><div class="fill"></div><div class="dot"></div></div><span class="b">14:30</span></div>
+  <div id="clock"></div>
+  <div id="lines"></div>
+</div>
+
+<section class="scene terra" id="s8">
+  <div class="c" style="top:250px"><img id="logo" src="img/logo-o-ivory.png" style="width:600px;height:600px;will-change:transform"></div>
+  <div class="c" style="top:850px">
+    <div class="d m" style="font-size:190px"><span>Lunch</span></div>
+    <div class="d m i" style="font-size:190px"><span>of diner?</span></div>
+  </div>
+  <div class="c cap fade" style="top:1260px;line-height:2.1;font-size:25px">Vanaf morgen · woensdag t/m zondag<br>Lunch vanaf 12:00 · Diner vanaf 17:00</div>
+  <div class="c fade" style="top:1420px">
+    <span style="display:inline-block;background:var(--ivory);color:var(--terra);font-family:'DM Sans';font-weight:600;font-size:28px;letter-spacing:.2em;text-transform:uppercase;padding:32px 50px">Reserveer op lilou-ede.nl</span>
+  </div>
+</section>
+
+<script>
+const B=0.4876;
+const SC=[
+  {id:'s1',at:0,  t:'12:00',l:['Morgen gaan','de deuren open.']},
+  {id:'s2',at:5,  t:'12:04',l:['Eerst','bubbels.']},
+  {id:'s3',at:8,  t:'12:15',l:['Iets kleins','vooraf.']},
+  {id:'s4',at:11, t:'12:40',l:['Dan het','echte werk.']},
+  {id:'s5',at:14, t:'13:10',l:['Vers','van de pas.']},
+  {id:'s6',at:17, t:'13:45',l:['Nog eentje','dan.']},
+  {id:'s7',at:20, t:'14:30',l:['Niemand die','op de klok kijkt.']},
+].map(s=>({...s,at:s.at*B}));
+const ENDA=23*B, END=30*B, WIPE=0.42, WH=0.13;   // WH: halve duur van de whip
+const cl=x=>Math.min(Math.max(x,0),1);
+const eo=x=>1-Math.pow(1-cl(x),4);
+const eio=x=>{x=cl(x);return x<.5?8*x**4:1-Math.pow(-2*x+2,4)/2};
+const back=x=>{x=cl(x);const c=1.6;return 1+(c+1)*Math.pow(x-1,3)+c*Math.pow(x-1,2)};  // ease-out met overshoot
+const mins=s=>{const [h,m]=s.split(':').map(Number);return h*60+m};
+const fmt=v=>{v=Math.round(v);return String(Math.floor(v/60)).padStart(2,'0')+':'+String(v%60).padStart(2,'0')};
+
+// cijfers als rollende kolommen
+const clock=document.getElementById('clock');
+for(let i=0;i<5;i++){const d=document.createElement('div');d.className='dg'+(i===2?' colon':'');d.innerHTML='<span></span><span></span>';clock.appendChild(d);}
+// regels per scène
+const lines=document.getElementById('lines');
+SC.forEach(s=>{const e=document.createElement('div');e.className='ln';e.innerHTML=s.l.map((t,i)=>`<div><span class="${i?'i':''}" style="${i?'font-style:italic':''}">${t}</span></div>`).join('');lines.appendChild(e);});
+
+function setDigits(from,to,p){
+  const a=fmt(from), b=fmt(to);
+  [...clock.children].forEach((d,i)=>{
+    const [s0,s1]=d.children; s0.textContent=a[i]; s1.textContent=b[i];
+    if(a[i]===b[i]){s0.style.transform='translateY(0)';s1.style.transform='translateY(100%)';return}
+    const q=eo((p-i*0.06)/0.7);   // cijfers rollen kort na elkaar, als een vertrekbord
+    s0.style.transform=`translateY(${-q*100}%)`; s1.style.transform=`translateY(${(1-q)*100}%)`;
+  });
+}
+
+function render(t){
+  // foto-scènes met whip + punch
+  let cur=-1;
+  SC.forEach((s,i)=>{
+    const el=document.getElementById(s.id), a=s.at, b=i<SC.length-1?SC[i+1].at:ENDA+WIPE;
+    if(t<a||t>=b){el.style.display='none';return}
+    el.style.display='block'; el.style.zIndex=i; cur=i;
+    const lt=t-a, ph=el.querySelector('.ph');
+    let x=0, blur=0;
+    if(i>0 && lt<WH){const k=1-lt/WH; x=k*k*45; blur=k*28;}                 // binnenkomst van rechts
+    if(i<SC.length-1 && b-t<WH){const k=1-(b-t)/WH; x=-k*k*45; blur=k*28;}  // vertrek naar links
+    const punch=i>0?1+0.07*(1-eo(lt/0.35)):1+0.05*(1-eo(lt/1.2));
+    const drift=1+0.025*cl(lt/((b-a)));
+    ph.style.transform=`translateX(${x}%) scale(${punch*drift})`;
+    ph.style.filter=blur?`blur(${blur}px)`:'none';
+  });
+  // tijdkaart
+  const card=document.getElementById('card');
+  if(t<ENDA){
+    card.style.display='block';
+    const enter=back((t-0.15)/0.55);
+    const leave=eio((t-(ENDA-0.28))/0.28);   // schiet weg vlak voor de eindkaart
+    card.style.transform=`translateX(${(1-enter)*-115-leave*120}%)`;
+    const i=Math.max(cur,0), s=SC[i], lt=t-s.at;
+    const from=i>0?mins(SC[i-1].t):mins(s.t), to=mins(s.t);
+    setDigits(from,to,i>0?lt/0.45:1);
+    const v=from+(to-from)*eo(lt/0.45), f=(v-mins('12:00'))/150*100;
+    card.querySelector('.fill').style.width=f+'%'; card.querySelector('.dot').style.left=f+'%';
+    [...lines.children].forEach((ln,j)=>{
+      ln.style.display=(j===i||j===i-1)?'block':'none';
+      ln.querySelectorAll('span').forEach((sp,k)=>{
+        if(j===i){const p=eo((lt-0.12-k*0.08-(i===0?0.45:0))/0.45);sp.style.transform=`translateY(${(1-p)*110}%)`}
+        else {const p=eo(lt/0.2);sp.style.transform=`translateY(${-p*110}%)`}
+      });
+    });
+    // kaart verdwijnt mee met de eindveeg
+  } else card.style.display='none';
+  // eindkaart
+  const e=document.getElementById('s8');
+  if(t>=ENDA){
+    e.style.display='block'; e.style.zIndex=99; const lt=t-ENDA;
+    e.style.clipPath=`inset(${(1-eio(lt/WIPE))*100}% 0 0 0)`;
+    e.querySelectorAll('.m>span').forEach((s,i)=>{const p=eo((lt-0.2-i*0.12)/0.55);s.style.transform=`translateY(${(1-p)*105}%)`});
+    e.querySelectorAll('.fade').forEach((s,i)=>{const p=eo((lt-0.55-i*0.12)/0.6);s.style.opacity=p;s.style.transform=`translateY(${(1-p)*24}px)`});
+    const p=eo((lt-0.05)/1.2),lg=document.getElementById('logo');lg.style.transform=`scale(${1.35-0.35*p}) rotate(${(1-p)*-8}deg)`;lg.style.opacity=cl(lt/0.4);
+  } else e.style.display='none';
+}
+window.END=END; render(0);
+</script></body></html>
