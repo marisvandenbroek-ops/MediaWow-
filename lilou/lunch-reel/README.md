@@ -74,6 +74,8 @@ Mark voor de deur, de gevel, een snelle montage van gerechten, keuken en zaal, e
 Gemaakt omdat de typografische lunch-reel weinig likes kreeg: echte beelden scoren bij LILOU twee tot drie keer beter.
 
 De foto's staan niet in de repo. Haal ze op met `./get-photos.sh`.
+> **Let op: niet gebruiken.** De foto van Mark voor de deur met de armen over elkaar (`mark-gevel`) wil Mark niet gebruikt hebben. Gebruik voor Mark de foto waarop hij op een bank zit met een schort om.
+
 
 ```bash
 REEL=reel-opening.html FRAMES=frames-opening node render.js video

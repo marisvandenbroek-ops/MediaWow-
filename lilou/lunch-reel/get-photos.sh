@@ -6,7 +6,6 @@ cd "$(dirname "$0")"
 mkdir -p foto
 B=https://static.metricool.com/planner/202611/8398837-file-
 while read name id; do curl -fsS "$B$id.jpeg" -o "foto/$name.jpeg"; done <<'LIST'
-mark-gevel 18314036675272707369
 gevel-raam 5144799032220333066
 lunchzaal 12807686563004485557
 gerecht-1 3560397517826023682
