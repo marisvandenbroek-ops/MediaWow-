@@ -12,6 +12,13 @@ const fs = require('fs');
   const page = await browser.newPage({ viewport: { width: 1080, height: 1920 }, deviceScaleFactor: 1 });
   await page.goto('file://' + path.resolve(__dirname, process.env.REEL || 'reel.html'));
   await page.evaluate(() => document.fonts.ready);
+  // alle achtergrondfoto's vooraf laden en decoderen, anders blijft de eerste frame van een scène zwart
+  await page.evaluate(async () => {
+    const urls = [...document.querySelectorAll('[style*="background-image"]')]
+      .map((e) => (e.style.backgroundImage.match(/url\("?(.*?)"?\)/) || [])[1]).filter(Boolean);
+    window.__preload = urls.map((u) => { const i = new Image(); i.src = u; return i; });
+    await Promise.all(window.__preload.map((i) => i.decode().catch(() => {})));
+  });
   await page.waitForTimeout(800);
   const end = await page.evaluate(() => window.END);
 
