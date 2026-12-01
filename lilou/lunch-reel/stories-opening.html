@@ -1,0 +1,60 @@
+<!doctype html>
+<html lang="nl"><head><meta charset="utf-8">
+<!-- Story-kaarten openingsdag 2 december 2026. Render: open met #s1, #s2 of #s3. Onderin is ruimte vrij voor de link-sticker. -->
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:opsz,wght@9..40,500;9..40,700&display=block" rel="stylesheet">
+<style>
+@font-face{font-family:Vonca;src:url(fonts/Vonca-Light.woff) format('woff');font-weight:300}
+@font-face{font-family:Vonca;src:url(fonts/Vonca-Regular.woff) format('woff');font-weight:400}
+@font-face{font-family:Vonca;src:url(fonts/Vonca-Medium.woff) format('woff');font-weight:500}
+:root{--terra:#8F2509;--ivory:#FFFDF8;--ink:#17110E;--blush:#E9B7A4}
+*{margin:0;padding:0;box-sizing:border-box}
+html,body{width:1080px;height:1920px;overflow:hidden}
+.card{position:absolute;inset:0;overflow:hidden;display:none}
+.card:target{display:block}
+.terra{background:var(--terra)}.ink{background:var(--ink)}
+.c{position:absolute;left:0;right:0;text-align:center}
+.d{font-family:Vonca,serif;letter-spacing:-.03em;line-height:.88;white-space:nowrap}
+.i{font-style:italic}
+.cap{font-family:"DM Sans",sans-serif;font-weight:700;font-size:28px;letter-spacing:.32em;text-transform:uppercase}
+.rows{position:absolute;left:-200px;right:-200px;top:50%;transform:translateY(-50%) rotate(-8deg)}
+.row{white-space:nowrap;font-family:Vonca,serif;font-weight:500;font-size:300px;line-height:.92;color:transparent;-webkit-text-stroke:3px var(--sc)}
+.pill{display:inline-block;padding:22px 36px;background:var(--terra);color:var(--ivory)}
+.sticker{position:absolute;left:240px;right:240px;top:1560px;height:120px;border:3px dashed rgba(255,253,248,.35);display:flex;align-items:center;justify-content:center;color:rgba(255,253,248,.45);font-family:'DM Sans';font-size:22px;letter-spacing:.2em;text-transform:uppercase}
+</style></head><body>
+
+<!-- 1 · 08:30 Vandaag -->
+<section class="card terra" id="s1">
+  <div class="rows" style="--sc:rgba(255,253,248,.16)"><div class="row">VANDAAG · VANDAAG · VANDAAG ·</div><div class="row" style="margin-left:-400px">VANDAAG · VANDAAG · VANDAAG ·</div><div class="row">VANDAAG · VANDAAG · VANDAAG ·</div><div class="row" style="margin-left:-400px">VANDAAG · VANDAAG · VANDAAG ·</div><div class="row">VANDAAG · VANDAAG · VANDAAG ·</div></div>
+  <div style="position:absolute;left:280px;top:250px;width:520px;height:520px">
+    <img src="img/logo-o-ivory.png" style="position:absolute;inset:0;width:520px;height:520px">
+    <!-- wijzers op 12:00 -->
+    <div style="position:absolute;left:244px;top:260px;width:7px;height:88px;margin-top:-85px;background:var(--ivory);border-radius:4px"></div>
+    <div style="position:absolute;left:245px;top:260px;width:4px;height:140px;margin-top:-137px;background:var(--ivory);border-radius:2px"></div>
+    <div style="position:absolute;left:238px;top:250px;width:20px;height:20px;border-radius:50%;background:var(--ivory)"></div>
+  </div>
+  <div class="c d" style="top:860px;font-size:270px;font-weight:500;color:var(--ivory)">Vandaag.</div>
+  <div class="c d i" style="top:1110px;font-size:100px;font-weight:300;color:var(--ivory)">gaan de deuren open</div>
+  <div class="c cap" style="top:1330px;color:var(--ivory);line-height:2;font-weight:500;font-size:26px">Lunch vanaf 12:00 · Diner vanaf 17:00</div>
+  <div class="sticker">link-sticker hier</div>
+</section>
+
+<!-- 2 · 12:00 Open -->
+<section class="card ink" id="s2">
+  <div style="position:absolute;inset:0;background:url(foto/lunchzaal.jpeg) center/cover"></div>
+  <div class="c d" style="top:720px;font-size:420px;font-weight:500;color:var(--ivory);text-shadow:0 12px 70px rgba(23,17,14,.5)">Open.</div>
+  <div class="c cap" style="top:1180px"><span class="pill">12:00 · De deuren zijn open</span></div>
+  <div class="c d i" style="top:1290px;font-size:110px;font-weight:400;color:var(--ivory);text-shadow:0 8px 50px rgba(23,17,14,.6)">Schuif aan.</div>
+  <div class="sticker" style="border-color:rgba(255,253,248,.8);color:var(--ivory);background:rgba(23,17,14,.25)">link-sticker hier</div>
+</section>
+
+<!-- 3 · 22:30 Merci -->
+<section class="card ink" id="s3">
+  <div class="rows" style="--sc:rgba(233,183,164,.2)"><div class="row">MERCI · MERCI · MERCI · MERCI ·</div><div class="row" style="margin-left:-300px">MERCI · MERCI · MERCI · MERCI ·</div><div class="row">MERCI · MERCI · MERCI · MERCI ·</div><div class="row" style="margin-left:-300px">MERCI · MERCI · MERCI · MERCI ·</div><div class="row">MERCI · MERCI · MERCI · MERCI ·</div></div>
+  <img src="img/logo-o-ivory.png" style="position:absolute;left:390px;top:330px;width:300px;height:300px">
+  <div class="c d i" style="top:740px;font-size:330px;font-weight:400;color:var(--ivory)">Merci.</div>
+  <div class="c d" style="top:1060px;font-size:96px;font-weight:300;color:var(--blush)">voor een prachtige</div>
+  <div class="c d" style="top:1160px;font-size:96px;font-weight:300;color:var(--blush)">eerste dag.</div>
+  <div class="c cap" style="top:1340px;color:var(--ivory);font-weight:500;font-size:26px">Tot morgen · Lunch vanaf 12:00</div>
+  <div class="sticker">link-sticker hier</div>
+</section>
+</body></html>
