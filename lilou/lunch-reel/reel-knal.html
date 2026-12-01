@@ -1,0 +1,148 @@
+<!doctype html>
+<html lang="nl"><head><meta charset="utf-8">
+<!-- Opening-reel "knal": uitgeknipte gerechten die op de beat het beeld in slaan, gigantische lichtkrant-woorden,
+     wisselende kleurvlakken en een snelle fotoburst. Op house-groovy.mp3 (123 BPM). -->
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:opsz,wght@9..40,400;9..40,500;9..40,700&display=block" rel="stylesheet">
+<style>
+@font-face{font-family:Vonca;src:url(fonts/Vonca-Light.woff) format('woff');font-weight:300}
+@font-face{font-family:Vonca;src:url(fonts/Vonca-Regular.woff) format('woff');font-weight:400}
+@font-face{font-family:Vonca;src:url(fonts/Vonca-Medium.woff) format('woff');font-weight:500}
+:root{--terra:#8F2509;--ivory:#FFFDF8;--ink:#17110E;--blush:#E9B7A4}
+*{margin:0;padding:0;box-sizing:border-box}
+html,body{width:1080px;height:1920px;overflow:hidden;background:var(--ink)}
+.scene{position:absolute;inset:0;overflow:hidden;display:none}
+.ph{position:absolute;inset:-2px;background-size:cover;background-position:center;will-change:transform}
+.terra{background:var(--terra)}.ivory{background:var(--ivory)}.ink{background:var(--ink)}
+.d{font-family:Vonca,serif;line-height:.9;letter-spacing:-.03em;white-space:nowrap}
+.i{font-style:italic}
+.cap{font-family:"DM Sans",sans-serif;font-weight:700;font-size:28px;letter-spacing:.34em;text-transform:uppercase}
+/* lichtkrant-rijen achter het gerecht */
+.rows{position:absolute;left:0;right:0;top:50%;transform:translateY(-50%) rotate(-8deg)}
+.row{white-space:nowrap;font-family:Vonca,serif;font-weight:500;font-size:330px;line-height:.92;letter-spacing:-.02em;will-change:transform}
+.row.o{color:transparent;-webkit-text-stroke:3px currentColor}
+.cut{position:absolute;left:50%;top:47%;will-change:transform;filter:drop-shadow(0 50px 60px rgba(23,17,14,.45))}
+.tag{position:absolute;left:0;right:0;text-align:center}
+.pill{display:inline-block;padding:20px 34px;background:var(--ink);color:var(--ivory)}
+.flash{position:absolute;inset:0;background:var(--ivory);pointer-events:none;z-index:90;opacity:0}
+.big{position:absolute;left:0;right:0;text-align:center;font-family:Vonca,serif;font-weight:500;letter-spacing:-.03em;line-height:.85;white-space:nowrap}
+</style></head><body>
+
+<!-- 1 HOOK: Mark + MORGEN -->
+<section class="scene" id="s1">
+  <div class="ph" id="mark" style="background-image:url(foto/mark-bank.jpeg);background-position:45% 40%"></div>
+  <div class="big" id="hook1" style="top:1180px;font-size:300px;color:var(--ivory);text-shadow:0 10px 60px rgba(23,17,14,.45)">Morgen</div>
+  <div class="big i" id="hook2" style="top:1440px;font-size:150px;color:var(--ivory);font-weight:400;text-shadow:0 10px 50px rgba(23,17,14,.5)">gaan we open.</div>
+</section>
+
+<!-- 2 BUBBELS -->
+<section class="scene terra" id="s2" data-word="BUBBELS" data-col="#FFFDF8">
+  <div class="rows"></div>
+  <img class="cut" src="foto/cut-champagne.png" style="width:860px">
+  <div class="tag cap" style="top:1530px"><span class="pill">12:04 · eerst bubbels</span></div>
+</section>
+
+<!-- 3 LUNCH -->
+<section class="scene ivory" id="s3" data-word="LUNCH" data-col="#8F2509">
+  <div class="rows"></div>
+  <img class="cut" src="foto/cut-gerecht-1.png" style="width:1000px">
+  <div class="tag cap" style="top:1530px"><span class="pill" style="background:var(--terra)">12:40 · het echte werk</span></div>
+</section>
+
+<!-- 4 C'EST TOUT -->
+<section class="scene ink" id="s4" data-word="C’EST TOUT" data-col="#E9B7A4">
+  <div class="rows"></div>
+  <img class="cut" src="foto/cut-gerecht-2.png" style="width:820px">
+  <div class="tag cap" style="top:1530px"><span class="pill" style="background:var(--terra)">14:30 · niemand kijkt op de klok</span></div>
+</section>
+
+<!-- 5 BURST: echte foto's op halve tellen met woorden -->
+<section class="scene ink" id="s5">
+  <div class="ph bu" style="background-image:url(foto/opmaken.jpeg);background-position:40% 50%"></div>
+  <div class="ph bu" style="background-image:url(foto/bites.jpeg)"></div>
+  <div class="ph bu" style="background-image:url(foto/brigade.jpeg)"></div>
+  <div class="ph bu" style="background-image:url(foto/glazen.jpeg)"></div>
+  <div class="ph bu" style="background-image:url(foto/gerecht-1.jpeg)"></div>
+  <div class="ph bu" style="background-image:url(foto/champagne.jpeg)"></div>
+  <div class="ph bu" style="background-image:url(foto/tafel.jpeg)"></div>
+  <div class="ph bu" style="background-image:url(foto/mark-bank.jpeg);background-position:45% 40%"></div>
+  <div class="big bw" style="top:780px;font-size:240px;color:var(--ivory);text-shadow:0 8px 40px rgba(23,17,14,.55),0 2px 6px rgba(23,17,14,.35)">Vers</div>
+  <div class="big bw i" style="top:780px;font-size:240px;color:var(--ivory);text-shadow:0 8px 40px rgba(23,17,14,.55),0 2px 6px rgba(23,17,14,.35)">Bites</div>
+  <div class="big bw" style="top:780px;font-size:240px;color:var(--ivory);text-shadow:0 8px 40px rgba(23,17,14,.55),0 2px 6px rgba(23,17,14,.35)">Brigade</div>
+  <div class="big bw i" style="top:780px;font-size:240px;color:var(--ivory);text-shadow:0 8px 40px rgba(23,17,14,.55),0 2px 6px rgba(23,17,14,.35)">Wijn</div>
+  <div class="big bw" style="top:780px;font-size:240px;color:var(--ivory);text-shadow:0 8px 40px rgba(23,17,14,.55),0 2px 6px rgba(23,17,14,.35)">Tartare</div>
+  <div class="big bw i" style="top:780px;font-size:240px;color:var(--ivory);text-shadow:0 8px 40px rgba(23,17,14,.55),0 2px 6px rgba(23,17,14,.35)">Proost</div>
+  <div class="big bw" style="top:780px;font-size:240px;color:var(--ivory);text-shadow:0 8px 40px rgba(23,17,14,.55),0 2px 6px rgba(23,17,14,.35)">Tafelen</div>
+  <div class="big bw i" style="top:780px;font-size:240px;color:var(--ivory);text-shadow:0 8px 40px rgba(23,17,14,.55),0 2px 6px rgba(23,17,14,.35)">Merci</div>
+</section>
+
+<!-- 6 EINDE -->
+<section class="scene terra" id="s6">
+  <div class="rows" style="opacity:.16"></div>
+  <img id="logo" src="img/logo-o-ivory.png" style="position:absolute;left:290px;top:240px;width:500px;height:500px;will-change:transform">
+  <div class="big" id="e1" style="top:820px;font-size:250px;color:var(--ivory)">Lunch</div>
+  <div class="big i" id="e2" style="top:1030px;font-size:210px;color:var(--ivory);font-weight:400">of diner?</div>
+  <div class="tag cap" id="e3" style="top:1300px;color:var(--ivory);font-weight:500;font-size:25px;line-height:2.1">Vanaf morgen · wo t/m zo<br>Lunch vanaf 12:00 · Diner vanaf 17:00</div>
+  <div class="tag" id="e4" style="top:1440px"><span style="display:inline-block;background:var(--ivory);color:var(--terra);font-family:'DM Sans';font-weight:700;font-size:30px;letter-spacing:.2em;text-transform:uppercase;padding:34px 54px">Reserveer op lilou-ede.nl</span></div>
+</section>
+
+<div class="flash" id="flash"></div>
+
+<script>
+const B=0.4876;
+const S=[['s1',0],['s2',4*B],['s3',8*B],['s4',12*B],['s5',16*B],['s6',20*B]];
+const END=30*B;
+const cl=x=>Math.min(Math.max(x,0),1);
+const eo=x=>1-Math.pow(1-cl(x),4);
+const back=(x,c=1.9)=>{x=cl(x);return 1+(c+1)*Math.pow(x-1,3)+c*Math.pow(x-1,2)};
+// elastisch neerkomen
+const elastic=x=>{x=cl(x);if(x===0||x===1)return x;return Math.pow(2,-10*x)*Math.sin((x*10-0.75)*(2*Math.PI)/3)+1};
+
+// lichtkrant-rijen opbouwen
+document.querySelectorAll('section[data-word]').forEach(sec=>{
+  const rows=sec.querySelector('.rows'), w=sec.dataset.word, col=sec.dataset.col;
+  for(let r=0;r<5;r++){const d=document.createElement('div');d.className='row'+(r%2?' ':' o');d.style.color=col;
+    d.textContent=(w+' · ').repeat(6);rows.appendChild(d);}
+});
+{const rows=document.querySelector('#s6 .rows');for(let r=0;r<5;r++){const d=document.createElement('div');d.className='row o';d.style.color='#FFFDF8';d.textContent='LILOU · '.repeat(8);rows.appendChild(d);}}
+
+function render(t){
+  let flash=0;
+  S.forEach(([id,a],i)=>{
+    const el=document.getElementById(id), b=S[i+1]?S[i+1][1]:END+1;
+    if(t<a||t>=b){el.style.display='none';return}
+    el.style.display='block'; const lt=t-a;
+    if(i>0) flash=Math.max(flash,(1-cl(lt/0.12))*0.85);       // witte flits op elke knip
+    // lichtkrant beweegt alternerend
+    el.querySelectorAll('.row').forEach((r,k)=>{const dir=k%2?1:-1;const sp=260;r.style.transform=`translateX(${(dir>0?-900:0)+dir*sp*lt}px)`});
+    // gerecht knalt erin
+    const cut=el.querySelector('.cut');
+    if(cut){
+      const p=elastic((lt-0.02)/0.9);
+      const rot=(id==='s3'?-160:id==='s4'?120:-25)*(1-eo(lt/0.6)) + 4*Math.sin(lt*2.2);
+      const fromY=id==='s2'?-1400:0, fromX=id==='s4'?1300:0;
+      const sc=id==='s3'?0.2+0.8*p:1;
+      cut.style.transform=`translate(-50%,-50%) translate(${fromX*(1-eo(lt/0.45))}px,${fromY*(1-eo(lt/0.45))}px) rotate(${rot}deg) scale(${sc*(1+0.02*Math.sin(lt*3))})`;
+      const tag=el.querySelector('.tag');const q=back((lt-0.5)/0.4);tag.style.transform=`translateY(${(1-q)*60}px)`;tag.style.opacity=cl((lt-0.5)/0.15);
+    }
+    if(id==='s1'){
+      document.getElementById('mark').style.transform=`scale(${1.18-0.16*eo(lt/1.9)})`;
+      const h1=document.getElementById('hook1'), h2=document.getElementById('hook2');
+      const p1=back((lt-0.05)/0.45,2.4), p2=back((lt-0.45)/0.45,2.4);
+      h1.style.transform=`scale(${0.2+0.8*p1})`; h1.style.opacity=cl((lt-0.05)/0.1);
+      h2.style.transform=`translateY(${(1-p2)*120}px)`; h2.style.opacity=cl((lt-0.45)/0.1);
+    }
+    if(id==='s5'){
+      const H=B/2, n=Math.min(7,Math.floor(lt/H));
+      el.querySelectorAll('.bu').forEach((p,k)=>{p.style.display=k===n?'block':'none';const q=lt-k*H;p.style.transform=`scale(${1.16-0.1*eo(q/H)}) rotate(${(k%2?1:-1)*1.2*(1-eo(q/H))}deg)`});
+      el.querySelectorAll('.bw').forEach((w,k)=>{w.style.display=k===n?'block':'none';const q=lt-k*H;w.style.transform=`scale(${1.5-0.5*back(q/0.2,2)})`});
+      if(n>0) flash=Math.max(flash,(1-cl((lt-n*H)/0.06))*0.35);
+    }
+    if(id==='s6'){
+      const lg=document.getElementById('logo');const p=back((lt-0.05)/0.6,2);lg.style.transform=`scale(${0.3+0.7*p}) rotate(${(1-eo(lt/0.8))*-180}deg)`;lg.style.opacity=cl(lt/0.12);
+      ['e1','e2','e3','e4'].forEach((id2,k)=>{const e=document.getElementById(id2);const q=back((lt-0.35-k*0.16)/0.45,2.2);e.style.transform=`translateY(${(1-q)*90}px) scale(${0.85+0.15*q})`;e.style.opacity=cl((lt-0.35-k*0.16)/0.1);});
+    }
+  });
+  document.getElementById('flash').style.opacity=flash;
+}
+window.END=END; render(0);
+</script></body></html>

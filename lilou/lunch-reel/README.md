@@ -102,3 +102,13 @@ REEL=reel-lunchtijd.html FRAMES=frames-lunchtijd node render.js video
 ```bash
 REEL=reel-wow.html FRAMES=frames-wow node render.js video
 ```
+
+## Opening-reel "knal" (1 december 2026)
+
+`reel-knal.html` → `export/lilou-morgen-open-knal.mp4` (15,2 s), geknipt op `audio/house-groovy.mp3`.
+- **Hook:** Mark op de bank, met "Morgen gaan we open." dat het beeld in springt.
+- **Drie scènes met uitgeknipte gerechten** die het beeld in knallen, met een witte flits op de knip. Daarachter loopt een lichtkrant van gigantische woorden: BUBBELS op terracotta, LUNCH op ivoor en C'EST TOUT op zwart.
+- **Fotoburst op halve tellen**, met een woord per foto: Vers, Bites, Brigade, Wijn, Tartare, Proost, Tafelen en Merci.
+- **Eindkaart:** "Lunch of diner?" en "Reserveer op lilou-ede.nl".
+
+De uitsnedes (`foto/cut-*.png`) zijn met Runway gemaakt van de foto's van Annemijn Nagtzaam en staan, net als de andere foto's, niet in de repo.
