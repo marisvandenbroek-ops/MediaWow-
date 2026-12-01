@@ -17,6 +17,8 @@ tafel 10636232589096872589
 champagne 10980304504809713195
 tafel-kaars 9306793659635582273
 glazen 7703880589520768314
+chef-zw 3908222389258650197
+glas-licht 16230122903296631551
 LIST
 echo "Foto's opgehaald in foto/"
 echo "Let op: foto/bites.jpeg komt uit de Instagram-post van 3 oktober (carrousel met bites); die zet je er zelf bij."
