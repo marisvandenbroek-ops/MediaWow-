@@ -1,0 +1,123 @@
+<!doctype html>
+<html lang="nl"><head><meta charset="utf-8">
+<!-- Aftel-reel 1 december 2026: "Morgen open, de avonden lopen vol, voor de lunch is er nog plek." -->
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:opsz,wght@9..40,400;9..40,500;9..40,600&display=block" rel="stylesheet">
+<style>
+@font-face{font-family:Vonca;src:url(fonts/Vonca-Light.woff) format('woff');font-weight:300}
+@font-face{font-family:Vonca;src:url(fonts/Vonca-Regular.woff) format('woff');font-weight:400}
+@font-face{font-family:Vonca;src:url(fonts/Vonca-Medium.woff) format('woff');font-weight:500}
+:root{--terra:#8F2509;--ivory:#FFFDF8;--ink:#17110E}
+*{margin:0;padding:0;box-sizing:border-box}
+html,body{width:1080px;height:1920px;overflow:hidden;background:var(--terra)}
+.scene{position:absolute;inset:0;overflow:hidden}
+.c{position:absolute;left:0;right:0;text-align:center}
+.d{font-family:Vonca,serif;font-weight:300;line-height:.95;letter-spacing:-.02em;white-space:nowrap}
+.i{font-style:italic}
+.cap{font-family:"DM Sans",sans-serif;font-weight:500;font-size:27px;letter-spacing:.34em;text-transform:uppercase}
+.m{overflow:hidden;display:block;padding:0 0 .1em}
+.m>span{display:inline-block;will-change:transform}
+.fade{will-change:opacity,transform}
+.terra{background:var(--terra);color:var(--ivory)}
+.ivory{background:var(--ivory);color:var(--terra)}
+.ink{background:var(--ink);color:var(--ivory)}
+</style></head><body>
+
+<!-- S0 klok: morgen om 12:00 -->
+<section class="scene terra" id="s0">
+  <div class="c cap fade0" style="top:300px">Morgen</div>
+  <div id="clock" style="position:absolute;left:179px;top:440px;width:760px;height:760px;will-change:transform">
+    <img src="img/logo-o-ivory.png" style="position:absolute;inset:0;width:760px;height:760px">
+    <div id="hh" style="position:absolute;left:356px;top:379px;width:10px;height:130px;margin-top:-125px;background:var(--ivory);border-radius:5px;transform-origin:5px 125px"></div>
+    <div id="mh" style="position:absolute;left:358px;top:379px;width:6px;height:205px;margin-top:-200px;background:var(--ivory);border-radius:3px;transform-origin:3px 200px"></div>
+    <div style="position:absolute;left:347px;top:365px;width:28px;height:28px;border-radius:50%;background:var(--ivory)"></div>
+  </div>
+  <div class="c d" id="digi" style="top:1220px;font-size:210px;font-weight:400;font-variant-numeric:tabular-nums">07:00</div>
+  <div class="c cap" id="days" style="top:1470px;opacity:0">Woensdag 2 december</div>
+</section>
+
+<!-- S1 nog één nacht -->
+<section class="scene ink" id="s1">
+  <div class="c cap fade" style="top:300px;color:#E9B7A4">Nog even</div>
+  <div class="c" style="top:640px">
+    <div class="d m fit" style="font-size:300px"><span>Nog één</span></div>
+    <div class="d m i fit" style="font-size:300px"><span>nacht.</span></div>
+  </div>
+</section>
+
+<!-- S2 de avonden lopen vol -->
+<section class="scene ivory" id="s2">
+  <div class="c cap fade" style="top:300px">Diner</div>
+  <div class="c" style="top:680px">
+    <div class="d m fit" style="font-size:220px"><span>De avonden</span></div>
+    <div class="d m i fit" style="font-size:220px"><span>lopen vol.</span></div>
+  </div>
+</section>
+
+<!-- S3 voor de lunch is er nog plek -->
+<section class="scene terra" id="s3">
+  <div class="c cap fade" style="top:300px">Lunch</div>
+  <div class="c" style="top:600px">
+    <div class="d m fit" style="font-size:200px"><span>Voor de lunch</span></div>
+    <div class="d m i fit" style="font-size:200px"><span>is er nog plek.</span></div>
+  </div>
+  <div class="c cap fade" style="top:1200px;line-height:2.1;font-size:26px">Woensdag t/m zondag · vanaf 12:00</div>
+</section>
+
+<!-- S4 eindkaart -->
+<section class="scene terra" id="s4">
+  <div class="c" style="top:250px"><img id="logo" src="img/logo-o-ivory.png" style="width:640px;height:640px;will-change:transform"></div>
+  <div class="c" style="top:880px">
+    <div class="d m" style="font-size:150px"><span>Tot morgen.</span></div>
+    <div class="d m i" style="font-size:150px"><span>C’est tout.</span></div>
+  </div>
+  <div class="c fade" style="top:1250px"><div style="width:140px;height:2px;background:var(--ivory);margin:0 auto;opacity:.75"></div></div>
+  <div class="c cap fade" style="top:1300px;line-height:2.1;font-size:26px">Lunch wo t/m zo vanaf 12:00<br>Klinkenbergerweg 41 · Ede</div>
+  <div class="c fade" style="top:1440px">
+    <span style="display:inline-block;background:var(--ivory);color:var(--terra);font-family:'DM Sans';font-weight:600;font-size:27px;letter-spacing:.28em;text-transform:uppercase;padding:30px 52px">Reserveer · link in bio</span>
+  </div>
+</section>
+
+<script>
+const S=[['s0',0],['s1',3.4],['s2',5.4],['s3',7.5],['s4',10.1]];
+const END=14.6, WIPE=0.42;
+const cl=x=>Math.min(Math.max(x,0),1);
+const eo=x=>1-Math.pow(1-cl(x),4);
+const eio=x=>{x=cl(x);return x<.5?8*x**4:1-Math.pow(-2*x+2,4)/2};
+// regels met .fit krimpen tot ze binnen 860px passen (ruime marge links en rechts)
+function fitAll(){document.querySelectorAll('.fit').forEach(el=>{if(el.dataset.fit)return;
+  const s=el.querySelector('span');const r=s.getBoundingClientRect().width;const fs=parseFloat(el.style.fontSize);
+  if(r===0)return; // scène nog verborgen: later meten
+  if(r>860)el.style.fontSize=(fs*860/r)+'px';el.dataset.fit=1;});}
+function render(t){
+  fitAll();
+  S.forEach(([id,a],idx)=>{
+    const el=document.getElementById(id);
+    const next=S[idx+1]; const b=next?next[1]+WIPE:END;
+    if(t<a||t>b){el.style.display='none';return} el.style.display='block';
+    el.style.zIndex=idx;
+    const lt=t-a;
+    const k=idx===0?1:eio(lt/WIPE);
+    el.style.clipPath=`inset(${(1-k)*100}% 0 0 0)`;
+    const d0=0.2;
+    el.querySelectorAll('.m>span').forEach((s,i)=>{const p=eo((lt-d0-i*0.16)/0.7);s.style.transform=`translateY(${(1-p)*105}%)`});
+    el.querySelectorAll('.fade').forEach((s,i)=>{const p=eo((lt-d0-0.3-i*0.12)/0.6);s.style.opacity=p;s.style.transform=`translateY(${(1-p)*24}px)`});
+    if(id==='s0'){
+      const STOP=2.3; const p=cl(lt/STOP); const e=1-Math.pow(1-p,3.2);
+      let mins=7*60+e*300; if(p>=1)mins=720;
+      const kick=lt>STOP?Math.sin(Math.min((lt-STOP)/0.35,1)*Math.PI)*Math.exp(-(lt-STOP)*4)*4:0;
+      const h=(mins/60)%12, m=mins%60;
+      document.getElementById('hh').style.transform=`rotate(${h*30+kick*0.5}deg)`;
+      document.getElementById('mh').style.transform=`rotate(${m*6+kick}deg)`;
+      const H=Math.floor(mins/60), M=Math.floor(mins%60);
+      document.getElementById('digi').textContent=String(H).padStart(2,'0')+':'+String(M).padStart(2,'0');
+      const q=eo((lt-STOP)/0.5);
+      document.getElementById('clock').style.transform=`scale(${1+0.035*Math.sin(Math.min((lt-STOP)/0.4,1)*Math.PI)*(lt>STOP?1:0)})`;
+      const dd=document.getElementById('days'); dd.style.opacity=q; dd.style.transform=`translateY(${(1-q)*24}px)`;
+      el.querySelectorAll('.fade0').forEach(f=>f.style.opacity=1);
+    }
+    if(id==='s1'||id==='s2'||id==='s3'){el.firstElementChild.nextElementSibling.style.transform=`scale(${1+0.03*lt/2.2})`}
+    if(id==='s4'){const p=eo((lt-0.05)/1.2);document.getElementById('logo').style.transform=`scale(${1.35-0.35*p}) rotate(${(1-p)*-8}deg)`;document.getElementById('logo').style.opacity=cl(lt/0.4);}
+  });
+}
+window.END=END; render(0);
+</script></body></html>

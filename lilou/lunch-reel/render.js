@@ -1,6 +1,7 @@
 // Rendert reel.html frame voor frame met Playwright.
 //   node render.js stills 0 2.3 6.3 16   -> losse stills (still_<t>.jpg)
 //   node render.js video                 -> frames/ (30 fps), daarna build.sh voor de mp4
+// Andere animatie: REEL=reel-morgen.html FRAMES=frames-morgen node render.js video
 const { chromium } = require('playwright');
 const path = require('path');
 const fs = require('fs');
@@ -9,7 +10,7 @@ const fs = require('fs');
   const mode = process.argv[2] || 'stills';
   const browser = await chromium.launch();
   const page = await browser.newPage({ viewport: { width: 1080, height: 1920 }, deviceScaleFactor: 1 });
-  await page.goto('file://' + path.resolve(__dirname, 'reel.html'));
+  await page.goto('file://' + path.resolve(__dirname, process.env.REEL || 'reel.html'));
   await page.evaluate(() => document.fonts.ready);
   await page.waitForTimeout(800);
   const end = await page.evaluate(() => window.END);
@@ -21,7 +22,7 @@ const fs = require('fs');
       await page.screenshot({ path: path.join(__dirname, `still_${t}.jpg`), type: 'jpeg', quality: 85 });
     }
   } else {
-    const fps = 30, n = Math.round(end * fps), dir = path.join(__dirname, 'frames');
+    const fps = 30, n = Math.round(end * fps), dir = path.join(__dirname, process.env.FRAMES || 'frames');
     fs.rmSync(dir, { recursive: true, force: true });
     fs.mkdirSync(dir);
     for (let i = 0; i < n; i++) {

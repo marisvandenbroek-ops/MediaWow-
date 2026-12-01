@@ -2,3 +2,5 @@ fonts/
 frames/
 still_*.jpg
 audio/mix.wav
+frames-*/
+audio/mix-*.wav

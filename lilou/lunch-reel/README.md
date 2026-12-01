@@ -54,3 +54,14 @@ node render.js stills 2.3 6.3  # losse stills om te controleren
   De tijdlijn staat in de `S`-array, het moment van de drop in `STOP`.
 - Muziek en mix staan in `build_audio.py`.
   Verschuif je de drop, pas dan ook `DROP` aan.
+
+## Aftel-reel "Morgen open" (1 december 2026)
+
+`reel-morgen.html` → `export/lilou-morgen-open.mp4` (15 s) en `export/lilou-morgen-open-cover.jpg`.
+De klok draait naar 12:00 met "Morgen", daarna volgen "Nog één nacht.", "De avonden lopen vol." en "Voor de lunch is er nog plek.", en tot slot de eindkaart "Tot morgen. C'est tout."
+De muziek is `audio/house-groovy.mp3` met de beat-intro.
+Doel: aandacht voor de lunch, omdat de avonden bij de opening bijna vol zitten.
+
+```bash
+REEL=reel-morgen.html FRAMES=frames-morgen node render.js video
+```
