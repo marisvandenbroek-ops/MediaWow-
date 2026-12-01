@@ -65,3 +65,16 @@ Doel: aandacht voor de lunch, omdat de avonden bij de opening bijna vol zitten.
 ```bash
 REEL=reel-morgen.html FRAMES=frames-morgen node render.js video
 ```
+
+## Opening-reel "Morgen gaan we open. Lekker lunchen?" (1 december 2026)
+
+`reel-opening.html` → `export/lilou-morgen-lekker-lunchen.mp4` (15,6 s) en een cover.
+De reel gebruikt echte foto's van LILOU (fotografie: Annemijn Nagtzaam), geknipt op de beat van `audio/house-groovy.mp3` (123 BPM):
+Mark voor de deur, de gevel, een snelle montage van gerechten, keuken en zaal, en de lunchzaal met "Lekker lunchen?". Daarna volgt de eindkaart.
+Gemaakt omdat de typografische lunch-reel weinig likes kreeg: echte beelden scoren bij LILOU twee tot drie keer beter.
+
+De foto's staan niet in de repo. Haal ze op met `./get-photos.sh`.
+
+```bash
+REEL=reel-opening.html FRAMES=frames-opening node render.js video
+```

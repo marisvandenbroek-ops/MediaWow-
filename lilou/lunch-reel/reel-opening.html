@@ -1,0 +1,111 @@
+<!doctype html>
+<html lang="nl"><head><meta charset="utf-8">
+<!-- Opening-reel 1 december 2026: "Morgen gaan we open. Lekker lunchen?" met echte foto's, geknipt op de beat (123 BPM) -->
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:opsz,wght@9..40,400;9..40,500;9..40,600&display=block" rel="stylesheet">
+<style>
+@font-face{font-family:Vonca;src:url(fonts/Vonca-Light.woff) format('woff');font-weight:300}
+@font-face{font-family:Vonca;src:url(fonts/Vonca-Regular.woff) format('woff');font-weight:400}
+:root{--terra:#8F2509;--ivory:#FFFDF8;--ink:#17110E}
+*{margin:0;padding:0;box-sizing:border-box}
+html,body{width:1080px;height:1920px;overflow:hidden;background:var(--ink)}
+.scene{position:absolute;inset:0;overflow:hidden;display:none}
+.ph{position:absolute;inset:0;background-size:cover;background-position:center;will-change:transform}
+.shade{position:absolute;inset:0}
+.c{position:absolute;left:0;right:0;text-align:center;color:var(--ivory)}
+.d{font-family:Vonca,serif;font-weight:300;line-height:.95;letter-spacing:-.02em;white-space:nowrap;text-shadow:0 2px 30px rgba(23,17,14,.35)}
+.i{font-style:italic}
+.cap{font-family:"DM Sans",sans-serif;font-weight:500;font-size:27px;letter-spacing:.34em;text-transform:uppercase;text-shadow:0 1px 14px rgba(23,17,14,.5)}
+.m{overflow:hidden;display:block;padding:0 0 .12em}
+.m>span{display:inline-block;will-change:transform}
+.fade{will-change:opacity,transform}
+.terra{background:var(--terra)}
+.bottom{background:linear-gradient(180deg,rgba(23,17,14,.35) 0%,rgba(23,17,14,0) 22%,rgba(23,17,14,0) 48%,rgba(23,17,14,.78) 78%,rgba(23,17,14,.85) 100%)}
+</style></head><body>
+
+<!-- S1 Mark voor de deur -->
+<section class="scene" id="s1">
+  <div class="ph" style="background-image:url(foto/mark-gevel.jpeg);background-position:50% 30%"></div>
+  <div class="shade bottom"></div>
+  <div class="c cap fade" style="top:300px">Pomphuis · Ede</div>
+  <div class="c" style="top:1230px">
+    <div class="d m" style="font-size:180px"><span>Morgen</span></div>
+    <div class="d m i" style="font-size:150px"><span>gaan we open.</span></div>
+  </div>
+</section>
+
+<!-- S2 gevel -->
+<section class="scene" id="s2">
+  <div class="ph" style="background-image:url(foto/gevel-raam.jpeg)"></div>
+  <div class="shade bottom"></div>
+  <div class="c" style="top:1150px">
+    <div class="d m" style="font-size:170px"><span>Woensdag</span></div>
+    <div class="d m i" style="font-size:170px"><span>2 december</span></div>
+  </div>
+</section>
+
+<!-- S3 montage op de tel -->
+<section class="scene" id="s3">
+  <div class="ph mon" style="background-image:url(foto/gerecht-1.jpeg)"></div>
+  <div class="ph mon" style="background-image:url(foto/opmaken.jpeg);background-position:40% 50%"></div>
+  <div class="ph mon" style="background-image:url(foto/gerecht-2.jpeg)"></div>
+  <div class="ph mon" style="background-image:url(foto/zaal-lippen.jpeg)"></div>
+  <div class="ph mon" style="background-image:url(foto/brigade.jpeg)"></div>
+  <div class="ph mon" style="background-image:url(foto/tafel.jpeg)"></div>
+  <div class="ph mon" style="background-image:url(foto/champagne.jpeg)"></div>
+  <div class="ph mon" style="background-image:url(foto/tafel-kaars.jpeg)"></div>
+  <div class="shade" style="background:linear-gradient(180deg,rgba(23,17,14,.5) 0%,rgba(23,17,14,0) 24%)"></div>
+  <div class="c cap" style="top:300px">Lunch at Lilou</div>
+</section>
+
+<!-- S4 lunchzaal: lekker lunchen? -->
+<section class="scene" id="s4">
+  <div class="ph" style="background-image:url(foto/lunchzaal.jpeg)"></div>
+  <div class="shade bottom"></div>
+  <div class="c" style="top:970px">
+    <div class="d m" style="font-size:180px"><span>Lekker</span></div>
+    <div class="d m i" style="font-size:180px"><span>lunchen?</span></div>
+  </div>
+  <div class="c cap fade" style="top:1420px;font-size:25px;line-height:2.1">De avonden lopen vol<br>Voor de lunch is er nog plek</div>
+</section>
+
+<!-- S5 eindkaart -->
+<section class="scene terra" id="s5">
+  <div class="c" style="top:250px"><img id="logo" src="img/logo-o-ivory.png" style="width:640px;height:640px;will-change:transform"></div>
+  <div class="c" style="top:880px">
+    <div class="d m" style="font-size:150px;text-shadow:none"><span>Tot morgen.</span></div>
+    <div class="d m i" style="font-size:150px;text-shadow:none"><span>C’est tout.</span></div>
+  </div>
+  <div class="c fade" style="top:1250px"><div style="width:140px;height:2px;background:var(--ivory);margin:0 auto;opacity:.75"></div></div>
+  <div class="c cap fade" style="top:1300px;line-height:2.1;font-size:26px;text-shadow:none">Lunch wo t/m zo vanaf 12:00<br>Klinkenbergerweg 41 · Ede</div>
+  <div class="c fade" style="top:1440px">
+    <span style="display:inline-block;background:var(--ivory);color:var(--terra);font-family:'DM Sans';font-weight:600;font-size:27px;letter-spacing:.28em;text-transform:uppercase;padding:30px 52px">Reserveer · link in bio</span>
+  </div>
+</section>
+
+<script>
+const B=0.4876;                 // één tel van house-groovy.mp3 (123 BPM)
+const S=[['s1',0],['s2',4*B],['s3',8*B],['s4',16*B],['s5',24*B]];
+const END=32*B, WIPE=0.42;
+const cl=x=>Math.min(Math.max(x,0),1);
+const eo=x=>1-Math.pow(1-cl(x),4);
+const eio=x=>{x=cl(x);return x<.5?8*x**4:1-Math.pow(-2*x+2,4)/2};
+function render(t){
+  S.forEach(([id,a],idx)=>{
+    const el=document.getElementById(id);
+    const next=S[idx+1]; const last=!next;
+    const b=next?(next[0]==='s5'?next[1]+WIPE:next[1]):END+1;  // foto's knippen hard, de eindkaart veegt in
+    if(t<a||t>=b){el.style.display='none';return} el.style.display='block'; el.style.zIndex=idx;
+    const lt=t-a, dur=(next?next[1]:END)-a;
+    el.style.clipPath=id==='s5'?`inset(${(1-eio(lt/WIPE))*100}% 0 0 0)`:'none';
+    const d0=id==='s5'?0.2:0.08;
+    el.querySelectorAll('.m>span').forEach((s,i)=>{const p=eo((lt-d0-i*0.14)/0.6);s.style.transform=`translateY(${(1-p)*105}%)`});
+    el.querySelectorAll('.fade').forEach((s,i)=>{const p=eo((lt-d0-0.35-i*0.12)/0.6);s.style.opacity=p;s.style.transform=`translateY(${(1-p)*24}px)`});
+    const ph=el.querySelector('.ph:not(.mon)');
+    if(ph) ph.style.transform=`scale(${1.10-0.08*cl(lt/dur)})`;
+    if(id==='s3'){const ms=el.querySelectorAll('.mon');const n=Math.min(ms.length-1,Math.floor(lt/B));
+      ms.forEach((m,i)=>{m.style.display=i===n?'block':'none';const q=cl((lt-i*B)/B);m.style.transform=`scale(${1.12-0.06*q})`});}
+    if(id==='s5'){const p=eo((lt-0.05)/1.2);const lg=document.getElementById('logo');lg.style.transform=`scale(${1.35-0.35*p}) rotate(${(1-p)*-8}deg)`;lg.style.opacity=cl(lt/0.4);}
+  });
+}
+window.END=END; render(0);
+</script></body></html>
