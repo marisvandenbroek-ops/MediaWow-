@@ -16,5 +16,7 @@ brigade 9105048847933464905
 tafel 10636232589096872589
 champagne 10980304504809713195
 tafel-kaars 9306793659635582273
+glazen 7703880589520768314
 LIST
 echo "Foto's opgehaald in foto/"
+echo "Let op: foto/bites.jpeg komt uit de Instagram-post van 3 oktober (carrousel met bites); die zet je er zelf bij."

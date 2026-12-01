@@ -1,0 +1,124 @@
+<!doctype html>
+<html lang="nl"><head><meta charset="utf-8">
+<!-- "Een lunch bij LILOU, minuut voor minuut" — opening 2 december 2026. Geknipt op house-groovy.mp3 (123 BPM). -->
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:opsz,wght@9..40,400;9..40,500;9..40,600&display=block" rel="stylesheet">
+<style>
+@font-face{font-family:Vonca;src:url(fonts/Vonca-Light.woff) format('woff');font-weight:300}
+@font-face{font-family:Vonca;src:url(fonts/Vonca-Regular.woff) format('woff');font-weight:400}
+:root{--terra:#8F2509;--ivory:#FFFDF8;--ink:#17110E}
+*{margin:0;padding:0;box-sizing:border-box}
+html,body{width:1080px;height:1920px;overflow:hidden;background:var(--ink)}
+.scene{position:absolute;inset:0;overflow:hidden;display:none}
+.ph{position:absolute;inset:0;background-size:cover;background-position:center;will-change:transform}
+.shade{position:absolute;inset:0;background:linear-gradient(180deg,rgba(23,17,14,.55) 0%,rgba(23,17,14,0) 20%,rgba(23,17,14,0) 50%,rgba(23,17,14,.72) 76%,rgba(23,17,14,.82) 100%)}
+.l{position:absolute;left:96px;right:150px;color:var(--ivory)}
+.c{position:absolute;left:0;right:0;text-align:center;color:var(--ivory)}
+.d{font-family:Vonca,serif;font-weight:300;line-height:.95;letter-spacing:-.02em;white-space:nowrap}
+.i{font-style:italic}
+.cap{font-family:"DM Sans",sans-serif;font-weight:500;font-size:26px;letter-spacing:.32em;text-transform:uppercase}
+.m{overflow:hidden;display:block;padding:0 0 .12em}
+.m>span{display:inline-block;will-change:transform}
+.time{font-family:Vonca,serif;font-weight:400;font-size:250px;line-height:1;letter-spacing:-.03em;font-variant-numeric:tabular-nums;text-shadow:0 2px 40px rgba(23,17,14,.35)}
+.line{font-size:96px;text-shadow:0 2px 30px rgba(23,17,14,.4)}
+/* tijdlijn bovenin */
+#bar{position:absolute;left:96px;right:96px;top:250px;z-index:50;color:var(--ivory)}
+#bar .track{position:absolute;left:150px;right:150px;top:16px;height:2px;background:rgba(255,253,248,.35)}
+#bar .fill{position:absolute;left:0;top:0;bottom:0;background:var(--ivory)}
+#bar .dot{position:absolute;top:-7px;width:16px;height:16px;border-radius:50%;background:var(--ivory);margin-left:-8px}
+#bar .a{position:absolute;left:0;top:0}#bar .b{position:absolute;right:0;top:0}
+.terra{background:var(--terra)}
+.fade{will-change:opacity,transform}
+</style></head><body>
+
+<div id="bar"><span class="cap a">12:00</span><div class="track"><div class="fill"></div><div class="dot"></div></div><span class="cap b">14:30</span></div>
+
+<section class="scene" id="s1" data-t="12:00">
+  <div class="ph" style="background-image:url(foto/lunchzaal.jpeg)"></div><div class="shade"></div>
+  <div class="l d time" style="top:1050px">12:00</div>
+  <div class="l" style="top:1310px"><div class="d m line"><span>Morgen gaan</span></div><div class="d m i line"><span>de deuren open.</span></div></div>
+</section>
+<section class="scene" id="s2" data-t="12:04">
+  <div class="ph" style="background-image:url(foto/champagne.jpeg)"></div><div class="shade"></div>
+  <div class="l d time" style="top:1050px">12:04</div>
+  <div class="l" style="top:1310px"><div class="d m i line"><span>Eerst bubbels.</span></div></div>
+</section>
+<section class="scene" id="s3" data-t="12:15">
+  <div class="ph" style="background-image:url(foto/bites.jpeg)"></div><div class="shade"></div>
+  <div class="l d time" style="top:1050px">12:15</div>
+  <div class="l" style="top:1310px"><div class="d m i line"><span>Iets kleins vooraf.</span></div></div>
+</section>
+<section class="scene" id="s4" data-t="12:40">
+  <div class="ph" style="background-image:url(foto/gerecht-1.jpeg)"></div><div class="shade"></div>
+  <div class="l d time" style="top:1050px">12:40</div>
+  <div class="l" style="top:1310px"><div class="d m i line"><span>Dan het echte werk.</span></div></div>
+</section>
+<section class="scene" id="s5" data-t="13:10">
+  <div class="ph" style="background-image:url(foto/opmaken.jpeg);background-position:40% 50%"></div><div class="shade"></div>
+  <div class="l d time" style="top:1050px">13:10</div>
+  <div class="l" style="top:1310px"><div class="d m i line"><span>Vers van de pas.</span></div></div>
+</section>
+<section class="scene" id="s6" data-t="13:45">
+  <div class="ph" style="background-image:url(foto/glazen.jpeg)"></div><div class="shade"></div>
+  <div class="l d time" style="top:1050px">13:45</div>
+  <div class="l" style="top:1310px"><div class="d m i line"><span>Nog eentje dan.</span></div></div>
+</section>
+<section class="scene" id="s7" data-t="14:30">
+  <div class="ph" style="background-image:url(foto/gerecht-2.jpeg)"></div><div class="shade"></div>
+  <div class="l d time" style="top:1050px">14:30</div>
+  <div class="l" style="top:1310px"><div class="d m line"><span>Niemand die</span></div><div class="d m i line"><span>op de klok kijkt.</span></div></div>
+</section>
+
+<section class="scene terra" id="s8">
+  <div class="c" style="top:250px"><img id="logo" src="img/logo-o-ivory.png" style="width:600px;height:600px;will-change:transform"></div>
+  <div class="c" style="top:850px">
+    <div class="d m" style="font-size:190px"><span>Lunch</span></div>
+    <div class="d m i" style="font-size:190px"><span>of diner?</span></div>
+  </div>
+  <div class="c cap fade" style="top:1260px;line-height:2.1;font-size:25px">Vanaf morgen · woensdag t/m zondag<br>Lunch vanaf 12:00 · Diner vanaf 17:00</div>
+  <div class="c fade" style="top:1420px">
+    <span style="display:inline-block;background:var(--ivory);color:var(--terra);font-family:'DM Sans';font-weight:600;font-size:28px;letter-spacing:.2em;text-transform:uppercase;padding:32px 50px">Reserveer op lilou-ede.nl</span>
+  </div>
+</section>
+
+<script>
+const B=0.4876;
+const S=[['s1',0],['s2',5*B],['s3',8*B],['s4',11*B],['s5',14*B],['s6',17*B],['s7',20*B],['s8',23*B]];
+const END=30*B, WIPE=0.42;
+const cl=x=>Math.min(Math.max(x,0),1);
+const eo=x=>1-Math.pow(1-cl(x),4);
+const eio=x=>{x=cl(x);return x<.5?8*x**4:1-Math.pow(-2*x+2,4)/2};
+const mins=s=>{const [h,m]=s.split(':').map(Number);return h*60+m};
+const fmt=v=>{v=Math.round(v);return String(Math.floor(v/60)).padStart(2,'0')+':'+String(v%60).padStart(2,'0')};
+const T0=mins('12:00'), T1=mins('14:30');
+function render(t){
+  let cur=null;
+  S.forEach(([id,a],idx)=>{
+    const el=document.getElementById(id);
+    const next=S[idx+1];
+    const b=next?(next[0]==='s8'?next[1]+WIPE:next[1]):END+1;
+    if(t<a||t>=b){el.style.display='none';return}
+    el.style.display='block'; el.style.zIndex=idx;
+    const lt=t-a, dur=(next?next[1]:END)-a;
+    if(id!=='s8') cur={el,lt,idx};
+    el.style.clipPath=id==='s8'?`inset(${(1-eio(lt/WIPE))*100}% 0 0 0)`:'none';
+    const d0=id==='s8'?0.2:0.18;
+    el.querySelectorAll('.m>span').forEach((s,i)=>{const p=eo((lt-d0-i*0.12)/0.55);s.style.transform=`translateY(${(1-p)*105}%)`});
+    el.querySelectorAll('.fade').forEach((s,i)=>{const p=eo((lt-d0-0.35-i*0.12)/0.6);s.style.opacity=p;s.style.transform=`translateY(${(1-p)*24}px)`});
+    const ph=el.querySelector('.ph'); if(ph) ph.style.transform=`scale(${1.12-0.08*cl(lt/dur)})`;
+    // tijd rolt van het vorige tijdstip naar dit tijdstip
+    const tm=el.querySelector('.time');
+    if(tm){const to=mins(el.dataset.t); const from=idx>0?mins(document.getElementById(S[idx-1][0]).dataset.t):to-2;
+      const p=eo(lt/0.35); tm.textContent=fmt(from+(to-from)*p);
+      tm.style.transform=`translateY(${(1-eo(lt/0.25))*30}px)`; tm.style.opacity=cl(lt/0.12+ (idx===0?1:0));}
+  });
+  // tijdlijn: alleen tijdens de foto's
+  const bar=document.getElementById('bar');
+  if(cur && t<S[S.length-1][1]){bar.style.display='block';
+    const to=mins(cur.el.dataset.t); const from=cur.idx>0?mins(document.getElementById(S[cur.idx-1][0]).dataset.t):T0;
+    const v=from+(to-from)*eo(cur.lt/0.35); const f=(v-T0)/(T1-T0)*100;
+    bar.querySelector('.fill').style.width=f+'%'; bar.querySelector('.dot').style.left=f+'%';
+    bar.style.opacity=1;
+  } else { bar.style.display='none'; }
+}
+window.END=END; render(0);
+</script></body></html>
