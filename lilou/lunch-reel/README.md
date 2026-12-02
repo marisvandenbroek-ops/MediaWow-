@@ -122,3 +122,9 @@ Gemaakt naar een voorbeeld van Cork & Crust:
 - **Einde:** "LILOU — c'est tout." en "Reserveren via lilou-ede.nl". De muziek is `audio/house.mp3`.
 
 De bronnen staan in `foto/` en zitten niet in de repo: `clip-keuken.mp4`, `clip-dagen.mov`, `zaal-breed.png`, `zaal-boog.png` en de foto's uit `get-photos.sh`.
+
+### Versie op de audio van het voorbeeld: `build_stemmen.py`
+
+- **Timing:** de knippen en de Nederlandse ondertitels lopen op de stemmen van de audio uit het voorbeeld.
+- **Plaatsen:** zet `export/lilou-tafel-reserveren-zonder-geluid.mp4` online en koppel in Instagram de audio via "Audio gebruiken".
+- **Niet in de repo:** de controleversie mét die audio (`*VOORBEELD*`), want het is de audio van een ander account.

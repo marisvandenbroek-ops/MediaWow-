@@ -76,10 +76,15 @@ def shot_clip(i, src, val, dur, out):
              '-vf', vf, '-c:v', 'libx264', '-crf', '16', '-pix_fmt', 'yuv420p', '-r', str(FPS), out])
 
 
-def main():
+def main(shots=None, lines=None, audio='audio/house.mp3', out_name='lilou-tafel-reserveren.mp4',
+         end=None, silent_name=None, audio_offset=0.0):
+    shots = shots or SHOTS
+    lines = lines or LINES
+    end = end or END
+    band_end = sum(d for _, _, d in shots)
     os.makedirs(TMP, exist_ok=True)
     parts = []
-    for i, (src, val, dur) in enumerate(SHOTS):
+    for i, (src, val, dur) in enumerate(shots):
         out = os.path.join(TMP, f'shot{i:02d}.mp4')
         shot_clip(i, src, val, dur, out)
         parts.append(out)
@@ -90,28 +95,36 @@ def main():
     run(['ffmpeg', '-v', 'error', '-y', '-f', 'concat', '-safe', '0', '-i', lst, '-c', 'copy', band])
 
     # ondertitels en eindkaart als transparante PNG's (Vonca via de browser)
-    run(['node', os.path.join(HERE, 'render-bellen-tekst.js')])
+    import json
+    jl = os.path.join(TMP, 'lines.json')
+    with open(jl, 'w') as f:
+        json.dump([t for t, _, _ in lines], f, ensure_ascii=False)
+    run(['node', os.path.join(HERE, 'render-bellen-tekst.js'), jl])
 
-    inputs = ['-f', 'lavfi', '-i', f'color=c=0x17110E:s=1080x1920:r={FPS}:d={END}', '-i', band]
-    for k in range(len(LINES)):
+    inputs = ['-f', 'lavfi', '-i', f'color=c=0x17110E:s=1080x1920:r={FPS}:d={end}', '-i', band]
+    for k in range(len(lines)):
         inputs += ['-i', os.path.join(TMP, f'line{k:02d}.png')]
-    inputs += ['-loop', '1', '-t', str(END), '-i', os.path.join(TMP, 'card.png'),
-               '-i', os.path.join(HERE, 'audio', 'house.mp3')]
-    fc = [f"[1:v]fade=t=out:st={BAND_END-0.35}:d=0.35[b]", f"[0:v][b]overlay=0:{BY}:eof_action=pass[v0]"]
+    inputs += ['-loop', '1', '-t', str(end), '-i', os.path.join(TMP, 'card.png'),
+               '-ss', str(audio_offset), '-i', os.path.join(HERE, audio)]
+    fc = [f"[1:v]fade=t=out:st={band_end-0.35}:d=0.35[b]", f"[0:v][b]overlay=0:{BY}:eof_action=pass[v0]"]
     last = 'v0'
-    for k, (_, a, b) in enumerate(LINES):
+    for k, (_, a, b) in enumerate(lines):
         fc.append(f"[{last}][{k+2}:v]overlay=0:0:enable='between(t,{a},{b-0.001})'[v{k+1}]")
         last = f'v{k+1}'
-    ci = len(LINES) + 2
-    fc.append(f"[{ci}:v]format=rgba,fade=t=in:st={CARD_IN}:d=0.6:alpha=1[card]")
+    ci = len(lines) + 2
+    fc.append(f"[{ci}:v]format=rgba,fade=t=in:st={band_end}:d=0.6:alpha=1[card]")
     fc.append(f"[{last}][card]overlay=0:0[vout]")
-    fc.append(f"[{ci+1}:a]atrim=0:{END},afade=t=in:d=0.3,afade=t=out:st={END-1.6}:d=1.6,"
+    fc.append(f"[{ci+1}:a]atrim=0:{end},afade=t=in:d=0.1,afade=t=out:st={end-1.0}:d=1.0,"
               f"loudnorm=I=-14:TP=-1:LRA=11[aout]")
-    out = os.path.join(HERE, 'export', 'lilou-tafel-reserveren.mp4')
+    out = os.path.join(HERE, 'export', out_name)
     run(['ffmpeg', '-v', 'error', '-y', *inputs, '-filter_complex', ';'.join(fc), '-map', '[vout]', '-map', '[aout]',
-         '-t', str(END), '-ar', '48000', '-c:v', 'libx264', '-preset', 'slow', '-crf', '18', '-pix_fmt', 'yuv420p',
+         '-t', str(end), '-ar', '48000', '-c:v', 'libx264', '-preset', 'slow', '-crf', '18', '-pix_fmt', 'yuv420p',
          '-c:a', 'aac', '-b:a', '256k', '-movflags', '+faststart', out])
     print('Klaar:', out)
+    if silent_name:
+        so = os.path.join(HERE, 'export', silent_name)
+        run(['ffmpeg', '-v', 'error', '-y', '-i', out, '-c:v', 'copy', '-an', '-movflags', '+faststart', so])
+        print('Zonder geluid:', so)
 
 
 if __name__ == '__main__':

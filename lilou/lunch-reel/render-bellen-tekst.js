@@ -2,7 +2,7 @@
 const { chromium } = require('playwright');
 const path = require('path');
 
-const LINES = [
+const LINES = process.argv[2] ? JSON.parse(require('fs').readFileSync(process.argv[2], 'utf8')) : [
   'Hoi, kan ik een tafel reserveren?', 'Mijn man wordt vijftig.', 'We zijn met z’n vieren.',
   'Een zakenlunch, om twaalf uur.', 'Hebben jullie nog plek op vrijdag?', 'Het is een meidenavond.',
   'Een tafel voor tien.', 'Mogen we de wijnkaart alvast zien?', 'Mijn moeder en ik…',
