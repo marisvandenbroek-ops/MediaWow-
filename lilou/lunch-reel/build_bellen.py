@@ -60,7 +60,32 @@ def run(cmd):
     subprocess.run(cmd, check=True)
 
 
+def set_full():
+    """Beeldvullend staand (9:16) in plaats van een breedbeeld-band."""
+    global BW, BH, BY
+    BW, BH, BY = 1080, 1920, 0
+
+
+def shot_clip_full(src, val, dur, out):
+    n = round(dur * FPS)
+    path = os.path.join(HERE, src)
+    enc = ['-c:v', 'libx264', '-crf', '16', '-pix_fmt', 'yuv420p']
+    if src.endswith(('.mp4', '.mov')):
+        # clip (staand of liggend): vullend uitsnijden, licht ingezoomd
+        vf = (f"scale='if(gt(a,9/16),-2,1160)':'if(gt(a,9/16),2062,-2)',"
+              f"crop=1080:1920:'(iw-1080)/2':'(ih-1920)/2',fps={FPS}")
+        run(['ffmpeg', '-v', 'error', '-y', '-ss', str(val), '-i', path, '-frames:v', str(n), '-vf', vf, '-an', *enc, out])
+    else:
+        # foto: vullend, langzaam schuivend; val = verticale focus (staand) of horizontale focus (liggend)
+        vf = (f"scale='if(gt(a,9/16),-2,1180)':'if(gt(a,9/16),2060,-2)',"
+              f"crop=1080:1920:'if(gt(iw,1200),(iw-1080)*{val}+40*n/{n},(iw-1080)*(0.2+0.6*n/{n}))':"
+              f"'if(gt(iw,1200),(ih-1920)/2,(ih-1920)*{val})',fps={FPS}")
+        run(['ffmpeg', '-v', 'error', '-y', '-loop', '1', '-i', path, '-frames:v', str(n), '-vf', vf, *enc, '-r', str(FPS), out])
+
+
 def shot_clip(i, src, val, dur, out):
+    if BH == 1920:
+        return shot_clip_full(src, val, dur, out)
     n = round(dur * FPS)
     path = os.path.join(HERE, src)
     if src.endswith(('.mp4', '.mov')) and os.path.basename(src).startswith('ai-'):
