@@ -31,7 +31,7 @@ SHOTS = [                               # elk shot uniek; begint en eindigt met 
     ('foto/ai-boog-dolly.mp4', 0.00, 1.30), # Hoi! Kan ik een tafel reserveren?  camera vliegt door de boog de zaal in
     ('foto/ann-115.jpg', 0.45, 1.25),       # Mijn man… promotie           zaal door de bloemen heen
     ('foto/ann-109.jpg', 0.60, 0.75),       # …de mooiste tafel            tafel met kaarsje, zaal erachter
-    ('foto/ann-084.jpg', 0.55, 0.75),       # om het te vieren.            champagnekoeler op tafel
+    ('foto/ann-168.jpg', 0.45, 0.75),       # om het te vieren.            zaal bij avond, breed
     ('foto/clip-avond.mp4', 4.42, 0.50),    # Hoi! Kan ik reserveren       bloemstuk met gasten
     ('foto/jim-144.jpg', 0.50, 1.00),       # voor vier vriendinnen?       gasten met de bediening
     ('foto/ann-157.jpg', 0.50, 1.00),       # Het is meidenavond!          zaal, bediening in beweging
