@@ -26,24 +26,24 @@ LINES = [
     ('Mijn moeder en ik', 12.30, 13.05),
     ('zoeken een bijzondere plek.', 13.05, 13.80),
 ]
-# Foto's: album van Jim van der Meer (by.jimvdmeer), 18-11-2026. Knippen vallen op de zinnen, net als in het voorbeeld (som = 13.8 s, daarna de eindkaart)
+# Foto's: albums van Jim van der Meer (jim-*) en Annemijn Nagtzaam (ann-*). Nooit ann-018 t/m ann-024 (Mark voor de deur). Knippen vallen op de zinnen, net als in het voorbeeld (som = 13.8 s, daarna de eindkaart)
 SHOTS = [
-    ('foto/jim-012.jpg', 0.50, 1.30),   # markies "Lilou c'est tout"
-    ('foto/jim-146.jpg', 0.50, 1.25),   # gasten aan tafel
-    ('foto/jim-093.jpg', 0.55, 0.75),   # zaal door de boog
-    ('foto/champagne.jpeg', 0.50, 0.75),
+    ('foto/jim-012.jpg', 0.50, 1.30),   # markies "Lilou c'est tout" (Jim)
+    ('foto/ann-137.jpg', 0.50, 1.25),   # gasten aan tafel bij kaarslicht (Annemijn)
+    ('foto/ann-156.jpg', 0.50, 0.75),   # volle zaal met het bloemstuk
+    ('foto/ann-126.jpg', 0.45, 0.75),   # champagne wordt ingeschonken
     ('foto/jim-052.jpg', 0.50, 0.75),   # brigade in de keuken
-    ('foto/jim-144.jpg', 0.50, 0.75),   # gasten
-    ('foto/jim-072.jpg', 0.50, 1.00),   # rode wijn bij het gerecht
+    ('foto/jim-144.jpg', 0.50, 0.75),   # gasten in gesprek met de bediening
+    ('foto/ann-157.jpg', 0.50, 1.00),   # zaal, bediening in beweging
     ('foto/jim-136.jpg', 0.50, 1.00),   # handen aan de pas
     ('foto/jim-100.jpg', 0.50, 0.75),   # lange gedekte tafel
     ('foto/jim-042.jpg', 0.50, 0.75),   # gerecht op zwart
-    ('foto/jim-106.jpg', 0.35, 0.75),   # chef in gesprek met een gast
-    ('foto/jim-058.jpg', 0.50, 0.75),   # bord van opzij
+    ('foto/jim-106.jpg', 0.35, 0.75),   # Mark in gesprek met een gast
+    ('foto/ann-078.jpg', 0.45, 0.75),   # rode wijn wordt ingeschonken
     ('foto/jim-108.jpg', 0.50, 0.75),   # gedekte plek met O-kaart
     ('foto/jim-153.jpg', 0.50, 0.75),   # gerecht van boven
-    ('foto/jim-150.jpg', 0.50, 1.00),   # bediening in beweging
-    ('foto/jim-094.jpg', 0.60, 0.75),   # zaal
+    ('foto/ann-154.jpg', 0.50, 1.00),   # volle zaal
+    ('foto/ann-113.jpg', 0.58, 0.75),   # Mark op de bank
 ]
 
 if __name__ == '__main__':
