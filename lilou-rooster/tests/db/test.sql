@@ -160,13 +160,21 @@ select t_ok(t_count('select * from requests where employee_id <> my_employee_id(
 reset role;
 
 \echo '== Automatische taken'
--- Dienst die 2 uur geleden eindigde, medewerker nog ingeklokt
+-- Dienst die 5 uur geleden eindigde, medewerker nog ingeklokt (vergeten)
 insert into shifts (id, employee_id, date, start_time, end_time, published)
 select '50000000-0000-0000-0000-000000000009', 'a0000000-0000-0000-0000-000000000003', (now() at time zone 'Europe/Amsterdam')::date,
+       ((now() - interval '8 hours') at time zone 'Europe/Amsterdam')::time, ((now() - interval '5 hours') at time zone 'Europe/Amsterdam')::time, true
+ where ((now() - interval '8 hours') at time zone 'Europe/Amsterdam')::date = (now() at time zone 'Europe/Amsterdam')::date;
+insert into time_entries (employee_id, clock_in) select 'a0000000-0000-0000-0000-000000000003', now() - interval '8 hours'
+ where exists (select 1 from shifts where id = '50000000-0000-0000-0000-000000000009');
+-- Dienst die 2 uur geleden eindigde, medewerker werkt nog door: blijft ingeklokt
+insert into employees (id, name, email, role, contract_hours) values ('a0000000-0000-0000-0000-000000000005', 'Joël Door', 'joel@x.nl', 'staff', 20);
+insert into shifts (id, employee_id, date, start_time, end_time, published)
+select '50000000-0000-0000-0000-000000000019', 'a0000000-0000-0000-0000-000000000005', (now() at time zone 'Europe/Amsterdam')::date,
        ((now() - interval '5 hours') at time zone 'Europe/Amsterdam')::time, ((now() - interval '2 hours') at time zone 'Europe/Amsterdam')::time, true
  where ((now() - interval '5 hours') at time zone 'Europe/Amsterdam')::date = (now() at time zone 'Europe/Amsterdam')::date;
-insert into time_entries (employee_id, clock_in) select 'a0000000-0000-0000-0000-000000000003', now() - interval '5 hours'
- where exists (select 1 from shifts where id = '50000000-0000-0000-0000-000000000009');
+insert into time_entries (employee_id, clock_in) select 'a0000000-0000-0000-0000-000000000005', now() - interval '5 hours'
+ where exists (select 1 from shifts where id = '50000000-0000-0000-0000-000000000019');
 -- Dienst die over een uur begint
 insert into shifts (id, employee_id, date, start_time, end_time, published)
 select '50000000-0000-0000-0000-000000000010', 'a0000000-0000-0000-0000-000000000004', ((now() + interval '1 hour') at time zone 'Europe/Amsterdam')::date,
@@ -177,7 +185,13 @@ values ('a0000000-0000-0000-0000-000000000004', now() - interval '100 days', now
 set role authenticated; select as_user(2); select run_jobs(); select run_jobs(); reset role;
 select t_ok(not exists (select 1 from shifts where id = '50000000-0000-0000-0000-000000000009')
          or (select 'auto_uit' = any(flags) and clock_out is not null from time_entries where employee_id = 'a0000000-0000-0000-0000-000000000003' order by clock_in desc limit 1),
-         'vergeten uit te klokken: automatisch uitgeklokt op geplande eindtijd');
+         'vergeten uit te klokken: automatisch uitgeklokt op geplande eindtijd (na 4 uur)');
+select t_ok(not exists (select 1 from shifts where id = '50000000-0000-0000-0000-000000000019')
+         or (select clock_out is null and not ('auto_uit' = any(flags)) from time_entries where employee_id = 'a0000000-0000-0000-0000-000000000005'),
+         'doorwerken: 2 uur na einde dienst nog gewoon ingeklokt');
+select t_ok(not exists (select 1 from shifts where id = '50000000-0000-0000-0000-000000000019')
+         or exists (select 1 from notifications where employee_id = 'a0000000-0000-0000-0000-000000000005' and title = 'Vergeet niet uit te klokken'),
+         'doorwerken: wel een herinnering om straks uit te klokken');
 select t_ok(t_count($q$select * from notifications where title like 'Je dienst begint om%'$q$) = 1, 'herinnering dienst begint (één keer, ook bij 2x draaien)');
 select t_ok((select in_lat is null and in_distance_m = 12 from time_entries where clock_in < now() - interval '90 days'), 'locatie na 90 dagen gewist, afstand bewaard');
 select t_ok(today_nl() = (now() at time zone 'Europe/Amsterdam')::date, 'today_nl() is Nederlandse datum');
