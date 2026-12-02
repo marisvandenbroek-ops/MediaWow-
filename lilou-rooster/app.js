@@ -142,7 +142,7 @@ function demoSeed() {
   const mon = mondayOf(new Date());
   const D = n => iso(addDays(mon, n));
   const E = [
-    { name: 'Mark Minkman', email: 'mark@voorbeeld.nl', position: 'Eigenaar', role: 'manager', contract_hours: 38, color: COLORS[0] },
+    { name: 'Mark Minkman', email: 'mark@voorbeeld.nl', position: 'Keuken', role: 'manager', contract_hours: 38, color: COLORS[0] },
     { name: 'Mariska van den Broek', email: 'mariska@voorbeeld.nl', position: 'Shiftleader', role: 'manager', contract_hours: 32, color: COLORS[6] },
     { name: 'Sanne Bakker', email: 'sanne@voorbeeld.nl', position: 'Bediening', role: 'staff', contract_hours: 24, color: COLORS[1] },
     { name: 'Daan Jansen', email: 'daan@voorbeeld.nl', position: 'Bar', role: 'staff', contract_hours: 20, color: COLORS[2] },
@@ -1967,7 +1967,9 @@ async function viewWeek(el, editable) {
   const byCell = {};
   shifts.forEach(s => (byCell[s.employee_id + s.date] ||= []).push(s));
 
-  const rows = people.map(e => {
+  const afdShifts = around.length ? around : shifts;
+  const fAfd = afdFilter();
+  const rowOf = e => {
     const mine = shifts.filter(s => s.employee_id === e.id);
     const hours = mine.reduce((t, s) => t + shiftHours(s), 0);
     const ct = e.contract_type || 'vast', max = Number(e.contract_hours) || 0, min = Number(e.contract_min_hours) || 0;
@@ -1981,17 +1983,26 @@ async function viewWeek(el, editable) {
       const chips = (byCell[e.id + ds] || []).map(s => {
         const tag = editable ? 'button' : 'div';
         const w = atw[s.id];
-        return `<${tag} class="chip ${s.published ? '' : 'concept'} ${w ? 'atw' : ''}" style="--c:${esc(e.color || COLORS[0])}" ${editable ? `data-shift="${s.id}"` : ''} title="${w ? esc('⚠ ' + w.join('\n⚠ ')) : s.note ? esc(s.note) : ''}"><b>${w ? '⚠ ' : ''}${hm(s.start_time)}–${hm(s.end_time)}</b><small>${esc(s.position || '')}${s.published ? '' : ' · concept'}</small></${tag}>`;
+        return `<${tag} class="chip afd ${s.published ? '' : 'concept'} ${w ? 'atw' : ''}" style="--c:${afdColor(shiftAfd(s, e, afdShifts))};--ct:${afdTint(shiftAfd(s, e, afdShifts))}" ${editable ? `data-shift="${s.id}"` : ''} title="${w ? esc('⚠ ' + w.join('\n⚠ ')) : s.note ? esc(s.note) : ''}"><b>${w ? '⚠ ' : ''}${hm(s.start_time)}–${hm(s.end_time)}</b><small>${esc(s.position || '')}${s.published ? '' : ' · concept'}</small></${tag}>`;
       }).join('');
       const dst = editable ? dayStatus(e.id, ds, leaves, avail) : null;
       return `<td class="cell ${editable ? 'editable' : ''} ${ds === today ? 'today' : ''} ${dst?.off ? 'off off-' + dst.kind : dst?.kind === 'aangevraagd' ? 'off-pending' : ''}" data-emp="${e.id}" data-date="${ds}" ${dst?.off ? `title="${esc(e.name)}: ${esc(dst.label)}"` : ''}>${editable ? avHTML(e.id, ds) : ''}${lv}${chips}${editable ? '<button class="add" data-add aria-label="Dienst toevoegen">+</button>' : ''}</td>`;
     }).join('');
-    return `<tr class="${e.id === S.me.id ? 'me' : ''}"><th class="who"><div class="who-inner"><span class="dot" style="background:${esc(e.color || COLORS[0])}"></span><div><strong>${esc(e.name)}</strong>${editable || e.id === S.me.id ? `<small class="${over || under ? 'over' : ''}"><span class="nw">${fmtH(hours)}${ctTxt}</span>${over ? ' · boven contract' : under ? ' · onder minimum' : ''}</small>` : e.position ? `<small>${esc(e.position)}</small>` : ''}</div></div></th>${cells}</tr>`;
+    return `<tr class="${e.id === S.me.id ? 'me' : ''} afdrow-p" style="--a:${afdColor(homeAfd(e, afdShifts))}"><th class="who"><div class="who-inner"><span class="dot" style="background:${esc(e.color || COLORS[0])}"></span><div><strong>${esc(e.name)}${leadPill(e)}</strong>${editable || e.id === S.me.id ? `<small class="${over || under ? 'over' : ''}"><span class="nw">${fmtH(hours)}${ctTxt}</span>${over ? ' · boven contract' : under ? ' · onder minimum' : ''}</small>` : e.position ? `<small>${esc(e.position)}</small>` : ''}</div></div></th>${cells}</tr>`;
+  };
+  // groepen per afdeling (vaste afdeling van de persoon), met per dag ingepland / nodig
+  const empOf = Object.fromEntries(emps.map(e => [e.id, e]));
+  const groups = [...afdList(), 'Overig'].map(a => ({ a, list: people.filter(e => homeAfd(e, afdShifts) === a) })).filter(g => g.list.length);
+  const rows = groups.filter(g => !fAfd || g.a === fAfd).map(g => {
+    const cells = days.map(d => { const ds = iso(d), have = shifts.filter(x => x.date === ds && x.employee_id && shiftAfd(x, empOf[x.employee_id], afdShifts) === g.a).length, need = (needOf(ds) || {})[g.a] || 0, short = need && have < need;
+      return `<td class="${ds === today ? 'today' : ''}"><span class="afdcnt ${short ? 'short' : ''}" title="${have} ingepland${need ? ' van de ' + need + ' nodig' : ''}">${short ? '⚠ ' : ''}${have}${need ? '/' + need : ''}</span></td>`; }).join('');
+    return `<tr class="afdhead" style="--a:${afdColor(g.a)};--at:${afdTint(g.a)}"><th class="who"><div class="who-inner"><div><strong>${esc(g.a)}</strong><small>${g.list.length} ${g.list.length === 1 ? 'persoon' : 'mensen'}</small></div></div></th>${cells}</tr>` + g.list.map(rowOf).join('');
   }).join('');
 
-  const openRow = openShifts.length || editable ? `<tr class="openrow"><th class="who"><div class="who-inner"><span class="dot" style="background:#a8988f"></span><div><strong>Open diensten</strong><small>${openShifts.length ? openShifts.length + ' open' : 'team kan zich aanmelden'}</small></div></div></th>${days.map(d => {
+  const openF = openShifts.filter(x => !fAfd || x.position === fAfd || !afdList().includes(x.position));
+  const openRow = openF.length || editable ? `<tr class="openrow"><th class="who"><div class="who-inner"><span class="dot" style="background:#a8988f"></span><div><strong>Open diensten</strong><small>${openF.length ? openF.length + ' open' : 'team kan zich aanmelden'}</small></div></div></th>${days.map(d => {
     const ds = iso(d);
-    const chips = openShifts.filter(s => s.date === ds).map(s => {
+    const chips = openF.filter(s => s.date === ds).map(s => {
       const n = apps.filter(a => a.shift_id === s.id && a.status === 'pending').length;
       const mineApp = apps.find(a => a.shift_id === s.id && a.employee_id === S.me.id);
       return editable
@@ -2048,16 +2059,19 @@ async function viewWeek(el, editable) {
       return `<button class="ds ${i === di ? 'on' : ''} ${iso(d) === today ? 'today' : ''} ${specialDay(iso(d))?.kind === 'gesloten' ? 'closed' : ''}" data-day="${i}" aria-label="${fmtLong(iso(d))}"><span>${DAG[i]}</span><b>${d.getDate()}</b><i class="${mineThere && !editable ? 'mine' : ''}">${n || ''}</i></button>`; }).join('');
     const itemOf = s => { const isOpen = !s.employee_id; const e = byId[s.employee_id] || (isOpen ? { name: 'Open dienst', color: '#a8988f' } : {}); const me = !isOpen && e.id === S.me.id; const tag = editable || isOpen ? 'button' : 'div';
       const nApps = isOpen ? apps.filter(a => a.shift_id === s.id && a.status === 'pending').length : 0;
-      return `<${tag} class="mshift v2 ${s.published ? '' : 'concept'} ${me ? 'me' : ''} ${isOpen ? 'open' : ''}" style="--c:${esc(e.color || COLORS[0])}" ${editable ? `data-shift="${s.id}"` : isOpen ? 'data-goopen' : ''}>
+      return `<${tag} class="mshift v2 ${s.published ? '' : 'concept'} ${me ? 'me' : ''} ${isOpen ? 'open' : ''}" style="--c:${isOpen ? 'var(--accent)' : afdColor(shiftAfd(s, e, around.length ? around : shifts))};--pc:${esc(e.color || COLORS[0])}" ${editable ? `data-shift="${s.id}"` : isOpen ? 'data-goopen' : ''}>
         <span class="mav" aria-hidden="true">${isOpen ? '+' : esc(initialsOf(e.name))}</span>
-        <span class="mwho"><b class="mtm">${hm(s.start_time)} – ${hm(s.end_time)}</b><strong>${esc(e.name || '?')}${me ? ' <em>jij</em>' : ''}</strong><small>${fmtH(shiftHours(s))}${isOpen && s.position ? ' · ' + esc(s.position) : ''}${s.published ? '' : ' · concept'}${isOpen ? (editable ? ` · ${nApps} aanmelding${nApps === 1 ? '' : 'en'}` : ' · tik om je aan te melden') : ''}${s.note ? ' · ' + esc(s.note) : ''}</small></span>
+        <span class="mwho"><b class="mtm">${hm(s.start_time)} – ${hm(s.end_time)}</b><strong>${esc(e.name || '?')}${me ? ' <em>jij</em>' : ''}${isOpen ? '' : leadPill(e)}</strong><small>${fmtH(shiftHours(s))}${isOpen && s.position ? ' · ' + esc(s.position) : ''}${s.published ? '' : ' · concept'}${isOpen ? (editable ? ` · ${nApps} aanmelding${nApps === 1 ? '' : 'en'}` : ' · tik om je aan te melden') : ''}${s.note ? ' · ' + esc(s.note) : ''}</small></span>
         <span class="mside">${shiftKindPill(s)}${editable || isOpen ? '<span class="chev" aria-hidden="true">›</span>' : ''}</span></${tag}>`; };
     // per afdeling groeperen (zoals Shiftbase): open diensten bovenaan, dan de afdelingen in de volgorde van de instellingen
-    const afd = [...(CFG.posities || [])], grp = {};
-    list.forEach(s => { const k = !s.employee_id ? '' : (s.position || 'Overig'); (grp[k] ||= []).push(s); });
+    const afd = [...afdList(), 'Overig'], grp = {};
+    list.forEach(s => { const k = !s.employee_id ? '' : shiftAfd(s, byId[s.employee_id], around.length ? around : shifts); (grp[k] ||= []).push(s); });
     const rank = k => (k === '' ? -1 : afd.includes(k) ? afd.indexOf(k) : 999);
     const keys = Object.keys(grp).sort((a, b) => rank(a) - rank(b) || a.localeCompare(b));
-    const items = keys.map((k, gi) => `<section class="mgrp"><h3 class="mgrp-h"><span class="gdot" style="background:${k === '' ? 'var(--accent)' : AFD_C[(afd.includes(k) ? afd.indexOf(k) : gi) % AFD_C.length]}"></span>${k === '' ? 'Open diensten' : esc(k)}<span class="n">${grp[k].length}</span></h3><div class="mgrp-l">${grp[k].map(itemOf).join('')}</div></section>`).join('');
+    const needD = (needOf(ds) || {});
+    const items = keys.map(k => { const need = k ? needD[k] || 0 : 0, have = grp[k].length, short = need && have < need;
+      return `<section class="mgrp" id="mgrp-${esc(k || 'open')}" style="--a:${k ? afdColor(k) : 'var(--accent)'};--at:${k ? afdTint(k) : 'var(--accent-soft)'}"><h3 class="mgrp-h"><span class="gdot"></span>${k === '' ? 'Open diensten' : esc(k)}<span class="n ${short ? 'short' : ''}">${short ? '⚠ ' : ''}${have}${need ? '/' + need : ''}</span></h3><div class="mgrp-l">${grp[k].map(itemOf).join('')}</div></section>`; }).join('');
+    const afdJump = keys.filter(k => k).length > 1 ? `<div class="afdjump">${keys.filter(k => k).map(k => `<button type="button" data-afdjump="${esc(k)}" style="--a:${afdColor(k)};--at:${afdTint(k)}">${esc(k)} ${grp[k].length}</button>`).join('')}</div>` : '';
     const availFree = editable ? avail.filter(a => a.date === ds && a.kind !== 'niet' && !list.some(s => s.employee_id === a.employee_id)) : [];
     const nietAv = editable ? avail.filter(a => a.date === ds && a.kind === 'niet' && !lv.some(r => r.employee_id === a.employee_id && !lvPart(r))) : [];
     const lvOff = lv.filter(r => r.status !== 'pending' && !lvPart(r)), lvPend = lv.filter(r => r.status === 'pending' || lvPart(r));
@@ -2067,6 +2081,7 @@ async function viewWeek(el, editable) {
       ${moneyOn ? moneyHTML(ds, true) : ''}
       ${covOn ? `<div class="cov mcov">${covHTML(ds)}</div>` : ''}
       ${leaveHTML}
+      ${afdJump}
       <div class="mlist">${items || `<div class="card empty">${editable ? 'Nog niemand ingepland.' : 'Geen diensten op deze dag.'}</div>`}</div>
       ${availFree.length ? `<p class="hint mavail">Beschikbaar, nog niet ingepland: ${availFree.map(a => `<strong>${esc((byId[a.employee_id]?.name || '').split(' ')[0])}</strong> (${esc(avLong(a))})`).join(', ')}</p>` : ''}
       ${editable && !S.selMode ? '<button class="btn primary block madd" data-addday>+ Dienst toevoegen</button>' : ''}
@@ -2098,6 +2113,7 @@ async function viewWeek(el, editable) {
     ${editable && !mobile && !listView ? `<div class="legend"><span><i class="l-pub"></i>Gepubliceerd (zichtbaar voor team)</span><span><i class="l-con"></i>Concept (nog niet zichtbaar)</span><span><i class="l-off"></i>Verlof of niet beschikbaar</span><span><i class="l-sick"></i>Ziek</span><span><i class="l-pend"></i>Verlof aangevraagd</span><span>Beschikbaarheid: <span class="av av-avond">✓ kan</span> <span class="av av-niet">✕ kan niet</span></span></div>` : ''}
     ${people.length && listView ? listHTML() + '<p class="hint swipehint">Veeg naar links of rechts voor een andere week</p>' : ''}
     ${people.length && mobile && !listView ? mobileHTML() : ''}
+    ${people.length && !mobile && !listView ? `<div class="afdfilter" role="tablist" aria-label="Afdeling">${['', ...afdList()].map(a => `<button type="button" role="tab" aria-selected="${a === fAfd}" class="${a === fAfd ? 'on' : ''}" data-afd="${esc(a)}" ${a ? `style="--a:${afdColor(a)}"` : ''}>${a ? `<i></i>${esc(a)}` : 'Alles'}</button>`).join('')}</div>` : ''}
     ${people.length && !mobile && !listView ? `<div class="grid-wrap"><table class="grid">
       <thead><tr><th class="who">Medewerker</th>${days.map(d => { const cl = specialDay(iso(d))?.kind === 'gesloten'; return `<th class="${iso(d) === today ? 'today' : ''} ${cl ? 'closedday' : ''}" ${feestdag(iso(d)) ? `title="${esc(feestdag(iso(d)))}"` : ''}>${DAG[dayIdx(d)]}<b>${d.getDate()}</b>${cl ? '<em class="fd cl">Gesloten</em>' : feestdag(iso(d)) ? `<em class="fd">${esc(feestdag(iso(d)))}</em>` : ''}</th>`; }).join('')}</tr></thead>
       <tbody>${moneyOn ? `<tr class="moneyrow"><th class="who"><div class="who-inner"><div><strong>Personeelskosten</strong><small>${(revRows || []).some(r => r.forecast != null) ? (stW.goal_labor_pct ? `doel ${pct1(Number(stW.goal_labor_pct))} van de omzet` : 'kosten als % van verwachte omzet') : stW.goal_labor_pct ? `vul je omzet in, dan zie je het % (doel ${pct1(Number(stW.goal_labor_pct))})` : 'omzet invullen is optioneel'}</small></div></div></th>${days.map(d => `<td class="${iso(d) === today ? 'today' : ''}">${moneyHTML(iso(d))}</td>`).join('')}</tr>` : ''}${covOn ? `<tr class="covrow"><th class="who"><div class="who-inner"><div><strong>Bezetting</strong><small>ingepland / nodig</small></div></div></th>${days.map(d => `<td class="${iso(d) === today ? 'today' : ''}"><div class="cov">${covHTML(iso(d))}</div></td>`).join('')}</tr>` : ''}${openRow}${rows}</tbody>
@@ -2135,6 +2151,10 @@ async function viewWeek(el, editable) {
     catch (x) { return toast('Gasten niet opgeslagen: ' + errMsg(x), 'error'); }
     if (S.view === here) rerender();   // alleen bijwerken als je nog op de planning bent (niet terugspringen)
   };
+  el.addEventListener('click', ev => {
+    const f = ev.target.closest('[data-afd]'); if (f) { setAfdFilter(f.dataset.afd); return rerender(); }
+    const j = ev.target.closest('[data-afdjump]'); if (j) { const sec = el.querySelector(`#mgrp-${CSS.escape(j.dataset.afdjump)}`); if (sec) window.scrollTo({ top: sec.getBoundingClientRect().top + scrollY - 70, behavior: 'smooth' }); }
+  });
   el.onclick = async ev => {
     const act = ev.target.closest('[data-act]')?.dataset.act;
     if (act === 'prev') { S.week = addDays(S.week, -7); S.sel = new Set(); return rerender(); }
@@ -4000,6 +4020,25 @@ function cutShift(s, lvs) {
 // staat iemand tijdens deze dienst ziek of met (aangevraagd/goedgekeurd) verlof?
 const awayDuring = (reqs, x) => (reqs || []).some(r => r.employee_id === x.employee_id && ['vakantie', 'vrij', 'onbeschikbaar', 'ziek'].includes(r.type)
   && (r.status === 'approved' || (r.type === 'ziek' && r.status !== 'rejected')) && r.start_date <= x.date && (r.end_date >= x.date || (r.type === 'ziek' && r.open_end && !r.recovered_at)) && lvHits(r, x.start_time, x.end_time));
+// Afdelingen in het rooster: elke dienst hoort bij een afdeling; 'Shiftleader' en directie zijn rollen, geen afdeling
+const AFD_COL = { Keuken: '#1E7B5F', Bediening: '#2A62A8', Bar: '#A87400', Afwas: '#5F6B78' };
+const AFD_TINT = { Keuken: '#E2F1EB', Bediening: '#E3ECF7', Bar: '#F6EDD6', Afwas: '#ECEEF1' };
+const LEAD_POS = /^(shiftleader|manager|eigenaar|directie|leiding|chef)$/i;
+const afdList = () => (CFG.posities || []).filter(p => !LEAD_POS.test(p));
+const afdColor = a => AFD_COL[a] || '#7d6359', afdTint = a => AFD_TINT[a] || '#efe7e1';
+function homeAfd(e, shifts = []) {
+  const L = afdList();
+  if (!e) return 'Overig';
+  if (L.includes(e.position)) return e.position;
+  const n = {}; shifts.forEach(x => { if (x.employee_id === e.id && L.includes(x.position)) n[x.position] = (n[x.position] || 0) + 1; });
+  const best = Object.entries(n).sort((a, b) => b[1] - a[1])[0]; if (best) return best[0];
+  if (/shiftleader/i.test(e.position || '') && L.includes('Bediening')) return 'Bediening';
+  return 'Overig';
+}
+const shiftAfd = (x, e, shifts) => (afdList().includes(x.position) ? x.position : homeAfd(e, shifts));
+const afdFilter = () => { try { return localStorage.getItem('rooster-afd') || ''; } catch (x) { return ''; } };
+const setAfdFilter = v => { try { localStorage.setItem('rooster-afd', v); } catch (x) { /* geen opslag */ } };
+const leadPill = e => (e?.role === 'planner' ? '<span class="leadpill" title="Shiftleader">shiftleader</span>' : e?.role === 'manager' ? '<span class="leadpill dir" title="Directie">directie</span>' : '');
 function reqDates(r) {
   if (lvPart(r)) return `${fmtLong(r.start_date)} <span class="nowrap">${hm(r.from_time)}–${hm(r.to_time)}</span>`;
   if (r.open_end) return `vanaf ${fmtShort(r.start_date)} <span class="muted">(nog ziek, tot beter gemeld)</span>`;

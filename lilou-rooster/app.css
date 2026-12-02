@@ -2254,3 +2254,33 @@ input[type="checkbox"]:not(.avsw input) { width: 22px; height: 22px; accent-colo
 @media (max-width: 760px) { .dlg-foot:has(.btn.danger) .btn.danger { order: 9; flex: 1 1 100%; } }
 .sickmain { display: grid; grid-template-columns: 1fr auto; gap: 8px; }
 .sickmain .btn { min-height: 48px; justify-content: center; }
+
+/* ===== Rooster per afdeling ===== */
+.afdfilter { display: flex; gap: 6px; margin: 0 0 10px; flex-wrap: wrap; }
+.afdfilter button { display: inline-flex; align-items: center; gap: 6px; min-height: 38px; padding: 0 14px; border-radius: 99px; border: 1px solid var(--line-strong); background: var(--surface); color: var(--text); font: inherit; font-weight: 600; font-size: 13.5px; cursor: pointer; }
+.afdfilter button i { width: 10px; height: 10px; border-radius: 3px; background: var(--a); }
+.afdfilter button.on { background: var(--text); color: var(--surface); border-color: var(--text); }
+tr.afdhead th, tr.afdhead td { background: var(--at) !important; color: color-mix(in srgb, var(--a) 75%, #000); border-top: 2px solid var(--a); padding-top: 6px; padding-bottom: 6px; }
+tr.afdhead th strong { font-size: 14.5px; }
+tr.afdhead th small { color: inherit; opacity: .75; }
+tr.afdhead td { text-align: center; }
+.afdcnt { font-weight: 700; font-size: 13px; font-variant-numeric: tabular-nums; }
+.afdcnt.short { color: var(--bad); }
+tr.afdrow-p th.who { box-shadow: inset 4px 0 0 var(--a); }
+table.grid .chip.afd { background: color-mix(in srgb, var(--ct) 85%, var(--surface)); border-left-color: var(--c); color: var(--text); }
+table.grid .chip.afd.concept { background: var(--surface); border-style: dashed; border-left-style: solid; }
+.leadpill { display: inline-block; margin-left: 6px; font-size: 10.5px; font-weight: 600; padding: 1px 7px; border-radius: 99px; border: 1px solid var(--line-strong); color: var(--muted); vertical-align: 1px; }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) tr.afdhead th, :root:not([data-theme="light"]) tr.afdhead td { background: color-mix(in srgb, var(--a) 22%, var(--surface)) !important; color: var(--text); } :root:not([data-theme="light"]) table.grid .chip.afd { background: color-mix(in srgb, var(--a) 18%, var(--surface)); } }
+:root[data-theme="dark"] tr.afdhead th, :root[data-theme="dark"] tr.afdhead td { background: color-mix(in srgb, var(--a) 22%, var(--surface)) !important; color: var(--text); }
+:root[data-theme="dark"] table.grid .chip.afd { background: color-mix(in srgb, var(--a) 18%, var(--surface)); }
+/* telefoon */
+.mgrp-h { background: var(--at); color: color-mix(in srgb, var(--a) 75%, #000); padding: 8px 12px; border-radius: 12px; }
+.mgrp-h .gdot { background: var(--a) !important; }
+.mgrp-h .n.short { color: var(--bad); border-color: var(--bad); }
+.mav { background: var(--pc, var(--c)); }
+.afdjump { display: flex; gap: 6px; overflow-x: auto; margin: 0 0 12px; padding-bottom: 2px; scrollbar-width: none; }
+.afdjump::-webkit-scrollbar { display: none; }
+.afdjump button { flex: none; min-height: 38px; padding: 0 12px; border-radius: 99px; border: 0; background: var(--at); color: color-mix(in srgb, var(--a) 75%, #000); font: inherit; font-weight: 700; font-size: 13px; cursor: pointer; }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .mgrp-h, :root:not([data-theme="light"]) .afdjump button { background: color-mix(in srgb, var(--a) 22%, var(--surface)); color: var(--text); } }
+:root[data-theme="dark"] .mgrp-h, :root[data-theme="dark"] .afdjump button { background: color-mix(in srgb, var(--a) 22%, var(--surface)); color: var(--text); }
+.leadpill.dir { border-color: color-mix(in srgb, var(--brand, #912508) 45%, transparent); color: var(--brand, #912508); }

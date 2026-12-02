@@ -228,7 +228,7 @@ async function test(name, fn) {
   });
   await test('Arbeidstijdenwet: nachtdienst van 17-jarige gemarkeerd', async () => {
     await tab(shared, 'planning'); await shared.waitForSelector('table.grid');
-    const t = await shared.$eval('.chip.atw', e => e.title); assert.match(t, /17-jarigen/);
+    const t = (await shared.$$eval('.chip.atw', es => es.map(e => e.title))).join(' | '); assert.match(t, /17-jarigen/);
   });
   await test('loonkosten in uren en export per functie', async () => {
     await tab(shared, 'uren'); await shared.waitForSelector('.exports');
