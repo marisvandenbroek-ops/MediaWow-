@@ -29,8 +29,8 @@ LINES = [
 # Foto's: albums van Jim van der Meer (jim-*) en Annemijn Nagtzaam (ann-*). Nooit ann-018 t/m ann-024 (Mark voor de deur). Knippen vallen op de zinnen, net als in het voorbeeld (som = 13.8 s, daarna de eindkaart)
 SHOTS = [                               # elk shot uniek; begint en eindigt met een camera-rit naar binnen
     ('foto/ai-boog-dolly.mp4', 0.00, 1.30), # Hoi! Kan ik een tafel reserveren?  camera vliegt door de boog de zaal in
-    ('foto/clip-avond.mp4', 1.60, 1.25),    # Mijn man… promotie           champagne wordt ingeschonken
-    ('foto/clip-avond.mp4', 3.00, 0.75),    # …de mooiste tafel            bediening schenkt aan tafel
+    ('foto/ann-115.jpg', 0.45, 1.25),       # Mijn man… promotie           zaal door de bloemen heen
+    ('foto/ann-109.jpg', 0.60, 0.75),       # …de mooiste tafel            tafel met kaarsje, zaal erachter
     ('foto/jim-146.jpg', 0.50, 0.75),       # om het te vieren.            gasten proosten
     ('foto/clip-avond.mp4', 4.42, 0.50),    # Hoi! Kan ik reserveren       bloemstuk met gasten
     ('foto/jim-144.jpg', 0.50, 1.00),       # voor vier vriendinnen?       gasten met de bediening
