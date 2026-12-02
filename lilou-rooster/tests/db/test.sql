@@ -760,5 +760,63 @@ select as_user(2);
 select t_ok(t_count($q$select * from team_age_class()$q$) = 0, 'medewerker ziet geen leeftijden');
 reset role;
 
+\echo '== Update 53: werktijd doorgeven en overnemen'
+-- Sanne: dienst eergisteren 16-20, automatisch uitgeklokt op 20:00 terwijl ze tot 21:30 werkte
+insert into shifts (id, employee_id, date, start_time, end_time, published)
+values ('50000000-0000-0000-0000-000000000031', 'a0000000-0000-0000-0000-000000000002', today_nl() - 2, '16:00', '20:00', true),
+       ('50000000-0000-0000-0000-000000000032', 'a0000000-0000-0000-0000-000000000002', today_nl() - 1, '12:00', '16:00', true),
+       ('50000000-0000-0000-0000-000000000033', 'a0000000-0000-0000-0000-000000000002', today_nl() - 12, '12:00', '16:00', true);
+insert into time_entries (id, employee_id, clock_in, clock_out, flags, status)
+values ('60000000-0000-0000-0000-000000000031', 'a0000000-0000-0000-0000-000000000002',
+        ((today_nl() - 2) + time '16:00') at time zone 'Europe/Amsterdam', ((today_nl() - 2) + time '20:00') at time zone 'Europe/Amsterdam', array['auto_uit'], 'pending');
+set role authenticated; select as_user(2);
+select t_fails($q$select request_correction('60000000-0000-0000-0000-000000000031', null, ((today_nl() - 2) + time '16:00') at time zone 'Europe/Amsterdam', ((today_nl() - 2) + time '21:30') at time zone 'Europe/Amsterdam', 30, ' ')$q$,
+  'doorgeven zonder reden kan niet');
+select t_fails($q$select request_correction('60000000-0000-0000-0000-000000000031', null, now() - interval '1 hour', now() + interval '2 hours', 0, 'later')$q$,
+  'tijd in de toekomst kan niet');
+select t_fails($q$select request_correction('60000000-0000-0000-0000-000000000031', null, ((today_nl() - 2) + time '21:00') at time zone 'Europe/Amsterdam', ((today_nl() - 2) + time '20:00') at time zone 'Europe/Amsterdam', 0, 'omgedraaid')$q$,
+  'eindtijd voor begintijd kan niet');
+select request_correction('60000000-0000-0000-0000-000000000031', null, ((today_nl() - 2) + time '16:00') at time zone 'Europe/Amsterdam', ((today_nl() - 2) + time '21:30') at time zone 'Europe/Amsterdam', 30, 'Doorgewerkt, vergeten uit te klokken');
+select t_ok((select corr_status = 'requested' and clock_out = ((today_nl() - 2) + time '20:00') at time zone 'Europe/Amsterdam'
+               from time_entries where id = '60000000-0000-0000-0000-000000000031'), 'doorgegeven tijd telt nog niet mee vóór goedkeuring');
+select t_fails($q$select decide_correction('60000000-0000-0000-0000-000000000031', true)$q$, 'medewerker kan eigen aanpassing niet goedkeuren');
+do $$ begin update time_entries set clock_out = clock_out + interval '3 hours' where id = '60000000-0000-0000-0000-000000000031'; exception when others then null; end $$;
+select t_ok((select clock_out = ((today_nl() - 2) + time '20:00') at time zone 'Europe/Amsterdam' from time_entries where id = '60000000-0000-0000-0000-000000000031'),
+  'medewerker kan kloktijd niet rechtstreeks wijzigen');
+-- vergeten te klokken voor gisteren 12-16
+select request_correction(null, '50000000-0000-0000-0000-000000000032', ((today_nl() - 1) + time '12:00') at time zone 'Europe/Amsterdam', ((today_nl() - 1) + time '16:00') at time zone 'Europe/Amsterdam', 0, 'Telefoon was leeg');
+select t_ok((select 'zelf_ingevoerd' = any(flags) and status = 'pending' from time_entries where employee_id = 'a0000000-0000-0000-0000-000000000002' and clock_in = ((today_nl() - 1) + time '12:00') at time zone 'Europe/Amsterdam'),
+  'vergeten te klokken: registratie aangemaakt, wacht op goedkeuring');
+select t_fails($q$select request_correction(null, '50000000-0000-0000-0000-000000000032', ((today_nl() - 1) + time '12:00') at time zone 'Europe/Amsterdam', ((today_nl() - 1) + time '16:00') at time zone 'Europe/Amsterdam', 0, 'nog een keer')$q$,
+  'zelfde tijd twee keer doorgeven kan niet');
+select t_fails($q$select request_correction(null, '50000000-0000-0000-0000-000000000033', ((today_nl() - 12) + time '12:00') at time zone 'Europe/Amsterdam', ((today_nl() - 12) + time '16:00') at time zone 'Europe/Amsterdam', 0, 'lang geleden')$q$,
+  'ouder dan 7 dagen kan niet');
+select as_user(3);
+select t_fails($q$select request_correction('60000000-0000-0000-0000-000000000031', null, ((today_nl() - 2) + time '16:00') at time zone 'Europe/Amsterdam', ((today_nl() - 2) + time '23:00') at time zone 'Europe/Amsterdam', 0, 'niet van mij')$q$,
+  'tijd van een collega doorgeven kan niet');
+select as_user(4);
+select t_fails($q$select decide_correction('60000000-0000-0000-0000-000000000031', true)$q$, 'shiftleader kan aanpassing niet goedkeuren');
+select as_user(1);
+select t_ok(t_count($q$select * from notifications where title = 'Werktijd doorgegeven'$q$) >= 1, 'directie krijgt melding van doorgegeven tijd');
+select decide_correction('60000000-0000-0000-0000-000000000031', true);
+select t_ok((select clock_out = ((today_nl() - 2) + time '21:30') at time zone 'Europe/Amsterdam' and break_minutes = 30 and corr_status = 'approved'
+                    and overtime_status = 'requested' and status = 'pending' and edited
+               from time_entries where id = '60000000-0000-0000-0000-000000000031'), 'overgenomen: nieuwe eindtijd, overuren ter goedkeuring');
+select t_ok(t_count($q$select * from audit_log where row_id = '60000000-0000-0000-0000-000000000031'$q$) >= 2, 'aanpassing staat in het logboek');
+select t_fails($q$select decide_correction('60000000-0000-0000-0000-000000000031', true)$q$, 'twee keer overnemen kan niet');
+-- afwijzen
+select as_user(2);
+select request_correction(e.id, null, e.clock_in, e.clock_out + interval '2 hours', 0, 'Toch langer')
+  from time_entries e where employee_id = 'a0000000-0000-0000-0000-000000000002' and clock_in = ((today_nl() - 1) + time '12:00') at time zone 'Europe/Amsterdam';
+select as_user(1);
+select decide_correction(id, false, 'Klopt niet, je ging om 16:00 weg') from time_entries
+ where employee_id = 'a0000000-0000-0000-0000-000000000002' and clock_in = ((today_nl() - 1) + time '12:00') at time zone 'Europe/Amsterdam';
+select t_ok((select corr_status = 'rejected' and clock_out = ((today_nl() - 1) + time '16:00') at time zone 'Europe/Amsterdam' from time_entries
+              where employee_id = 'a0000000-0000-0000-0000-000000000002' and clock_in = ((today_nl() - 1) + time '12:00') at time zone 'Europe/Amsterdam'),
+  'afgewezen: tijden blijven ongewijzigd');
+select as_user(2);
+select t_ok(t_count($q$select * from notifications where title = 'Werktijd niet aangepast'$q$) = 1, 'medewerker hoort dat het is afgewezen');
+reset role;
+
 \echo ''
 \echo 'ALLE DATABASETESTS GESLAAGD'

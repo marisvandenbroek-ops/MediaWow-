@@ -699,6 +699,48 @@ function demoStore() {
       save();
     },
     async deleteEntry(id) { const old = db.entries.find(e => e.id === id); audit('time_entries', id, 'delete', old, null); db.entries = db.entries.filter(e => e.id !== id); save(); },
+    async requestCorrection({ entry, shift, start, end, brk, reason }) {
+      const r = (reason || '').trim(), a = new Date(start), b = new Date(end), now = Date.now(), pause = Math.max(0, Number(brk) || 0);
+      if (r.length < 3) throw new Error('Schrijf kort op waarom de tijd niet klopt.');
+      if (!(b > a)) throw new Error('De eindtijd moet na de begintijd liggen.');
+      if (b - a > 16 * 3600e3) throw new Error('Een werkdag kan niet langer dan 16 uur zijn.');
+      if (b.getTime() > now + 5 * 60e3) throw new Error('Je kunt geen tijd in de toekomst doorgeven.');
+      if (a.getTime() < now - 8 * 864e5) throw new Error('Je kunt alleen tijden van de afgelopen 7 dagen doorgeven. Vraag het de directie.');
+      if (pause > 180 || pause * 60e3 >= b - a) throw new Error('De pauze klopt niet.');
+      const overlap = id => db.entries.some(t => t.employee_id === mem && t.id !== id && t.status !== 'rejected' && new Date(t.clock_in) < b && (t.clock_out ? new Date(t.clock_out) : new Date()) > a);
+      const late = x => { const sh = matchShift(x, db.shifts.filter(y => y.employee_id === mem && y.published)); return sh && new Date(x.clock_out) - shiftWindow(sh)[1] > (db.settings.plan_margin_min ?? 5) * 60e3; };
+      if (entry) {
+        const e = db.entries.find(x => x.id === entry && x.employee_id === mem); if (!e) throw new Error('Registratie niet gevonden.');
+        if (!e.clock_out) throw new Error('Je bent nog ingeklokt. Klok eerst uit.');
+        if (e.status !== 'pending') throw new Error('Deze uren zijn al beoordeeld. Vraag het de directie.');
+        if (overlap(e.id)) throw new Error('Deze tijden overlappen met een andere registratie van je.');
+        const old = { ...e }; Object.assign(e, { corr_in: a.toISOString(), corr_out: b.toISOString(), corr_break: pause, corr_reason: r, corr_status: 'requested', corr_at: new Date().toISOString() });
+        audit('time_entries', e.id, 'update', old, { ...e });
+      } else {
+        const sh = db.shifts.find(x => x.id === shift && x.employee_id === mem && x.published); if (!sh) throw new Error('Dienst niet gevonden.');
+        if (overlap(null)) throw new Error('Je hebt voor deze tijd al een registratie. Pas die aan met "Tijd klopt niet".');
+        const row = { id: uid(), employee_id: mem, clock_in: a.toISOString(), clock_out: b.toISOString(), break_minutes: pause, break_started_at: null, in_distance_m: null, out_distance_m: null, flags: ['zelf_ingevoerd'], reason: r, status: 'pending', manager_note: null, edited: true };
+        if (late(row)) Object.assign(row, { overtime_status: 'requested', overtime_reason: r });
+        db.entries.push(row); audit('time_entries', row.id, 'insert', null, row);
+      }
+      notifyMgrs('Werktijd doorgegeven', `${fname(mem)} geeft werktijden door voor ${a.toLocaleDateString('nl-NL', { day: '2-digit', month: '2-digit' })}: ${tHM(a)}–${tHM(b)}. Bekijk het bij Klokken.`, 'klokken', mem);
+      save();
+    },
+    async decideCorrection(id, okay, note) {
+      if (!isMgr()) throw new Error('Alleen de directie kan dit.');
+      const e = db.entries.find(x => x.id === id); if (!e || e.corr_status !== 'requested') throw new Error('Er staat geen doorgegeven tijd open.');
+      const old = { ...e }, n = (note || '').trim() || null;
+      if (okay) {
+        Object.assign(e, { clock_in: e.corr_in, clock_out: e.corr_out, break_minutes: e.corr_break, break_started_at: null, corr_status: 'approved', edited: true, status: 'pending' });
+        const sh = matchShift(e, db.shifts.filter(y => y.employee_id === e.employee_id && y.published));
+        if (sh && new Date(e.clock_out) - shiftWindow(sh)[1] > (db.settings.plan_margin_min ?? 5) * 60e3 && e.overtime_status !== 'approved') Object.assign(e, { overtime_status: 'requested', overtime_reason: e.overtime_reason || e.corr_reason });
+        notify(e.employee_id, 'Werktijd aangepast', `Je doorgegeven tijd is overgenomen: ${tHM(e.clock_in)}–${tHM(e.clock_out)}.`, 'mijn');
+      } else {
+        Object.assign(e, { corr_status: 'rejected' }); if (n) e.manager_note = n;
+        notify(e.employee_id, 'Werktijd niet aangepast', n || 'De directie heeft je doorgegeven tijd niet overgenomen.', 'mijn');
+      }
+      audit('time_entries', e.id, 'update', old, { ...e }); save();
+    },
     async setEntryStatus(id, status, note, ot) {
       const e = db.entries.find(x => x.id === id), old = { ...e };
       e.status = status; if (note !== undefined && note !== null) e.manager_note = note; if (ot) e.overtime_status = ot;
@@ -715,17 +757,18 @@ function demoStore() {
         const sh = matchShift(e, db.shifts.filter(x => x.employee_id === e.employee_id && x.published && x.date === ds));
         if (sh) {
           const pe = shiftWindow(sh)[1].getTime();
-          if (now > pe + 3600000) {
+          if (now > pe + 4 * 3600000) {
             const old = { ...e };
             e.clock_out = new Date(Math.max(pe, new Date(e.clock_in).getTime() + 60000)).toISOString();
             if (e.break_started_at) { e.break_minutes += Math.max(0, Math.round((pe - new Date(e.break_started_at)) / 60000)); e.break_started_at = null; }
             e.flags = [...(e.flags || []), 'auto_uit']; e.status = 'pending';
             const m0 = mem; mem = null; audit('time_entries', e.id, 'update', old, { ...e }); mem = m0;
-            notify(e.employee_id, 'Automatisch uitgeklokt', `Je was vergeten uit te klokken en bent uitgeklokt op ${tHM(pe)} (einde dienst). Langer gewerkt? Laat het de directie weten.`, 'mijn');
+            notify(e.employee_id, 'Automatisch uitgeklokt', `Je stond 4 uur na het einde van je dienst nog ingeklokt en bent uitgeklokt op ${tHM(pe)} (einde dienst). Langer gewerkt? Laat het de directie weten.`, 'mijn');
+            notifyMgrs('Registratie controleren', `${fname(e.employee_id)} was vergeten uit te klokken en is automatisch uitgeklokt op ${tHM(pe)}.`, 'klokken');
             n++;
           } else if (now > pe + 900000 && !db.reminders['u' + e.id]) {
             db.reminders['u' + e.id] = 1;
-            notify(e.employee_id, 'Vergeet niet uit te klokken', `Je dienst eindigde om ${tHM(pe)}.`, 'mijn');
+            notify(e.employee_id, 'Vergeet niet uit te klokken', `Je dienst eindigde om ${tHM(pe)}. Werk je langer door? Prima, klok uit zodra je klaar bent.`, 'mijn');
           }
         } else if (now > new Date(e.clock_in).getTime() + 16 * 3600000) {
           e.clock_out = new Date(new Date(e.clock_in).getTime() + 8 * 3600000).toISOString(); e.break_started_at = null;
@@ -1044,6 +1087,10 @@ async function supabaseStore() {
       else ok(await sb.from('time_entries').insert({ ...rest, flags: ['handmatig'], edited: true }));
     },
     async deleteEntry(id) { ok(await sb.from('time_entries').delete().eq('id', id)); },
+    async requestCorrection({ entry, shift, start, end, brk, reason }) {
+      ok(await sb.rpc('request_correction', { p_entry: entry || null, p_shift: shift || null, p_in: start, p_out: end, p_break: Math.max(0, Number(brk) || 0), p_reason: reason || '' }));
+    },
+    async decideCorrection(id, okay, note) { ok(await sb.rpc('decide_correction', { p_entry: id, p_ok: !!okay, p_note: note || null })); },
     async audit(rowId) { return ok(await sb.from('audit_log').select('*').eq('row_id', rowId).order('at', { ascending: false }).limit(50)); },
     async runJobs() { return ok(await sb.rpc('run_jobs')); },
     async setEntryStatus(id, status, note, ot) {
@@ -3076,32 +3123,73 @@ async function resolveConflicts(c0, how) {
   return how === 'delete' ? ` · ${c.length} dienst${c.length > 1 ? 'en' : ''} verwijderd` : ` · ${c.length} open dienst${c.length > 1 ? 'en' : ''} gemaakt`;
 }
 
+/* ================= Werktijd doorgeven (medewerker) ================= */
+// Een medewerker past zijn tijden niet zelf aan: hij geeft ze door en de directie neemt ze over (of niet)
+function corrDialog({ entry, shift }) {
+  const ds = entry ? tDate(entry.clock_in) : shift.date;
+  const st0 = entry ? tHM(new Date(entry.corr_in || entry.clock_in)) : hm(shift.start_time);
+  const en0 = entry ? (entry.flags || []).includes('auto_uit') && !entry.corr_out ? '' : tHM(new Date(entry.corr_out || entry.clock_out)) : hm(shift.end_time);
+  const br0 = entry ? (entry.corr_break ?? entry.break_minutes ?? 0) : Number(shift.break_minutes) || 0;
+  const was = entry ? `${tHM(entry.clock_in)} – ${tHM(entry.clock_out)}` : '';
+  openDialog(entry ? 'Tijd klopt niet' : 'Gewerkt, maar niet geklokt', `
+    <p class="hint" style="margin-top:0"><strong>${esc(fmtLong(ds))}</strong>${was ? ` · nu geklokt: ${was}${(entry.flags || []).includes('auto_uit') ? ' (automatisch uitgeklokt)' : ''}` : ` · dienst ${hm(shift.start_time)} – ${hm(shift.end_time)}`}</p>
+    <div class="row2"><label class="field">Begonnen om<input type="time" name="start" value="${esc(st0)}" required></label><label class="field">Klaar om<input type="time" name="end" value="${esc(en0)}" required></label></div>
+    <label class="field">Pauze (minuten)<input type="number" name="brk" min="0" max="180" step="5" inputmode="numeric" value="${esc(String(br0))}"></label>
+    <label class="field">Waarom klopt het niet?<input name="reason" maxlength="300" required placeholder="${entry ? 'Bijv. doorgewerkt tot 21:30, vergeten uit te klokken' : 'Bijv. telefoon was leeg'}"></label>
+    <p class="hint">De directie krijgt een melding en neemt je tijd over of niet. Werkte je langer dan gepland, dan telt dat als overuren en keurt de directie die apart goed.</p>
+    <div class="dlg-foot"><button type="button" class="btn" data-close>Annuleren</button><button class="btn primary" value="save">Doorgeven</button></div>`, {
+    async onSubmit(fd) {
+      const s0 = String(fd.get('start')), e0 = String(fd.get('end'));
+      const a = new Date(`${ds}T${s0}`), b = new Date(`${ds}T${e0}`);
+      if (b <= a) b.setDate(b.getDate() + 1);   // klaar na middernacht
+      await store.requestCorrection({ entry: entry?.id, shift: shift?.id, start: a.toISOString(), end: b.toISOString(), brk: fd.get('brk'), reason: String(fd.get('reason') || '').trim() });
+      toast('Doorgegeven aan de directie'); rerender();
+    } });
+}
+
 /* ================= Mijn uren (medewerker) ================= */
 async function viewMyHours(el) {
   S.mhMonth ||= iso(new Date()).slice(0, 7);
   const [y, m] = S.mhMonth.split('-').map(Number);
   const first = new Date(y, m - 1, 1), last = new Date(y, m, 0);
   const from = iso(mondayOf(first)), to = iso(addDays(mondayOf(last), 6));
-  const [ents0, shifts, st] = await Promise.all([store.entries(from, to), store.shifts(iso(addDays(parse(from), -1)), to), store.settings()]);
+  const wkFrom = iso(addDays(new Date(), -7));
+  const [ents0, shifts, st, recentE, recentS, myReqs] = await Promise.all([store.entries(from, to), store.shifts(iso(addDays(parse(from), -1)), to), store.settings(),
+    store.entries(iso(addDays(new Date(), -9)), todayIso()).catch(() => []), store.shifts(iso(addDays(new Date(), -8)), todayIso()).catch(() => []), store.requests().catch(() => [])]);
   const ents = ents0.filter(x => x.employee_id === S.me.id).sort((a, b) => a.clock_in.localeCompare(b.clock_in));
+  // diensten van de afgelopen 7 dagen zonder registratie (vergeten te klokken)
+  const mineE = recentE.filter(x => x.employee_id === S.me.id && x.status !== 'rejected'), mineS = recentS.filter(x => x.employee_id === S.me.id && x.published);
+  const usedS = new Set(mineE.map(x => matchShift(x, mineS)?.id).filter(Boolean));
+  const missed = mineS.filter(x => x.date >= wkFrom && !usedS.has(x.id) && shiftWindow(x)[1] < new Date() && !awayDuring(myReqs.filter(r => r.employee_id === S.me.id), x)
+    && !mineE.some(e => new Date(e.clock_in) < shiftWindow(x)[1] && new Date(e.clock_out || Date.now()) > shiftWindow(x)[0])).sort((a, b) => b.date.localeCompare(a.date));
+  const canCorr = x => x.clock_out && x.status === 'pending' && x.corr_status !== 'requested' && new Date(x.clock_in).getTime() > Date.now() - 7 * 864e5;
+  const corrLine = x => x.corr_status === 'requested' ? `<span class="corrnote wait">Doorgegeven: ${tHM(x.corr_in)}–${tHM(x.corr_out)} · wacht op de directie</span>`
+    : x.corr_status === 'rejected' ? `<span class="corrnote no">Doorgegeven tijd niet overgenomen${x.manager_note ? ': ' + esc(x.manager_note) : ''}</span>`
+    : x.corr_status === 'approved' ? '<span class="corrnote ok">Aangepast na jouw doorgegeven tijd</span>' : '';
   const weeks = {};
   ents.forEach(x => { const sh = matchShift(x, shifts), p = paidOf(x, sh, st), wk = iso(mondayOf(new Date(x.clock_in))); (weeks[wk] ||= []).push({ x, sh, p }); });
   const inMonth = Object.values(weeks).flat().filter(r => tDate(r.x.clock_in).slice(0, 7) === S.mhMonth);
   const tot = inMonth.filter(r => r.x.status !== 'rejected').reduce((t, r) => t + r.p.hours, 0), ok = inMonth.filter(r => r.x.status === 'approved').reduce((t, r) => t + r.p.hours, 0);
   const ch = Number(S.me.contract_hours) || 0;
   const label = first.toLocaleDateString('nl-NL', { month: 'long', year: 'numeric' });
-  const row = r => `<li class="mhrow"><span><strong>${esc(fmtShort(tDate(r.x.clock_in)))}</strong> ${tHM(new Date(r.x.clock_in))}–${r.x.clock_out ? tHM(new Date(r.x.clock_out)) : '…'}${breakOf(r.x, r.sh) ? ` · ${breakOf(r.x, r.sh)}\u00a0min pauze${breakPlanned(r.x, r.sh) ? ' (gepland)' : ''}` : ''}${r.p.adjusted ? ' <small class="muted">(volgens rooster)</small>' : ''}</span>
-    <span class="mhh">${r.x.clock_out ? fmtH(r.p.hours) : 'bezig'}<small class="st-${r.x.status}">${esc(ESTATUS[r.x.status] || '')}</small></span></li>`;
+  const row = r => `<li class="mhrow${corrLine(r.x) || canCorr(r.x) ? ' hascorr' : ''}"><span><strong>${esc(fmtShort(tDate(r.x.clock_in)))}</strong> ${tHM(new Date(r.x.clock_in))}–${r.x.clock_out ? tHM(new Date(r.x.clock_out)) : '…'}${breakOf(r.x, r.sh) ? ` · ${breakOf(r.x, r.sh)}\u00a0min pauze${breakPlanned(r.x, r.sh) ? ' (gepland)' : ''}` : ''}${r.p.adjusted ? ' <small class="muted">(volgens rooster)</small>' : ''}</span>
+    <span class="mhh">${r.x.clock_out ? fmtH(r.p.hours) : 'bezig'}<small class="st-${r.x.status}">${esc(ESTATUS[r.x.status] || '')}</small></span>
+    ${corrLine(r.x) || canCorr(r.x) ? `<span class="mhcorr">${corrLine(r.x)}${canCorr(r.x) ? `<button type="button" class="btn sm" data-corr="${r.x.id}">Tijd klopt niet</button>` : ''}</span>` : ''}</li>`;
   const wkeys = Object.keys(weeks).sort().reverse();
   el.innerHTML = `
-    <div class="page-head"><div><h1>Mijn uren</h1><p>Je gewerkte tijd volgens het klokken. Klopt er iets niet? Meld het bij de directie.</p></div></div>
+    <div class="page-head"><div><h1>Mijn uren</h1><p>Je gewerkte tijd volgens het klokken. Klopt een tijd niet, of vergat je te klokken? Geef het hier door; de directie keurt het goed.</p></div></div>
     <div class="toolbar"><div class="weeknav"><button class="btn icon" data-mm="-1" aria-label="Vorige maand">‹</button><div class="label"><strong>${esc(label)}</strong></div><button class="btn icon" data-mm="1" aria-label="Volgende maand">›</button></div></div>
+    ${missed.length ? `<section class="card pad missed"><h2>Niet geklokt</h2><p class="hint" style="margin-top:0">Je stond ingeroosterd, maar er is geen kloktijd. Heb je gewerkt? Geef je tijden door.</p><ul class="loglist">${missed.map(x => `<li class="mhrow"><span><strong>${esc(fmtShort(x.date))}</strong> dienst ${hm(x.start_time)}–${hm(x.end_time)}${x.position ? ' · ' + esc(x.position) : ''}</span><button type="button" class="btn sm" data-corrshift="${x.id}">Tijden doorgeven</button></li>`).join('')}</ul></section>` : ''}
     <div class="card pad mhsum"><div><small>Gewerkt deze maand</small><b>${fmtH(tot)}</b></div><div><small>Waarvan goedgekeurd</small><b>${fmtH(ok)}</b></div>${ch ? `<div><small>Contract</small><b>${fmtH(ch)}/week</b></div>` : ''}</div>
     ${wkeys.length ? wkeys.map(k => { const l = weeks[k], h = l.reduce((t, r) => t + r.p.hours, 0);
       return `<section class="lgroup"><h2>Week ${weekNr(parse(k))} <span class="muted">· ${fmtH(h)}${ch && iso(addDays(parse(k), 6)) < todayIso() ? ` (${h - ch >= 0 ? '+' : '−'}${fmtH(Math.abs(h - ch))} t.o.v. contract)` : ch ? ' (week loopt nog)' : ''}</span></h2><ul class="card loglist">${l.map(row).join('')}</ul></section>`; }).join('')
       : '<div class="card empty">Geen geklokte uren in deze maand.</div>'}
     <p class="hint">Rooster is leidend: te vroeg inklokken of later uitklokken telt alleen mee als de directie overuren goedkeurt.</p>`;
-  el.onclick = ev => { const b = ev.target.closest('[data-mm]'); if (b) { const d = new Date(y, m - 1 + Number(b.dataset.mm), 1); S.mhMonth = iso(d).slice(0, 7); rerender(); } };
+  el.onclick = ev => {
+    const b = ev.target.closest('[data-mm]'); if (b) { const d = new Date(y, m - 1 + Number(b.dataset.mm), 1); S.mhMonth = iso(d).slice(0, 7); return rerender(); }
+    const c = ev.target.closest('[data-corr]'); if (c) { const x = ents.find(e => e.id === c.dataset.corr); if (x) corrDialog({ entry: x }); return; }
+    const cs = ev.target.closest('[data-corrshift]'); if (cs) { const x = mineS.find(e => e.id === cs.dataset.corrshift); if (x) corrDialog({ shift: x }); }
+  };
 }
 
 /* ================= Lijsten (afvinken met naam en tijd, temperaturen, registraties) ================= */
@@ -5440,7 +5528,7 @@ const entryHours = e => {
 };
 const fmtDiff = h => { const m = Math.round(h * 60), a = Math.abs(m), sg = m > 0 ? '+' : m < 0 ? '−' : ''; return a < 60 ? `${sg}${a} min` : `${sg}${fmtDur(a / 60)}`; };
 const fmtDur = h => fmtH(Math.round(h * 60) / 60);
-const FLAG = { in_buiten_locatie: 'Ingeklokt buiten locatie', uit_buiten_locatie: 'Uitgeklokt buiten locatie', in_geen_locatie: 'Inklokken zonder locatie', uit_geen_locatie: 'Uitklokken zonder locatie', handmatig: 'Handmatig toegevoegd', auto_uit: 'Automatisch uitgeklokt (vergeten)' };
+const FLAG = { in_buiten_locatie: 'Ingeklokt buiten locatie', uit_buiten_locatie: 'Uitgeklokt buiten locatie', in_geen_locatie: 'Inklokken zonder locatie', uit_geen_locatie: 'Uitklokken zonder locatie', handmatig: 'Handmatig toegevoegd', auto_uit: 'Automatisch uitgeklokt (vergeten)', zelf_ingevoerd: 'Zelf doorgegeven (niet geklokt)' };
 const ESTATUS = { open: 'Aan het werk', pending: 'Te controleren', approved: 'Goedgekeurd', rejected: 'Afgekeurd' };
 // Koppel een registratie aan de geplande dienst (zelfde dag, dichtstbijzijnde begintijd)
 function matchShift(e, shifts) {
@@ -5803,7 +5891,7 @@ async function viewClockMgr(el) {
     && !open.some(o => o.employee_id === s.employee_id) && !entries.some(x => x.employee_id === s.employee_id && tDate(x.clock_in) === today));
   const forgot = open.filter(o => (now - new Date(o.clock_in)) / 3600000 > 12);
   const pending = entries.filter(x => x.status === 'pending');
-  const isClean = x => { const sh = matchShift(x, shifts); return !x.flags?.length && x.overtime_status !== 'requested' && sh && Math.abs(paidOf(x, sh, st).hours - shiftHours(sh)) <= 0.25; };
+  const isClean = x => { const sh = matchShift(x, shifts); return !x.flags?.length && x.corr_status !== 'requested' && x.overtime_status !== 'requested' && sh && Math.abs(paidOf(x, sh, st).hours - shiftHours(sh)) <= 0.25; };
   const list = (S.clockFilter === 'check' ? pending : entries.filter(x => x.clock_out)).slice().sort((a, b) => b.clock_in.localeCompare(a.clock_in));
 
   const entryCard = x => {
@@ -5824,10 +5912,11 @@ async function viewClockMgr(el) {
         <div><small>Geklokt</small><b>${tHM(x.clock_in)} – ${x.clock_out ? tHM(x.clock_out) : '…'}</b><span>${fmtH(h)} · ${breakOf(x, sh)}\u00a0min pauze${breakPlanned(x, sh) ? ' (gepland)' : ''}${x.in_method ? ` · ${x.in_method === 'wifi' ? ico('wifi') + 'wifi' : ico('pin') + 'gps'}` : ''}</span></div>
         <div><small>Telt mee</small><b class="${p.adjusted ? 'warnc' : ''}">${tHM(p.start)} – ${x.clock_out ? tHM(p.end) : '…'}</b><span>${fmtH(p.hours)}${diff == null ? '' : Math.abs(diff) <= 0.25 ? ' · volgens planning' : ` · ${fmtDiff(diff)} t.o.v. planning`}</span></div>
       </div>
+      ${x.corr_status === 'requested' ? `<div class="corrbox"><strong>✎ ${esc((e.name || '').split(' ')[0])} geeft een andere tijd door: ${tHM(x.corr_in)} – ${tHM(x.corr_out)}${x.corr_break ? ` · ${x.corr_break}\u00a0min pauze` : ''}</strong><span>“${esc(x.corr_reason || '')}”</span><span class="muted small">Nu geklokt: ${tHM(x.clock_in)} – ${tHM(x.clock_out)}</span><div class="req-actions"><button class="btn sm ok" data-corrok="${x.id}">Tijd overnemen</button><button class="btn sm" data-corrno="${x.id}">Niet overnemen</button></div></div>` : ''}
       ${otBox}
       ${flags || x.edited ? `<div class="entry-flags">${flags}${x.edited ? '<span class="pill">aangepast</span>' : ''}</div>` : ''}
       ${x.reason ? `<p class="note">“${esc(x.reason)}”</p>` : ''}${x.manager_note ? `<p class="reply"><strong>Notitie:</strong> ${esc(x.manager_note)}</p>` : ''}
-      <div class="req-actions${x.status === 'pending' && x.overtime_status === 'requested' ? ' ot' : ''}">${x.status === 'pending' ? (x.overtime_status === 'requested' ? `<button class="btn sm ok" data-eok="${x.id}|approved">Goedkeuren mét overuren</button><button class="btn sm" data-eok="${x.id}|rejected">Goedkeuren zonder overuren</button>` : `<button class="btn sm ok" data-eok="${x.id}">Goedkeuren</button>`) : ''}<button class="btn sm" data-eedit="${x.id}">Aanpassen</button>${x.status === 'pending' ? `<button class="btn sm danger" data-eno="${x.id}">Afkeuren</button>` : ''}</div>
+      <div class="req-actions${x.status === 'pending' && x.overtime_status === 'requested' ? ' ot' : ''}">${x.status === 'pending' && x.corr_status !== 'requested' ? (x.overtime_status === 'requested' ? `<button class="btn sm ok" data-eok="${x.id}|approved">Goedkeuren mét overuren</button><button class="btn sm" data-eok="${x.id}|rejected">Goedkeuren zonder overuren</button>` : `<button class="btn sm ok" data-eok="${x.id}">Goedkeuren</button>`) : ''}<button class="btn sm" data-eedit="${x.id}">Aanpassen</button>${x.status === 'pending' ? `<button class="btn sm danger" data-eno="${x.id}">Afkeuren</button>` : ''}</div>
     </article>`;
   };
 
@@ -5869,6 +5958,11 @@ async function viewClockMgr(el) {
     const cf = ev.target.closest('[data-cf]'); if (cf) { S.clockFilter = cf.dataset.cf; return rerender(); }
     const all = [...entries, ...open];
     const ed = ev.target.closest('[data-eedit]'); if (ed) return entryDialog(all.find(x => x.id === ed.dataset.eedit), emps);
+    const cok = ev.target.closest('[data-corrok]');
+    if (cok) { try { await store.decideCorrection(cok.dataset.corrok, true); toast('Tijd overgenomen. Keur de uren daarna goed.'); } catch (x) { toast(errMsg(x), 'error'); } return rerender(); }
+    const cno = ev.target.closest('[data-corrno]');
+    if (cno) return openDialog('Doorgegeven tijd niet overnemen', `<label class="field">Reden (ziet de medewerker)<input name="note" maxlength="200" placeholder="Bijv. je ging om 20:00 weg"></label><div class="dlg-foot"><button type="button" class="btn" data-close>Annuleren</button><button class="btn danger" value="save">Niet overnemen</button></div>`, {
+      async onSubmit(fd) { await store.decideCorrection(cno.dataset.corrno, false, String(fd.get('note') || '').trim()); toast('Niet overgenomen'); rerender(); } });
     const okB = ev.target.closest('[data-eok]');
     if (okB) { const [id, otd] = okB.dataset.eok.split('|'); await store.setEntryStatus(id, 'approved', null, otd || null); toast(otd === 'approved' ? 'Goedgekeurd, inclusief overuren' : otd === 'rejected' ? 'Goedgekeurd, zonder overuren' : 'Goedgekeurd'); return rerender(); }
     const no = ev.target.closest('[data-eno]');

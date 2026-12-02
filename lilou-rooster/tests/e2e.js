@@ -138,7 +138,7 @@ async function test(name, fn) {
   });
   await test('vergeten uit te klokken: automatisch uitgeklokt + melding', async () => {
     await setDemoDb(mob, `
-      const e = db.employees.find(x => x.name.startsWith('Sanne')); const now = new Date(), st = new Date(now - 300*60000), en = new Date(now - 120*60000);
+      const e = db.employees.find(x => x.name.startsWith('Sanne')); const now = new Date(), st = new Date(now - 540*60000), en = new Date(now - 300*60000);
       const p = n => String(n).padStart(2,'0'), hm = d => p(d.getHours())+':'+p(d.getMinutes()), ds = st.getFullYear()+'-'+p(st.getMonth()+1)+'-'+p(st.getDate());
       db.shifts = db.shifts.filter(s => s.id !== 't-shift'); db.entries = db.entries.filter(x => x.id !== 't-entry');
       db.shifts.push({ id: 't-shift2', employee_id: e.id, date: ds, start_time: hm(st), end_time: hm(en), break_minutes: 0, position: 'Bediening', note: '', published: true });
@@ -1084,7 +1084,7 @@ async function test(name, fn) {
     await p.fill('dialog[open] [name=start_date]', a); await p.dispatchEvent('dialog[open] [name=start_date]', 'change');
     await p.fill('dialog[open] [name=end_date]', b); await p.dispatchEvent('dialog[open] [name=end_date]', 'change');
     await p.waitForSelector('dialog[open] [data-rqsum]:has-text("5 dagen")');
-    assert.match(await p.textContent('dialog[open] [data-rqsum]'), /Daarna over/);
+    assert.match(await p.textContent('dialog[open] [data-rqsum]'), a.slice(0, 4) === String(new Date().getFullYear()) ? /Daarna over/ : new RegExp('Telt mee voor' + a.slice(0, 4)));
     await ctx.close();
   });
   await test('afspraken: dagelijkse herinnering tot gelezen en akkoord', async () => {
@@ -1255,6 +1255,37 @@ async function test(name, fn) {
     await p.evaluate(() => scrollTo(0, 400)); await p.waitForTimeout(150);
     const b = await bar(); assert.ok(b.shown, 'balk niet terug na typen'); assert.ok(Math.abs(b.bottom - b.vh) <= 1, `balk niet onderaan: ${b.bottom} vs ${b.vh}`);
     await ctx.close();
+  });
+  await test('werktijd doorgeven: medewerker geeft tijd door, directie neemt over (met overuren)', async () => {
+    const ctx = await browser.newContext({ viewport: { width: 390, height: 844 }, locale: 'nl-NL', timezoneId: 'Europe/Amsterdam' }); const p = watch(await ctx.newPage());
+    await fresh(p, '#personeel'); await login(p, 'Sanne');
+    await p.evaluate(() => { const k = Object.keys(localStorage).find(x => x.startsWith('lilou-rooster-demo-')); const db = JSON.parse(localStorage.getItem(k));
+      const sanne = db.employees.find(e => e.name.startsWith('Sanne')); const d = n => { const x = new Date(); x.setDate(x.getDate() - n); return x.toLocaleDateString('sv-SE'); };
+      const at = (ds, t) => new Date(ds + 'T' + t).toISOString();
+      db.shifts = db.shifts.filter(s => !(s.employee_id === sanne.id && [d(1), d(2)].includes(s.date)));
+      db.entries = db.entries.filter(e => !(e.employee_id === sanne.id && new Date(e.clock_in) > new Date(Date.now() - 3 * 864e5) && new Date(e.clock_in) < new Date(at(d(0), '00:00'))));
+      db.shifts.push({ id: 'cs1', employee_id: sanne.id, date: d(1), start_time: '16:00', end_time: '20:00', break_minutes: 0, position: 'Bediening', note: '', published: true });
+      db.shifts.push({ id: 'cs2', employee_id: sanne.id, date: d(2), start_time: '12:00', end_time: '16:00', break_minutes: 0, position: 'Bediening', note: '', published: true });
+      db.entries.push({ id: 'ce1', employee_id: sanne.id, clock_in: at(d(1), '16:00'), clock_out: at(d(1), '20:00'), break_minutes: 0, break_started_at: null, flags: ['auto_uit'], reason: null, status: 'pending', manager_note: null, edited: false });
+      localStorage.setItem(k, JSON.stringify(db)); });
+    await p.reload(); await p.waitForSelector('[data-gohours]'); await p.click('[data-gohours]'); await p.waitForSelector('[data-corr="ce1"]');
+    assert.ok(await p.$('[data-corrshift="cs2"]'), 'vergeten dienst staat niet bij "Niet geklokt"');
+    await p.click('[data-corr="ce1"]'); await p.fill('dialog[open] [name=end]', '21:30');
+    await p.click('dialog[open] button[value=save]'); assert.ok(await p.$('dialog[open]'), 'doorgeven zonder reden is gelukt');
+    await p.fill('dialog[open] [name=reason]', 'Doorgewerkt'); await p.click('dialog[open] button[value=save]');
+    await p.waitForSelector('.corrnote.wait');
+    let { db } = await demoDb(p); let e = db.entries.find(x => x.id === 'ce1');
+    assert.equal(e.corr_status, 'requested'); assert.equal(new Date(e.clock_out).toLocaleTimeString('nl-NL', { timeZone: 'Europe/Amsterdam', hour: '2-digit', minute: '2-digit' }), '20:00', 'tijd telt al mee vóór goedkeuring');
+    await p.click('[data-corrshift="cs2"]'); await p.fill('dialog[open] [name=reason]', 'Telefoon leeg'); await p.click('dialog[open] button[value=save]');
+    await p.waitForSelector('[data-corrshift="cs2"]', { state: 'detached' });
+    ({ db } = await demoDb(p)); assert.ok(db.entries.some(x => (x.flags || []).includes('zelf_ingevoerd') && x.status === 'pending'), 'vergeten dienst niet als registratie doorgegeven');
+    await p.evaluate(() => sessionStorage.clear()); await p.setViewportSize({ width: 1280, height: 900 }); await p.goto(URL + '#directie'); await p.reload(); await p.waitForSelector('[data-demo]');
+    await login(p, 'Mark'); await tab(p, 'klokken'); await p.waitForSelector('[data-corrok="ce1"]');
+    assert.ok(!(await p.$('.entry:has([data-corrok="ce1"]) [data-eok]')), 'goedkeuren kan al vóór besluit over doorgegeven tijd');
+    await p.click('[data-corrok="ce1"]'); await p.waitForSelector('.entry:has(.otbox) [data-eok]');
+    ({ db } = await demoDb(p)); e = db.entries.find(x => x.id === 'ce1');
+    assert.equal(new Date(e.clock_out).toLocaleTimeString('nl-NL', { timeZone: 'Europe/Amsterdam', hour: '2-digit', minute: '2-digit' }), '21:30'); assert.equal(e.overtime_status, 'requested'); assert.equal(e.corr_status, 'approved');
+    await ctx.close(); pages.splice(pages.indexOf(p), 1);
   });
   await test('geen JavaScript-fouten', async () => assert.deepStrictEqual(errors, []));
   await browser.close(); server.close();

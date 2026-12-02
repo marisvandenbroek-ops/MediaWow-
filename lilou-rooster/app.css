@@ -2284,3 +2284,19 @@ table.grid .chip.afd.concept { background: var(--surface); border-style: dashed;
 @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .mgrp-h, :root:not([data-theme="light"]) .afdjump button { background: color-mix(in srgb, var(--a) 22%, var(--surface)); color: var(--text); } }
 :root[data-theme="dark"] .mgrp-h, :root[data-theme="dark"] .afdjump button { background: color-mix(in srgb, var(--a) 22%, var(--surface)); color: var(--text); }
 .leadpill.dir { border-color: color-mix(in srgb, var(--brand, #912508) 45%, transparent); color: var(--brand, #912508); }
+/* ===== Werktijd doorgeven ===== */
+.row2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.mhrow.hascorr { flex-wrap: wrap; }
+.mhcorr { flex: 1 1 100%; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; }
+.mhcorr .btn { margin-left: auto; }
+.corrnote { font-size: 13px; padding: 3px 10px; border-radius: 99px; }
+.corrnote.wait { background: var(--warn-soft); color: var(--warn); }
+.corrnote.no { background: var(--bad-soft, #fbe3e0); color: var(--bad); }
+.corrnote.ok { background: var(--ok-soft, #e3f1ea); color: var(--ok, #1e7b5f); }
+.missed { margin-bottom: 14px; border-left: 4px solid var(--warn); }
+.missed h2 { margin: 0 0 4px; font-size: 16px; }
+.missed .loglist { list-style: none; margin: 0; padding: 0; }
+.missed .mhrow { padding: 10px 0; align-items: center; }
+.corrbox { margin-top: 10px; padding: 10px 12px; border-radius: 10px; background: color-mix(in srgb, var(--accent) 9%, var(--surface)); border: 1px solid color-mix(in srgb, var(--accent) 30%, transparent); display: grid; gap: 4px; font-size: 13.5px; }
+.corrbox strong { color: var(--accent); }
+.corrbox .req-actions { margin-top: 6px; }
