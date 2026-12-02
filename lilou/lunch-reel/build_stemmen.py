@@ -27,23 +27,24 @@ LINES = [
     ('zoeken een bijzondere plek.', 13.05, 13.80),
 ]
 # Foto's: albums van Jim van der Meer (jim-*) en Annemijn Nagtzaam (ann-*). Nooit ann-018 t/m ann-024 (Mark voor de deur). Knippen vallen op de zinnen, net als in het voorbeeld (som = 13.8 s, daarna de eindkaart)
-SHOTS = [                               # avond, vooral de plek en wijn; niet eindigen op een gezicht
-    ('foto/ann-173.jpg', 0.00, 1.30),   # markies bij avond
-    ('foto/ann-155.jpg', 0.50, 1.25),   # volle zaal
-    ('foto/ann-107.jpg', 0.40, 0.75),   # zaal met het bloemstuk
-    ('foto/ann-126.jpg', 0.45, 0.75),   # champagne wordt ingeschonken
-    ('foto/jim-093.jpg', 0.55, 0.75),   # zaal door de boog
-    ('foto/ann-137.jpg', 0.50, 0.75),   # tafels bij kaarslicht
-    ('foto/ann-157.jpg', 0.50, 1.00),   # zaal, bediening in beweging
-    ('foto/ann-103.jpg', 0.55, 1.00),   # doorkijk naar de lippenzaal
-    ('foto/ann-163.jpg', 0.50, 0.75),   # lange tafel met gasten
-    ('foto/jim-098.jpg', 0.50, 0.75),   # wijnwand
-    ('foto/ann-078.jpg', 0.45, 0.75),   # rode wijn wordt ingeschonken
-    ('foto/jim-072.jpg', 0.50, 0.75),   # glas rode wijn bij het gerecht
-    ('foto/ann-085.jpg', 0.55, 0.75),   # O-kaart op donkere tafel
-    ('foto/ann-175.jpg', 0.40, 0.75),   # bar bij nacht
-    ('foto/ann-154.jpg', 0.50, 1.00),   # volle zaal
-    ('foto/ann-108.jpg', 0.45, 0.75),   # zaal met banken en bloemstuk
+SHOTS = [                               # echte avondvideo, elke knip op een nieuwe zin
+    ('foto/ann-173.jpg', 0.00, 0.55),       # Hoi!                      markies bij avond
+    ('foto/clip-avond.mp4', 0.20, 0.75),    # Kan ik een tafel…         donkere zaal met lichtjes
+    ('foto/clip-avond.mp4', 1.60, 1.25),    # Mijn man… promotie        champagne wordt ingeschonken
+    ('foto/clip-avond.mp4', 3.00, 0.75),    # …de mooiste tafel         bediening schenkt aan tafel
+    ('foto/clip-avond.mp4', 3.75, 0.75),    # om het te vieren.
+    ('foto/clip-avond.mp4', 4.42, 0.50),    # Hoi! Kan ik reserveren    bloemstuk met gasten
+    ('foto/clip-avond.mp4', 8.10, 1.00),    # voor vier vriendinnen?    tafel bij kaarslicht
+    ('foto/ann-157.jpg', 0.50, 1.00),       # Het is meidenavond!       zaal, bediening in beweging
+    ('foto/clip-keuken.mp4', 3.80, 1.00),   # Ik wil graag reserveren,  garneren
+    ('foto/clip-avond.mp4', 7.00, 0.75),    # een tafel voor tien.      lange tafel met gasten
+    ('foto/jim-098.jpg', 0.50, 0.75),       # Ja, voor vrijdag.         wijnwand
+    ('foto/ann-078.jpg', 0.45, 0.75),       # Mijn vader wordt vijftig. rode wijn wordt ingeschonken
+    ('foto/jim-072.jpg', 0.50, 0.75),       #                           glas rode wijn bij het gerecht
+    ('foto/clip-dagen.mov', 4.70, 0.75),    # Mogen we de menukaart…    gerecht
+    ('foto/clip-keuken.mp4', 0.30, 0.75),   #                           keuken
+    ('foto/jim-093.jpg', 0.55, 1.00),       # Hoi. Mijn moeder en ik    zaal door de boog
+    ('foto/clip-avond.mp4', 10.20, 0.75),   # zoeken een bijzondere plek. de zaal met het bloemstuk
 ]
 
 if __name__ == '__main__':
