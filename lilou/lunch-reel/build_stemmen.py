@@ -27,23 +27,23 @@ LINES = [
     ('zoeken een bijzondere plek.', 13.05, 13.80),
 ]
 # Foto's: albums van Jim van der Meer (jim-*) en Annemijn Nagtzaam (ann-*). Nooit ann-018 t/m ann-024 (Mark voor de deur). Knippen vallen op de zinnen, net als in het voorbeeld (som = 13.8 s, daarna de eindkaart)
-SHOTS = [                               # alleen avondbeelden
-    ('foto/ann-173.jpg', 0.00, 1.30),   # markies bij avond, raam verlicht
-    ('foto/ann-137.jpg', 0.50, 1.25),   # gasten aan tafel bij kaarslicht
-    ('foto/ann-156.jpg', 0.50, 0.75),   # volle zaal met het bloemstuk
+SHOTS = [                               # avond, vooral de plek en wijn; niet eindigen op een gezicht
+    ('foto/ann-173.jpg', 0.00, 1.30),   # markies bij avond
+    ('foto/ann-155.jpg', 0.50, 1.25),   # volle zaal
+    ('foto/ann-107.jpg', 0.40, 0.75),   # zaal met het bloemstuk
     ('foto/ann-126.jpg', 0.45, 0.75),   # champagne wordt ingeschonken
-    ('foto/jim-146.jpg', 0.50, 0.75),   # gasten proosten
-    ('foto/jim-144.jpg', 0.50, 0.75),   # gasten in gesprek met de bediening
+    ('foto/jim-093.jpg', 0.55, 0.75),   # zaal door de boog
+    ('foto/ann-137.jpg', 0.50, 0.75),   # tafels bij kaarslicht
     ('foto/ann-157.jpg', 0.50, 1.00),   # zaal, bediening in beweging
-    ('foto/jim-136.jpg', 0.50, 1.00),   # handen aan de pas
+    ('foto/ann-103.jpg', 0.55, 1.00),   # doorkijk naar de lippenzaal
     ('foto/ann-163.jpg', 0.50, 0.75),   # lange tafel met gasten
-    ('foto/jim-042.jpg', 0.50, 0.75),   # gerecht op zwart
-    ('foto/jim-106.jpg', 0.35, 0.75),   # Mark in gesprek met een gast
+    ('foto/jim-098.jpg', 0.50, 0.75),   # wijnwand
     ('foto/ann-078.jpg', 0.45, 0.75),   # rode wijn wordt ingeschonken
+    ('foto/jim-072.jpg', 0.50, 0.75),   # glas rode wijn bij het gerecht
     ('foto/ann-085.jpg', 0.55, 0.75),   # O-kaart op donkere tafel
-    ('foto/jim-040.jpg', 0.50, 0.75),   # gerecht op zwart
+    ('foto/ann-175.jpg', 0.40, 0.75),   # bar bij nacht
     ('foto/ann-154.jpg', 0.50, 1.00),   # volle zaal
-    ('foto/ann-161.jpg', 0.45, 0.75),   # Mark lachend aan de pas
+    ('foto/ann-108.jpg', 0.45, 0.75),   # zaal met banken en bloemstuk
 ]
 
 if __name__ == '__main__':
