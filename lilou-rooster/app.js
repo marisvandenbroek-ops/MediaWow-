@@ -1939,7 +1939,8 @@ async function viewWeek(el, editable) {
     CFG.posities.forEach(p => { let n = Number(base[p]) || 0; const r = Number(ratios[p]) || 0; if (g && r) n = Math.max(n, Math.ceil(g / r)); if (n) out[p] = n; });
     return out;
   };
-  const haveOf = (ds, p) => shifts.filter(x => x.date === ds && x.employee_id && x.position === p).length;
+  const empAll = Object.fromEntries(emps.map(e => [e.id, e])), aroundS = around.length ? around : shifts;
+  const haveOf = (ds, p) => shifts.filter(x => x.date === ds && x.employee_id && (afdList().includes(p) ? shiftAfd(x, empAll[x.employee_id], aroundS) === p : x.position === p)).length;
   const certKinds = ['svh', 'bhv'].filter(k => certs.some(c => c.kind === k));
   const certHTML = ds => {
     const away = id => leaves.some(r => r.employee_id === id && ['vakantie', 'vrij', 'ziek'].includes(r.type) && !lvPart(r) && r.start_date <= ds && r.end_date >= ds);
@@ -1968,7 +1969,7 @@ async function viewWeek(el, editable) {
   shifts.forEach(s => (byCell[s.employee_id + s.date] ||= []).push(s));
 
   const afdShifts = around.length ? around : shifts;
-  const fAfd = afdFilter();
+  const fAfd = afdList().includes(afdFilter()) ? afdFilter() : '';
   const rowOf = e => {
     const mine = shifts.filter(s => s.employee_id === e.id);
     const hours = mine.reduce((t, s) => t + shiftHours(s), 0);
@@ -1993,8 +1994,14 @@ async function viewWeek(el, editable) {
   // groepen per afdeling (vaste afdeling van de persoon), met per dag ingepland / nodig
   const empOf = Object.fromEntries(emps.map(e => [e.id, e]));
   const groups = [...afdList(), 'Overig'].map(a => ({ a, list: people.filter(e => homeAfd(e, afdShifts) === a) })).filter(g => g.list.length);
+  // met filter: ook wie deze week een dienst bij die afdeling heeft, en altijd je eigen rij
+  if (fAfd) {
+    const g = groups.find(x => x.a === fAfd) || (groups.push({ a: fAfd, list: [] }), groups[groups.length - 1]);
+    const extra = people.filter(e => !g.list.includes(e) && (e.id === S.me.id || shifts.some(x => x.employee_id === e.id && shiftAfd(x, e, afdShifts) === fAfd)));
+    g.list.push(...extra);
+  }
   const rows = groups.filter(g => !fAfd || g.a === fAfd).map(g => {
-    const cells = days.map(d => { const ds = iso(d), have = shifts.filter(x => x.date === ds && x.employee_id && shiftAfd(x, empOf[x.employee_id], afdShifts) === g.a).length, need = (needOf(ds) || {})[g.a] || 0, short = need && have < need;
+    const cells = days.map(d => { const ds = iso(d), have = shifts.filter(x => x.date === ds && x.employee_id && shiftAfd(x, empOf[x.employee_id], afdShifts) === g.a).length, need = specialDay(ds)?.kind === 'gesloten' ? 0 : (needOf(ds) || {})[g.a] || 0, short = need && have < need;
       return `<td class="${ds === today ? 'today' : ''}"><span class="afdcnt ${short ? 'short' : ''}" title="${have} ingepland${need ? ' van de ' + need + ' nodig' : ''}">${short ? '⚠ ' : ''}${have}${need ? '/' + need : ''}</span></td>`; }).join('');
     return `<tr class="afdhead" style="--a:${afdColor(g.a)};--at:${afdTint(g.a)}"><th class="who"><div class="who-inner"><div><strong>${esc(g.a)}</strong><small>${g.list.length} ${g.list.length === 1 ? 'persoon' : 'mensen'}</small></div></div></th>${cells}</tr>` + g.list.map(rowOf).join('');
   }).join('');
@@ -2068,7 +2075,7 @@ async function viewWeek(el, editable) {
     list.forEach(s => { const k = !s.employee_id ? '' : shiftAfd(s, byId[s.employee_id], around.length ? around : shifts); (grp[k] ||= []).push(s); });
     const rank = k => (k === '' ? -1 : afd.includes(k) ? afd.indexOf(k) : 999);
     const keys = Object.keys(grp).sort((a, b) => rank(a) - rank(b) || a.localeCompare(b));
-    const needD = (needOf(ds) || {});
+    const needD = specialDay(ds)?.kind === 'gesloten' ? {} : (needOf(ds) || {});
     const items = keys.map(k => { const need = k ? needD[k] || 0 : 0, have = grp[k].length, short = need && have < need;
       return `<section class="mgrp" id="mgrp-${esc(k || 'open')}" style="--a:${k ? afdColor(k) : 'var(--accent)'};--at:${k ? afdTint(k) : 'var(--accent-soft)'}"><h3 class="mgrp-h"><span class="gdot"></span>${k === '' ? 'Open diensten' : esc(k)}<span class="n ${short ? 'short' : ''}">${short ? '⚠ ' : ''}${have}${need ? '/' + need : ''}</span></h3><div class="mgrp-l">${grp[k].map(itemOf).join('')}</div></section>`; }).join('');
     const afdJump = keys.filter(k => k).length > 1 ? `<div class="afdjump">${keys.filter(k => k).map(k => `<button type="button" data-afdjump="${esc(k)}" style="--a:${afdColor(k)};--at:${afdTint(k)}">${esc(k)} ${grp[k].length}</button>`).join('')}</div>` : '';
@@ -2089,7 +2096,7 @@ async function viewWeek(el, editable) {
   };
 
   el.innerHTML = `
-    <div class="print-title">${esc(CFG.appName)} · ${wl.title} · ${wl.sub}</div>
+    <div class="print-title">${esc(CFG.appName)} · ${wl.title} · ${wl.sub}${fAfd && !mobile && !listView ? ' · alleen ' + esc(fAfd) : ''}</div>
     ${isMgr() ? '' : segTabs('planning')}
     <div class="page-head"><div><h1>${editable ? 'Planning' : 'Teamrooster'}</h1><p>${editable ? 'Plan diensten in en publiceer de week zodra hij klaar is.' : 'Het gepubliceerde rooster van het hele team.'}</p></div></div>
     <div class="toolbar">
@@ -2840,7 +2847,7 @@ async function viewDashboard(el) {
   const entPend = ents.filter(x => x.status === 'pending' && x.clock_out).length;
   const staffing = st.staffing || {};
   let short = 0;
-  days.forEach(d => { if (specialDay(d)?.kind === 'gesloten') return; const base = staffing[dayIdx(parse(d))] || {}; Object.entries(base).forEach(([p, n]) => { const h = shifts.filter(x => x.date === d && x.employee_id && x.position === p).length; if (h < Number(n)) short++; }); });
+  days.forEach(d => { if (specialDay(d)?.kind === 'gesloten') return; const base = staffing[dayIdx(parse(d))] || {}; Object.entries(base).forEach(([p, n]) => { const h = shifts.filter(x => x.date === d && x.employee_id && (afdList().includes(p) ? shiftAfd(x, byId[x.employee_id], shifts) === p : x.position === p)).length; if (h < Number(n)) short++; }); });
   const yest = iso(addDays(parse(bizToday()), -1));
   let listMiss = 0, openMeld = 0, rulesMiss = 0;
   const bd = bizToday();

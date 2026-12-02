@@ -718,7 +718,7 @@ code { font-size: 12px; background: var(--surface-2); padding: 1px 5px; border-r
   @page { size: A4 landscape; margin: 10mm; }
   :root { --bg: #fff; --surface: #fff; --surface-2: #f6f6f6; --line: #ccc; --shadow: none; }
   body { background: #fff; font-size: 11px; }
-  .demo-banner, .topbar, .tabs, .toolbar, .legend, .add, .page-head, #toasts { display: none !important; }
+  .demo-banner, .topbar, .tabs, .toolbar, .legend, .add, .page-head, #toasts, .afdfilter { display: none !important; }
   main#view { padding: 0; max-width: none; }
   .print-title { display: block; font: 600 16px var(--serif); margin-bottom: 8px; }
   .grid-wrap { overflow: visible; box-shadow: none; }
@@ -2270,9 +2270,9 @@ tr.afdrow-p th.who { box-shadow: inset 4px 0 0 var(--a); }
 table.grid .chip.afd { background: color-mix(in srgb, var(--ct) 85%, var(--surface)); border-left-color: var(--c); color: var(--text); }
 table.grid .chip.afd.concept { background: var(--surface); border-style: dashed; border-left-style: solid; }
 .leadpill { display: inline-block; margin-left: 6px; font-size: 10.5px; font-weight: 600; padding: 1px 7px; border-radius: 99px; border: 1px solid var(--line-strong); color: var(--muted); vertical-align: 1px; }
-@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) tr.afdhead th, :root:not([data-theme="light"]) tr.afdhead td { background: color-mix(in srgb, var(--a) 22%, var(--surface)) !important; color: var(--text); } :root:not([data-theme="light"]) table.grid .chip.afd { background: color-mix(in srgb, var(--a) 18%, var(--surface)); } }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) tr.afdhead th, :root:not([data-theme="light"]) tr.afdhead td { background: color-mix(in srgb, var(--a) 22%, var(--surface)) !important; color: var(--text); } :root:not([data-theme="light"]) table.grid .chip.afd:not(.concept) { background: color-mix(in srgb, var(--c) 18%, var(--surface)); } }
 :root[data-theme="dark"] tr.afdhead th, :root[data-theme="dark"] tr.afdhead td { background: color-mix(in srgb, var(--a) 22%, var(--surface)) !important; color: var(--text); }
-:root[data-theme="dark"] table.grid .chip.afd { background: color-mix(in srgb, var(--a) 18%, var(--surface)); }
+:root[data-theme="dark"] table.grid .chip.afd:not(.concept) { background: color-mix(in srgb, var(--c) 18%, var(--surface)); }
 /* telefoon */
 .mgrp-h { background: var(--at); color: color-mix(in srgb, var(--a) 75%, #000); padding: 8px 12px; border-radius: 12px; }
 .mgrp-h .gdot { background: var(--a) !important; }
