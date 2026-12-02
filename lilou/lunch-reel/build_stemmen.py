@@ -27,9 +27,8 @@ LINES = [
     ('zoeken een bijzondere plek.', 13.05, 13.80),
 ]
 # Foto's: albums van Jim van der Meer (jim-*) en Annemijn Nagtzaam (ann-*). Nooit ann-018 t/m ann-024 (Mark voor de deur). Knippen vallen op de zinnen, net als in het voorbeeld (som = 13.8 s, daarna de eindkaart)
-SHOTS = [                               # elk shot uniek; eindigt met twee camera-ritten naar binnen
-    ('foto/ann-173.jpg', 0.00, 0.55),       # Hoi!                         markies bij avond
-    ('foto/clip-avond.mp4', 0.20, 0.75),    # Kan ik een tafel reserveren? donkere zaal met lichtjes
+SHOTS = [                               # elk shot uniek; begint en eindigt met een camera-rit naar binnen
+    ('foto/ai-boog-dolly.mp4', 0.00, 1.30), # Hoi! Kan ik een tafel reserveren?  camera vliegt door de boog de zaal in
     ('foto/clip-avond.mp4', 1.60, 1.25),    # Mijn man… promotie           champagne wordt ingeschonken
     ('foto/clip-avond.mp4', 3.00, 0.75),    # …de mooiste tafel            bediening schenkt aan tafel
     ('foto/jim-146.jpg', 0.50, 0.75),       # om het te vieren.            gasten proosten
@@ -43,7 +42,7 @@ SHOTS = [                               # elk shot uniek; eindigt met twee camer
     ('foto/jim-042.jpg', 0.50, 0.75),       #                              gerecht op zwart
     ('foto/ann-085.jpg', 0.50, 0.75),       # Mogen we de menukaart zien?  O-kaart op tafel
     ('foto/clip-keuken.mp4', 0.30, 0.75),   #                              chef met coquilles
-    ('foto/ai-boog-dolly.mp4', 0.30, 1.00), # Mijn moeder en ik            camera door de boog de zaal in
+    ('foto/ann-173.jpg', 0.00, 1.00),       # Mijn moeder en ik            markies bij avond
     ('foto/ai-lippenzaal-dolly-breed.mp4', 0.30, 1.25),  # bijzondere plek.  camera de lippenzaal in
 ]
 
