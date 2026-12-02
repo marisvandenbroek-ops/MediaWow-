@@ -112,3 +112,13 @@ REEL=reel-wow.html FRAMES=frames-wow node render.js video
 - **Eindkaart:** "Lunch of diner?" en "Reserveer op lilou-ede.nl".
 
 De uitsnedes (`foto/cut-*.png`) zijn met Runway gemaakt van de foto's van Annemijn Nagtzaam en staan, net als de andere foto's, niet in de repo.
+
+## Reel "Kan ik een tafel reserveren?" (2 december 2026)
+
+`build_bellen.py` (met `render-bellen-tekst.js`) → `export/lilou-tafel-reserveren.mp4` (15 s).
+Gemaakt naar een voorbeeld van Cork & Crust:
+- **Beeld:** filmisch breedbeeld in het midden van het kader, met snelle knippen tussen echte LILOU-beelden. Dat zijn clips uit de reels van 30 november en 2 december, plus foto's van Annemijn Nagtzaam.
+- **Tekst:** in het midden ondertitels van gasten die bellen om te reserveren.
+- **Einde:** "LILOU — c'est tout." en "Reserveren via lilou-ede.nl". De muziek is `audio/house.mp3`.
+
+De bronnen staan in `foto/` en zitten niet in de repo: `clip-keuken.mp4`, `clip-dagen.mov`, `zaal-breed.png`, `zaal-boog.png` en de foto's uit `get-photos.sh`.
