@@ -3434,7 +3434,8 @@ async function viewSettings(el) {
             <tbody>${pos.map(p => `<tr><th>${esc(p)}</th>${DAG.map((dn, wd) => `<td><input type="number" min="0" max="50" inputmode="numeric" aria-label="${esc(p)} ${dn}" data-staff="${wd}" data-pos="${esc(p)}" value="${(st.staffing || {})[wd]?.[p] || ''}"></td>`).join('')}<td class="ratio"><input type="number" min="0" max="500" inputmode="numeric" aria-label="${esc(p)}: 1 per zoveel gasten" data-ratio="${esc(p)}" value="${(st.guest_ratios || {})[p] || ''}" placeholder="–"></td></tr>`).join('')}</tbody>
           </table>
           <p class="hint" style="margin-top:8px"><strong>Optioneel, de laatste kolom:</strong> vul je bijvoorbeeld 20 in bij Bediening, dan kun je in de planning per dag het aantal gasten of reserveringen invullen. De app rekent dan uit hoeveel mensen je nodig hebt: 80 gasten is 4 bediening. De norm per weekdag blijft het minimum.</p>
-          <div class="actions"><button class="btn primary">Opslaan</button></div>
+          <div class="actions"><button type="button" class="btn" data-ratiosuggest title="Vult alleen lege vakjes in de kolom 1 per gasten">Voorstel invullen</button><button class="btn primary">Opslaan</button></div>
+          <p class="hint">Voorstel: Bediening 1 per 20, Keuken 1 per 30, Bar 1 per 60, Afwas 1 per 70 gasten. Een startpunt; pas het aan naar wat bij jullie werkt.</p>
         </form>
       </details>
 
@@ -3560,6 +3561,11 @@ async function viewSettings(el) {
     ev.preventDefault(); const fd = new FormData(ev.target);
     const n = k => { const v = String(fd.get(k) || '').trim().replace(',', '.'); return v === '' ? null : Math.max(0, Number(v) || 0); };
     await store.saveSettings({ goal_labor_pct: n('goal_labor_pct'), goal_productivity: n('goal_productivity'), goal_cost_hour: n('goal_cost_hour') }); toast('Doelen opgeslagen'); rerender();
+  };
+  $('[data-ratiosuggest]', el).onclick = () => {
+    const SUG = { bediening: 20, keuken: 30, bar: 60, afwas: 70 }; let n = 0;
+    $$('[data-ratio]', el).forEach(i => { const v = SUG[i.dataset.ratio.toLowerCase()]; if (v && !i.value) { i.value = v; n++; } });
+    toast(n ? 'Voorstel ingevuld. Controleer het en druk op Opslaan.' : 'Alle vakjes waren al ingevuld');
   };
   $('[data-staffform]', el).onsubmit = async ev => {
     ev.preventDefault();
