@@ -4029,7 +4029,7 @@ const awayDuring = (reqs, x) => (reqs || []).some(r => r.employee_id === x.emplo
 // Afdelingen in het rooster: elke dienst hoort bij een afdeling; 'Shiftleader' en directie zijn rollen, geen afdeling
 const AFD_COL = { Keuken: '#1E7B5F', Bediening: '#2A62A8', Bar: '#A87400', Afwas: '#5F6B78' };
 const AFD_TINT = { Keuken: '#E2F1EB', Bediening: '#E3ECF7', Bar: '#F6EDD6', Afwas: '#ECEEF1' };
-const LEAD_POS = /^(shiftleader|manager|eigenaar|directie|leiding|chef)$/i;
+const LEAD_POS = /^(shiftleader|floormanager|manager|eigenaar|directie|leiding|chef|stage|stagiair)$/i;
 const afdList = () => (CFG.posities || []).filter(p => !LEAD_POS.test(p));
 const afdColor = a => AFD_COL[a] || '#7d6359', afdTint = a => AFD_TINT[a] || '#efe7e1';
 function homeAfd(e, shifts = []) {
