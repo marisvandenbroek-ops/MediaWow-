@@ -3435,7 +3435,7 @@ async function viewSettings(el) {
           </table>
           <p class="hint" style="margin-top:8px"><strong>Optioneel, de laatste kolom:</strong> vul je bijvoorbeeld 20 in bij Bediening, dan kun je in de planning per dag het aantal gasten of reserveringen invullen. De app rekent dan uit hoeveel mensen je nodig hebt: 80 gasten is 4 bediening. De norm per weekdag blijft het minimum.</p>
           <div class="actions"><button type="button" class="btn" data-ratiosuggest title="Vult alleen lege vakjes in de kolom 1 per gasten">Voorstel invullen</button><button class="btn primary">Opslaan</button></div>
-          <p class="hint">Voorstel: Bediening 1 per 20, Keuken 1 per 30, Bar 1 per 60, Afwas 1 per 70 gasten. Een startpunt; pas het aan naar wat bij jullie werkt.</p>
+          <p class="hint">Voorstel: Bediening 1 per 16, Keuken 1 per 30, Bar 1 per 60, Afwas 1 per 70 gasten. Een startpunt; pas het aan naar wat bij jullie werkt.</p>
         </form>
       </details>
 
@@ -3563,7 +3563,7 @@ async function viewSettings(el) {
     await store.saveSettings({ goal_labor_pct: n('goal_labor_pct'), goal_productivity: n('goal_productivity'), goal_cost_hour: n('goal_cost_hour') }); toast('Doelen opgeslagen'); rerender();
   };
   $('[data-ratiosuggest]', el).onclick = () => {
-    const SUG = { bediening: 20, keuken: 30, bar: 60, afwas: 70 }; let n = 0;
+    const SUG = { bediening: 16, keuken: 30, bar: 60, afwas: 70 }; let n = 0;
     $$('[data-ratio]', el).forEach(i => { const v = SUG[i.dataset.ratio.toLowerCase()]; if (v && !i.value) { i.value = v; n++; } });
     toast(n ? 'Voorstel ingevuld. Controleer het en druk op Opslaan.' : 'Alle vakjes waren al ingevuld');
   };
