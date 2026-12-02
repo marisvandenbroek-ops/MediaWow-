@@ -38,13 +38,12 @@ SHOTS = [                               # echte avondvideo, elke knip op een nie
     ('foto/ann-157.jpg', 0.50, 1.00),       # Het is meidenavond!       zaal, bediening in beweging
     ('foto/clip-keuken.mp4', 3.80, 1.00),   # Ik wil graag reserveren,  garneren
     ('foto/clip-avond.mp4', 7.00, 0.75),    # een tafel voor tien.      lange tafel met gasten
-    ('foto/jim-098.jpg', 0.50, 0.75),       # Ja, voor vrijdag.         wijnwand
+    ('foto/clip-avond.mp4', 8.60, 0.75),    # Ja, voor vrijdag.         borden op tafel
     ('foto/ann-078.jpg', 0.45, 0.75),       # Mijn vader wordt vijftig. rode wijn wordt ingeschonken
-    ('foto/jim-072.jpg', 0.50, 0.75),       #                           glas rode wijn bij het gerecht
+    ('foto/clip-dagen.mov', 8.50, 0.75),    #                           bar met gerechten
     ('foto/clip-dagen.mov', 4.70, 0.75),    # Mogen we de menukaart…    gerecht
     ('foto/clip-keuken.mp4', 0.30, 0.75),   #                           keuken
-    ('foto/jim-093.jpg', 0.55, 1.00),       # Hoi. Mijn moeder en ik    zaal door de boog
-    ('foto/clip-avond.mp4', 10.20, 0.75),   # zoeken een bijzondere plek. de zaal met het bloemstuk
+    ('foto/ai-boog-dolly.mp4', 1.00, 1.75), # Mijn moeder en ik… bijzondere plek. camera glijdt door de boog de zaal in
 ]
 
 if __name__ == '__main__':

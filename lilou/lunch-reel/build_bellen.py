@@ -63,7 +63,12 @@ def run(cmd):
 def shot_clip(i, src, val, dur, out):
     n = round(dur * FPS)
     path = os.path.join(HERE, src)
-    if src.endswith(('.mp4', '.mov')):
+    if src.endswith(('.mp4', '.mov')) and os.path.basename(src).startswith('ai-'):
+        # liggende clip (Runway-camerabeweging op een echte foto): vul de band
+        vf = f"scale={BW}:-2,crop={BW}:{BH}:0:'(ih-{BH})/2',fps={FPS}"
+        run(['ffmpeg', '-v', 'error', '-y', '-ss', str(val), '-i', path, '-frames:v', str(n),
+             '-vf', vf, '-an', '-c:v', 'libx264', '-crf', '16', '-pix_fmt', 'yuv420p', out])
+    elif src.endswith(('.mp4', '.mov')):
         # verticale clip: horizontale band uit het midden, licht inzoomend
         vf = (f"crop=1080:{BH}:0:{660 if 'keuken' in src else 600},scale=1160:-2,"
               f"crop={BW}:{BH}:'(iw-{BW})/2':'(ih-{BH})/2',fps={FPS}")
