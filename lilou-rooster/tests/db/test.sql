@@ -818,5 +818,49 @@ select as_user(2);
 select t_ok(t_count($q$select * from notifications where title = 'Werktijd niet aangepast'$q$) = 1, 'medewerker hoort dat het is afgewezen');
 reset role;
 
+\echo '== Update 53: controleur-gevallen'
+-- Daan (3): dienst eergisteren 17-23, geklokt 17:00-23:00
+insert into shifts (id, employee_id, date, start_time, end_time, published)
+values ('50000000-0000-0000-0000-000000000041', 'a0000000-0000-0000-0000-000000000003', today_nl() - 5, '17:00', '23:00', true),
+       ('50000000-0000-0000-0000-000000000042', 'a0000000-0000-0000-0000-000000000003', today_nl() - 6, '12:00', '16:00', true),
+       ('50000000-0000-0000-0000-000000000043', 'a0000000-0000-0000-0000-000000000003', today_nl() - 4, '12:00', '18:00', true);
+insert into time_entries (id, employee_id, clock_in, clock_out, status, overtime_status, overtime_reason)
+values ('60000000-0000-0000-0000-000000000041', 'a0000000-0000-0000-0000-000000000003',
+        ((today_nl() - 5) + time '17:00') at time zone 'Europe/Amsterdam', ((today_nl() - 5) + time '23:00') at time zone 'Europe/Amsterdam', 'pending', null, null),
+       ('60000000-0000-0000-0000-000000000043', 'a0000000-0000-0000-0000-000000000003',
+        ((today_nl() - 4) + time '12:00') at time zone 'Europe/Amsterdam', ((today_nl() - 4) + time '20:00') at time zone 'Europe/Amsterdam', 'pending', 'requested', 'Lang gebleven');
+set role authenticated; select as_user(3);
+-- 3. losse uren via een al geklokte dienst of tijden die niet bij de dienst horen
+select t_fails($q$select request_correction(null, '50000000-0000-0000-0000-000000000041', ((today_nl() - 5) + time '08:00') at time zone 'Europe/Amsterdam', ((today_nl() - 5) + time '16:00') at time zone 'Europe/Amsterdam', 0, 'extra uren')$q$,
+  'geen losse uren bij een dienst die al geklokt is');
+select t_fails($q$select request_correction(null, '50000000-0000-0000-0000-000000000042', ((today_nl() - 5) + time '08:00') at time zone 'Europe/Amsterdam', ((today_nl() - 5) + time '16:00') at time zone 'Europe/Amsterdam', 0, 'andere dag')$q$,
+  'tijden op een andere dag dan de dienst kunnen niet');
+select t_fails($q$select request_correction(null, '50000000-0000-0000-0000-000000000042', ((today_nl() - 6) + time '04:00') at time zone 'Europe/Amsterdam', ((today_nl() - 6) + time '08:00') at time zone 'Europe/Amsterdam', 0, 'voor de dienst')$q$,
+  'tijden die niet overlappen met de dienst kunnen niet');
+-- 2. niet stilletjes overschrijven
+select request_correction('60000000-0000-0000-0000-000000000041', null, ((today_nl() - 5) + time '17:00') at time zone 'Europe/Amsterdam', ((today_nl() - 5) + time '23:30') at time zone 'Europe/Amsterdam', 0, 'Tot half 12');
+select t_fails($q$select request_correction('60000000-0000-0000-0000-000000000041', null, ((today_nl() - 5) + time '16:30') at time zone 'Europe/Amsterdam', ((today_nl() - 5) + time '23:59') at time zone 'Europe/Amsterdam', 0, 'nog later')$q$,
+  'een openstaande doorgegeven tijd kan niet stilletjes worden overschreven');
+-- 5. tijden ver van de registratie
+select t_fails($q$select request_correction('60000000-0000-0000-0000-000000000043', null, ((today_nl() - 5) + time '12:00') at time zone 'Europe/Amsterdam', ((today_nl() - 5) + time '18:00') at time zone 'Europe/Amsterdam', 0, 'andere dag')$q$,
+  'doorgegeven tijd moet bij dezelfde registratie horen (niet een dag ervoor)');
+-- 4. overuren vervallen als de eindtijd vroeger wordt
+select request_correction('60000000-0000-0000-0000-000000000043', null, ((today_nl() - 4) + time '12:00') at time zone 'Europe/Amsterdam', ((today_nl() - 4) + time '18:00') at time zone 'Europe/Amsterdam', 0, 'Toch om 18:00 weg');
+select as_user(1);
+select decide_correction('60000000-0000-0000-0000-000000000043', true);
+select t_ok((select overtime_status is null and clock_out = ((today_nl() - 4) + time '18:00') at time zone 'Europe/Amsterdam' from time_entries where id = '60000000-0000-0000-0000-000000000043'),
+  'overuren vervallen als de nieuwe eindtijd niet later is dan gepland');
+-- 1. directie keurt af of past zelf aan terwijl er een doorgegeven tijd openstaat
+update time_entries set status = 'rejected' where id = '60000000-0000-0000-0000-000000000041';
+select t_ok((select corr_status = 'closed' from time_entries where id = '60000000-0000-0000-0000-000000000041'), 'afkeuren sluit de openstaande doorgegeven tijd');
+select t_fails($q$select decide_correction('60000000-0000-0000-0000-000000000041', true)$q$, 'afgekeurde registratie wordt niet alsnog overgenomen');
+select t_ok((select status = 'rejected' from time_entries where id = '60000000-0000-0000-0000-000000000041'), 'afgekeurde registratie blijft afgekeurd');
+reset role;
+-- na afkeuren niet opnieuw dezelfde dienst indienen
+set role authenticated; select as_user(3);
+select t_fails($q$select request_correction(null, '50000000-0000-0000-0000-000000000041', ((today_nl() - 5) + time '17:00') at time zone 'Europe/Amsterdam', ((today_nl() - 5) + time '23:00') at time zone 'Europe/Amsterdam', 0, 'nog eens')$q$,
+  'na afkeuren dezelfde dienst niet opnieuw indienen');
+reset role;
+
 \echo ''
 \echo 'ALLE DATABASETESTS GESLAAGD'
