@@ -26,24 +26,24 @@ LINES = [
     ('Mijn moeder en ik', 12.30, 13.05),
     ('zoeken een bijzondere plek.', 13.05, 13.80),
 ]
-# knippen vallen op de zinnen, net als in het voorbeeld (som = 13.8 s, daarna de eindkaart)
+# Foto's: album van Jim van der Meer (by.jimvdmeer), 18-11-2026. Knippen vallen op de zinnen, net als in het voorbeeld (som = 13.8 s, daarna de eindkaart)
 SHOTS = [
-    ('foto/zaal-breed.png', 0.50, 1.30),
-    ('foto/clip-keuken.mp4', 0.30, 1.25),
-    ('foto/glas-licht.jpeg', 0.40, 0.75),
+    ('foto/jim-012.jpg', 0.50, 1.30),   # markies "Lilou c'est tout"
+    ('foto/jim-146.jpg', 0.50, 1.25),   # gasten aan tafel
+    ('foto/jim-093.jpg', 0.55, 0.75),   # zaal door de boog
     ('foto/champagne.jpeg', 0.50, 0.75),
-    ('foto/clip-dagen.mov', 3.20, 0.75),
-    ('foto/lunchzaal.jpeg', 0.45, 0.75),
-    ('foto/glazen.jpeg', 0.45, 1.00),
-    ('foto/clip-keuken.mp4', 2.10, 1.00),
-    ('foto/zaal-boog.png', 0.60, 0.75),
-    ('foto/chef-zw.jpeg', 0.35, 0.75),
-    ('foto/tafel-kaars.jpeg', 0.55, 0.75),
-    ('foto/clip-dagen.mov', 4.70, 0.75),
-    ('foto/clip-keuken.mp4', 3.80, 0.75),
-    ('foto/clip-dagen.mov', 8.50, 0.75),
-    ('foto/clip-dagen.mov', 6.20, 1.00),
-    ('foto/mark-bank.jpeg', 0.47, 0.75),
+    ('foto/jim-052.jpg', 0.50, 0.75),   # brigade in de keuken
+    ('foto/jim-144.jpg', 0.50, 0.75),   # gasten
+    ('foto/jim-072.jpg', 0.50, 1.00),   # rode wijn bij het gerecht
+    ('foto/jim-136.jpg', 0.50, 1.00),   # handen aan de pas
+    ('foto/jim-100.jpg', 0.50, 0.75),   # lange gedekte tafel
+    ('foto/jim-042.jpg', 0.50, 0.75),   # gerecht op zwart
+    ('foto/jim-106.jpg', 0.35, 0.75),   # chef in gesprek met een gast
+    ('foto/jim-058.jpg', 0.50, 0.75),   # bord van opzij
+    ('foto/jim-108.jpg', 0.50, 0.75),   # gedekte plek met O-kaart
+    ('foto/jim-153.jpg', 0.50, 0.75),   # gerecht van boven
+    ('foto/jim-150.jpg', 0.50, 1.00),   # bediening in beweging
+    ('foto/jim-094.jpg', 0.60, 0.75),   # zaal
 ]
 
 if __name__ == '__main__':

@@ -14,7 +14,7 @@ const CSS = `
 html,body{margin:0;width:1080px;height:1920px;background:transparent;overflow:hidden}
 .sub{position:absolute;left:110px;right:110px;top:960px;transform:translateY(-50%);text-align:center;
   font-family:Vonca,serif;font-weight:400;font-size:50px;line-height:1.15;color:#FFFDF8;
-  text-shadow:0 2px 18px rgba(23,17,14,.75),0 0 3px rgba(23,17,14,.6)}
+  text-shadow:0 2px 26px rgba(23,17,14,.95),0 0 10px rgba(23,17,14,.8),0 0 3px rgba(23,17,14,.9)}
 .card{position:absolute;inset:0;background:#17110E;color:#FFFDF8;text-align:center}
 .card img{position:absolute;left:465px;top:700px;width:150px;height:150px}
 .card .t{position:absolute;left:0;right:0;top:900px;font-family:Vonca,serif;font-weight:300;font-size:78px}
