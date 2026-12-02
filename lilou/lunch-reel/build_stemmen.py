@@ -27,23 +27,23 @@ LINES = [
     ('zoeken een bijzondere plek.', 13.05, 13.80),
 ]
 # Foto's: albums van Jim van der Meer (jim-*) en Annemijn Nagtzaam (ann-*). Nooit ann-018 t/m ann-024 (Mark voor de deur). Knippen vallen op de zinnen, net als in het voorbeeld (som = 13.8 s, daarna de eindkaart)
-SHOTS = [
-    ('foto/jim-012.jpg', 0.50, 1.30),   # markies "Lilou c'est tout" (Jim)
-    ('foto/ann-137.jpg', 0.50, 1.25),   # gasten aan tafel bij kaarslicht (Annemijn)
+SHOTS = [                               # alleen avondbeelden
+    ('foto/ann-173.jpg', 0.00, 1.30),   # markies bij avond, raam verlicht
+    ('foto/ann-137.jpg', 0.50, 1.25),   # gasten aan tafel bij kaarslicht
     ('foto/ann-156.jpg', 0.50, 0.75),   # volle zaal met het bloemstuk
     ('foto/ann-126.jpg', 0.45, 0.75),   # champagne wordt ingeschonken
-    ('foto/jim-052.jpg', 0.50, 0.75),   # brigade in de keuken
+    ('foto/jim-146.jpg', 0.50, 0.75),   # gasten proosten
     ('foto/jim-144.jpg', 0.50, 0.75),   # gasten in gesprek met de bediening
     ('foto/ann-157.jpg', 0.50, 1.00),   # zaal, bediening in beweging
     ('foto/jim-136.jpg', 0.50, 1.00),   # handen aan de pas
-    ('foto/jim-100.jpg', 0.50, 0.75),   # lange gedekte tafel
+    ('foto/ann-163.jpg', 0.50, 0.75),   # lange tafel met gasten
     ('foto/jim-042.jpg', 0.50, 0.75),   # gerecht op zwart
     ('foto/jim-106.jpg', 0.35, 0.75),   # Mark in gesprek met een gast
     ('foto/ann-078.jpg', 0.45, 0.75),   # rode wijn wordt ingeschonken
-    ('foto/jim-108.jpg', 0.50, 0.75),   # gedekte plek met O-kaart
-    ('foto/jim-153.jpg', 0.50, 0.75),   # gerecht van boven
+    ('foto/ann-085.jpg', 0.55, 0.75),   # O-kaart op donkere tafel
+    ('foto/jim-040.jpg', 0.50, 0.75),   # gerecht op zwart
     ('foto/ann-154.jpg', 0.50, 1.00),   # volle zaal
-    ('foto/ann-113.jpg', 0.58, 0.75),   # Mark op de bank
+    ('foto/ann-161.jpg', 0.45, 0.75),   # Mark lachend aan de pas
 ]
 
 if __name__ == '__main__':

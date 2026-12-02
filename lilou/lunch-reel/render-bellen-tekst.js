@@ -11,9 +11,10 @@ const LINES = process.argv[2] ? JSON.parse(require('fs').readFileSync(process.ar
 const CSS = `
 @font-face{font-family:Vonca;src:url(fonts/Vonca-Regular.woff) format('woff');font-weight:400}
 @font-face{font-family:Vonca;src:url(fonts/Vonca-Light.woff) format('woff');font-weight:300}
+@font-face{font-family:Vonca;src:url(fonts/Vonca-Medium.woff) format('woff');font-weight:500}
 html,body{margin:0;width:1080px;height:1920px;background:transparent;overflow:hidden}
-.sub{position:absolute;left:110px;right:110px;top:960px;transform:translateY(-50%);text-align:center;
-  font-family:Vonca,serif;font-weight:400;font-size:50px;line-height:1.15;color:#FFFDF8;
+.sub{position:absolute;left:70px;right:70px;top:960px;transform:translateY(-50%);text-align:center;
+  font-family:Vonca,serif;font-weight:500;font-size:64px;line-height:1.12;letter-spacing:-.01em;color:#FFFDF8;
   text-shadow:0 2px 26px rgba(23,17,14,.95),0 0 10px rgba(23,17,14,.8),0 0 3px rgba(23,17,14,.9)}
 .card{position:absolute;inset:0;background:#17110E;color:#FFFDF8;text-align:center}
 .card img{position:absolute;left:465px;top:700px;width:150px;height:150px}
