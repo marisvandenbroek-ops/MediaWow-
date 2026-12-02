@@ -7,8 +7,9 @@ import build_bellen as b
 import build_stemmen as s
 
 SHOTS = [(src, val, dur) for src, val, dur in s.SHOTS]
-SHOTS = [('foto/ai-lippenzaal-dolly.mp4', 0.80, dur) if src == 'foto/ai-boog-dolly.mp4' else (src, val, dur)
-         for src, val, dur in SHOTS]
+STAAND = {'foto/ai-boog-dolly.mp4': 'foto/ai-boog-dolly-hoog.mp4',
+          'foto/ai-lippenzaal-dolly-breed.mp4': 'foto/ai-lippenzaal-dolly.mp4'}
+SHOTS = [(STAAND.get(src, src), val, dur) for src, val, dur in SHOTS]
 # clips uit de reel van 30 nov hebben ingebrande dagnamen bovenin; die vallen beeldvullend in beeld
 VERVANG = {('foto/clip-dagen.mov', 8.50): ('foto/ann-085.jpg', 0.50),
            ('foto/clip-dagen.mov', 4.70): ('foto/clip-keuken.mp4', 2.10)}
@@ -18,6 +19,6 @@ SHOTS = [(src, 0.55 if src == 'foto/ann-157.jpg' else val, dur) for src, val, du
 
 if __name__ == '__main__':
     b.set_full()
-    b.main(shots=SHOTS, lines=s.LINES, audio='foto/ref-audio-voorbeeld.m4a', audio_offset=0.2, end=15.0,
+    b.main(shots=SHOTS, lines=s.LINES, audio='foto/ref-audio-voorbeeld.m4a', audio_offset=0.2, end=15.3,
            out_name='lilou-tafel-reserveren-hoog-VOORBEELD-met-audio.mp4',
            silent_name='lilou-tafel-reserveren-hoog-zonder-geluid.mp4')
