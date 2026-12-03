@@ -3185,7 +3185,7 @@ async function viewMyHours(el) {
   const tot = inMonth.filter(r => r.x.status !== 'rejected').reduce((t, r) => t + r.p.hours, 0), ok = inMonth.filter(r => r.x.status === 'approved').reduce((t, r) => t + r.p.hours, 0);
   const ch = Number(S.me.contract_hours) || 0;
   const label = first.toLocaleDateString('nl-NL', { month: 'long', year: 'numeric' });
-  const row = r => `<li class="mhrow${corrLine(r.x) || canCorr(r.x) ? ' hascorr' : ''}"><span><strong>${esc(fmtShort(tDate(r.x.clock_in)))}</strong> ${tHM(new Date(r.x.clock_in))}–${r.x.clock_out ? tHM(new Date(r.x.clock_out)) : '…'}${breakOf(r.x, r.sh) ? ` · ${breakOf(r.x, r.sh)}\u00a0min pauze${breakPlanned(r.x, r.sh) ? ' (gepland)' : ''}` : ''}${r.p.adjusted ? ' <small class="muted">(volgens rooster)</small>' : ''}</span>
+  const row = r => `<li class="mhrow${corrLine(r.x) || canCorr(r.x) ? ' hascorr' : ''}"><span><strong>${esc(fmtShort(tDate(r.x.clock_in)))}</strong> ${tHM(new Date(r.x.clock_in))}–${r.x.clock_out ? tHM(new Date(r.x.clock_out)) : '…'}${breakOf(r.x, r.sh) ? ` · ${breakOf(r.x, r.sh)}\u00a0min pauze${breakPlanned(r.x, r.sh) ? ' (standaard)' : ''}` : ''}${r.p.adjusted ? ' <small class="muted">(volgens rooster)</small>' : ''}</span>
     <span class="mhh">${r.x.clock_out ? fmtH(r.p.hours) : 'bezig'}<small class="st-${r.x.status}">${esc(ESTATUS[r.x.status] || '')}</small></span>
     ${corrLine(r.x) || canCorr(r.x) ? `<span class="mhcorr">${corrLine(r.x)}${canCorr(r.x) ? `<button type="button" class="btn sm" data-corr="${r.x.id}">Tijd klopt niet</button>` : ''}</span>` : ''}</li>`;
   const wkeys = Object.keys(weeks).sort().reverse();
@@ -5561,14 +5561,14 @@ function shiftWindow(sh) {
 // Tijd die meetelt. "Planning is leidend": te vroeg inklokken en na het einde uitklokken tellen niet mee,
 // behalve goedgekeurde overuren. De echte kloktijden blijven altijd bewaard.
 // Pauze die meetelt: wat er geklokt is, of (niet geklokt) de geplande pauze van de dienst
-const PAUZE_VANAF_H = 5.5;   // korter gewerkt: geen geplande pauze aftrekken (Arbeidstijdenwet: pauze pas verplicht na 5,5 uur)
+// Standaardpauze volgens de Arbeidstijdenwet, naar gewerkte (geklokte) tijd:
+// tot en met 5,5 uur geen pauze, tot en met 10 uur 30 minuten, daarboven 45 minuten.
+// Zelf ingeklokte pauze of een pauze die de directie vastlegde (ook 0) gaat altijd voor.
+const stdBreak = h => (h > 10 ? 45 : h > 5.5 ? 30 : 0);
 const breakGiven = x => !!x.break_set || (Number(x.break_minutes) || 0) > 0;
-const breakOf = (x, sh) => {
+const breakOf = (x, sh) => {   // sh blijft als argument voor bestaande aanroepen; de planning bepaalt de pauze niet meer
   if (breakGiven(x)) return Number(x.break_minutes) || 0;
-  const pb = sh ? Number(sh.break_minutes) || 0 : 0;
-  if (!pb) return 0;
-  const span = ((x.clock_out ? new Date(x.clock_out) : new Date()) - new Date(x.clock_in)) / 3600000;
-  return span > PAUZE_VANAF_H ? pb : 0;
+  return stdBreak(((x.clock_out ? new Date(x.clock_out) : new Date()) - new Date(x.clock_in)) / 3600000);
 };
 const breakPlanned = (x, sh) => !breakGiven(x) && breakOf(x, sh) > 0;
 function paidOf(x, sh, st = {}) {
@@ -5930,7 +5930,7 @@ async function viewClockMgr(el) {
       <div class="entry-head"><span class="dot" style="background:${esc(e.color || COLORS[0])};margin:0"></span><strong>${esc(e.name)}</strong><span class="muted small">${esc(fmtShort(tDate(x.clock_in)))}</span><span class="status ${x.status === 'approved' ? 'approved' : x.status === 'rejected' ? 'rejected' : 'pending'}">${ESTATUS[x.status]}</span></div>
       <div class="entry-grid">
         <div><small>Gepland</small><b>${sh ? `${hm(sh.start_time)} – ${hm(sh.end_time)}` : '—'}</b><span>${sh ? fmtH(shiftHours(sh)) : 'geen dienst'}</span></div>
-        <div><small>Geklokt</small><b>${tHM(x.clock_in)} – ${x.clock_out ? tHM(x.clock_out) : '…'}</b><span>${fmtH(h)} · ${breakOf(x, sh)}\u00a0min pauze${breakPlanned(x, sh) ? ' (gepland)' : ''}${x.in_method ? ` · ${x.in_method === 'wifi' ? ico('wifi') + 'wifi' : ico('pin') + 'gps'}` : ''}</span></div>
+        <div><small>Geklokt</small><b>${tHM(x.clock_in)} – ${x.clock_out ? tHM(x.clock_out) : '…'}</b><span>${fmtH(h)} · ${breakOf(x, sh)}\u00a0min pauze${breakPlanned(x, sh) ? ' (standaard)' : ''}${x.in_method ? ` · ${x.in_method === 'wifi' ? ico('wifi') + 'wifi' : ico('pin') + 'gps'}` : ''}</span></div>
         <div><small>Telt mee</small><b class="${p.adjusted ? 'warnc' : ''}">${tHM(p.start)} – ${x.clock_out ? tHM(p.end) : '…'}</b><span>${fmtH(p.hours)}${diff == null ? '' : Math.abs(diff) <= 0.25 ? ' · volgens planning' : ` · ${fmtDiff(diff)} t.o.v. planning`}</span></div>
       </div>
       ${x.corr_status === 'requested' ? `<div class="corrbox"><strong>✎ ${esc((e.name || '').split(' ')[0])} geeft een andere tijd door: ${tDate(x.corr_in) !== tDate(x.clock_in) ? esc(fmtShort(tDate(x.corr_in))) + ' ' : ''}${tHM(x.corr_in)} – ${tHM(x.corr_out)}${x.corr_break ? ` · ${x.corr_break}\u00a0min pauze` : ''}</strong><span>“${esc(x.corr_reason || '')}”</span><span class="muted small">Nu geklokt: ${tHM(x.clock_in)} – ${tHM(x.clock_out)}</span><div class="req-actions"><button class="btn sm ok" data-corrok="${x.id}">Tijd overnemen</button><button class="btn sm" data-corrno="${x.id}">Niet overnemen</button></div></div>` : ''}
