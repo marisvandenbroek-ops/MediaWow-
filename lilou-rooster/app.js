@@ -2205,7 +2205,7 @@ async function viewWeek(el, editable) {
     ${closedBanner(iso(days[0]), iso(days[days.length - 1]))}
     ${mobile && isMgr() ? '' : todayPanel}
     ${elsewhere ? `<div class="pubbar"><span>Nog <strong>${future.length} concept${future.length > 1 ? 'en' : ''}</strong> in ${futureWeeks.length} ${futureWeeks.length > 1 ? 'weken' : 'week'} (${futureWeeks.map(w => 'wk ' + weekNr(parse(w))).join(', ')})</span><button class="btn sm primary" data-act="publishall">Alles publiceren</button></div>` : ''}
-    ${editable ? `<div class="viewbar"><div class="seg" role="group" aria-label="Weergave"><button type="button" class="${listView ? '' : 'on'}" data-pv="grid">Agenda</button><button type="button" class="${listView ? 'on' : ''}" data-pv="list">Lijst</button></div><button type="button" class="btn sm ${S.selMode ? 'primary' : 'mob-hide'}" data-selmode>${S.selMode ? 'Klaar met selecteren' : 'Selecteren'}</button><button type="button" class="btn sm mob-hide" data-personpick>${ico('user')}Diensten per persoon</button>${S.selMode ? '' : '<button type="button" class="btn sm mob-only" data-planmore aria-label="Meer acties">⋯ Acties</button>'}</div>` : ''}
+    ${editable ? `<div class="viewbar"><div class="seg" role="group" aria-label="Weergave"><button type="button" class="${listView ? '' : 'on'}" data-pv="grid">Agenda</button><button type="button" class="${listView ? 'on' : ''}" data-pv="list">Lijst</button></div>${S.selMode ? '' : `<button type="button" class="btn sm mob-hide" data-autofill title="Open diensten invullen met mensen die beschikbaar zijn">${ico('user')}Invullen uit beschikbaarheid</button>`}<button type="button" class="btn sm ${S.selMode ? 'primary' : 'mob-hide'}" data-selmode>${S.selMode ? 'Klaar met selecteren' : 'Selecteren'}</button><button type="button" class="btn sm mob-hide" data-personpick>${ico('user')}Diensten per persoon</button>${S.selMode ? '' : '<button type="button" class="btn sm mob-only" data-planmore aria-label="Meer acties">⋯ Acties</button>'}</div>` : ''}
     ${S.selMode ? `<p class="hint selhint">Tik op diensten om ze te selecteren${listView ? ', of kies "Hele dag selecteren" onder een dag' : ''}. Met "Hele week" in de balk onderin selecteer je alles van deze week.</p>` : ''}
     ${editable && !mobile && !listView ? `<div class="legend"><span><i class="l-pub"></i>Gepubliceerd (zichtbaar voor team)</span><span><i class="l-con"></i>Concept (nog niet zichtbaar)</span><span><i class="l-off"></i>Verlof of niet beschikbaar</span><span><i class="l-sick"></i>Ziek</span><span><i class="l-pend"></i>Verlof aangevraagd</span><span>Beschikbaarheid: <span class="av av-avond">✓ kan</span> <span class="av av-niet">✕ kan niet</span></span></div>` : ''}
     ${people.length && listView ? listHTML() + '<p class="hint swipehint">Veeg naar links of rechts voor een andere week</p>' : ''}
@@ -2252,6 +2252,28 @@ async function viewWeek(el, editable) {
     const f = ev.target.closest('[data-afd]'); if (f) { setAfdFilter(f.dataset.afd); return rerender(); }
     const j = ev.target.closest('[data-afdjump]'); if (j) { const sec = el.querySelector(`#mgrp-${CSS.escape(j.dataset.afdjump)}`); if (sec) window.scrollTo({ top: sec.getBoundingClientRect().top + scrollY - 70, behavior: 'smooth' }); }
   });
+  const autoFill = () => {
+    const open = shifts.filter(x => !x.employee_id);
+    if (!open.length) return toast('Er staan geen open diensten in deze week');
+    const pendApp = id => apps.some(a => a.shift_id === id && a.status === 'pending');
+    const plan = fillPlan(open.filter(x => !pendApp(x.id)), people.filter(e => e.active !== false), shifts, leaves, avail);
+    const left = open.filter(x => x.date >= todayIso() && !plan.some(p => p.shift.id === x.id));
+    const line = x => `${esc(fmtShort(x.date))} ${hm(x.start_time)}–${hm(x.end_time)}${x.position ? ' · ' + esc(x.position) : ''}${x.note ? ' · ' + esc(x.note) : ''}`;
+    if (!plan.length) return openDialog('Invullen uit beschikbaarheid', `<p style="margin:0">Voor de open diensten in deze week is niemand beschikbaar die past (zelfde functie, beschikbaar voor die tijden, die dag nog vrij).</p>
+      <p class="hint">Vraag het team om beschikbaarheid door te geven, of vul een dienst zelf in: tik op de dienst en kies een medewerker.</p><div class="dlg-foot"><button type="button" class="btn primary" data-close>Oké</button></div>`);
+    openDialog('Invullen uit beschikbaarheid', `
+      <p style="margin:0">Voorstel: <strong>${plan.length} van de ${plan.length + left.length}</strong> open diensten invullen met mensen die beschikbaar zijn. Wie de minste uren heeft, gaat voor.</p>
+      <ul class="loglist fillplan">${plan.map(p => `<li><span>${line(p.shift)}</span><strong>${esc(p.emp.name)}</strong></li>`).join('')}</ul>
+      ${left.length ? `<p class="hint" style="margin:0">Blijven open (niemand beschikbaar${open.some(x => pendApp(x.id)) ? ' of er zijn aanmeldingen' : ''}): ${left.map(line).join('; ')}</p>` : ''}
+      <p class="hint" style="margin:0">Nog niet gepubliceerde diensten blijven concept: je kijkt ze na en publiceert daarna. Een al gepubliceerde open dienst gaat direct naar de medewerker, die een melding krijgt.</p>
+      <div class="dlg-foot"><button type="button" class="btn" data-close>Annuleren</button><button class="btn primary" value="save">Invullen</button></div>`, {
+      async onSubmit() {
+        const conc = plan.filter(p => !p.shift.published), pub = plan.filter(p => p.shift.published);
+        if (conc.length) await store.saveShifts(conc.map(p => ({ id: p.shift.id, employee_id: p.emp.id })));
+        for (const p of pub) await store.openAssign(p.shift.id, p.emp.id);
+        toast(`${plan.length} dienst${plan.length === 1 ? '' : 'en'} ingevuld${left.length ? `, ${left.length} blijven open` : ''}`); rerender();
+      } });
+  };
   el.onclick = async ev => {
     const act = ev.target.closest('[data-act]')?.dataset.act;
     if (act === 'prev') { S.week = addDays(S.week, -7); S.sel = new Set(); return rerender(); }
@@ -2262,11 +2284,12 @@ async function viewWeek(el, editable) {
     const pv = ev.target.closest('[data-pv]'); if (pv) { S.planView = pv.dataset.pv; try { localStorage.setItem('rooster-planview', S.planView); } catch (x) { /* geen opslag */ } return rerender(); }
     if (ev.target.closest('[data-personpick]')) return personPicker(people.filter(e => e.active !== false));
     if (ev.target.closest('[data-planmore]')) {
-      const acts = [['copy', 'Kopieer vorige week'], ['selmode', 'Diensten selecteren'], ['personpick', 'Diensten per persoon'], ['print', 'Afdrukken / PDF']];
+      const acts = [['autofill', 'Invullen uit beschikbaarheid'], ['copy', 'Kopieer vorige week'], ['selmode', 'Diensten selecteren'], ['personpick', 'Diensten per persoon'], ['print', 'Afdrukken / PDF']];
       return openDialog('Meer acties', `<div class="hlist">${acts.map(([k, l]) => `<button type="button" class="hrow" data-more="${k}"><span class="ht"><strong>${l}</strong></span><span class="chev" aria-hidden="true">›</span></button>`).join('')}</div>`, {
-        onReady(dlg) { dlg.addEventListener('click', e2 => { const b = e2.target.closest('[data-more]'); if (!b) return; dlg.close(); const k = b.dataset.more; const t = k === 'copy' || k === 'print' ? $(`[data-act="${k}"]`, el) : $(`[data-${k}]`, el); if (k === 'print') window.print(); else if (t) t.click(); }); },
+        onReady(dlg) { dlg.addEventListener('click', e2 => { const b = e2.target.closest('[data-more]'); if (!b) return; dlg.close(); const k = b.dataset.more; if (k === 'autofill') return autoFill(); const t = k === 'copy' || k === 'print' ? $(`[data-act="${k}"]`, el) : $(`[data-${k}]`, el); if (k === 'print') window.print(); else if (t) t.click(); }); },
       });
     }
+    if (ev.target.closest('[data-autofill]')) return autoFill();
     if (ev.target.closest('[data-selmode]')) { S.selMode = !S.selMode; S.sel = new Set(); return rerender(); }
     if (S.selMode) {
       const sc = ev.target.closest('[data-shift]');
@@ -2398,6 +2421,35 @@ function dayStatus(empId, ds, leaves = [], avail = []) {
   if (a) return { kind: 'kan', off: false, label: avShort(a).replace(/^✓\s*/, '') + (part ? ' · ' + part : '') };   // groen = beschikbaar, dus alleen de tijden
   if (part) return { kind: 'deels', off: false, label: part };
   return null;
+}
+
+// Open diensten invullen uit de beschikbaarheid: per open dienst (vanaf vandaag, niet op gesloten dagen) iemand die die dag
+// beschikbaar is voor deze tijden, dezelfde functie heeft, geen verlof heeft en die dag nog niet werkt.
+// Wie de minste uren heeft t.o.v. zijn contract (of 38 uur) gaat voor. Geeft [{ shift, emp }] terug; niets wordt opgeslagen.
+function fillPlan(open, emps, shifts, leaves, avail) {
+  const today = todayIso(), taken = shifts.filter(x => x.employee_id).map(x => ({ ...x })), out = [];
+  const hoursOf = id => taken.filter(x => x.employee_id === id).reduce((t, x) => t + shiftHours(x), 0);
+  const fits = (a, sh) => {
+    if (!a || a.kind === 'niet') return false;
+    if (a.kind === 'hele_dag') return true;
+    const w = a.kind === 'tijden' && a.from_time ? [hm(a.from_time), hm(a.to_time)] : AV_WIN[a.kind]; if (!w) return false;
+    const [ws, we] = span(w[0], w[1]), [ss, se] = span(sh.start_time, sh.end_time);
+    return ss >= ws && se <= we;
+  };
+  const partLeave = (id, sh) => leaves.some(r => r.employee_id === id && r.status !== 'rejected' && lvPart(r) && r.start_date <= sh.date && r.end_date >= sh.date
+    && (() => { const [a, b] = span(r.from_time, r.to_time), [c, d] = span(sh.start_time, sh.end_time); return a < d && c < b; })());
+  open.filter(sh => !sh.employee_id && sh.date >= today && specialDay(sh.date)?.kind !== 'gesloten')
+    .sort((a, b) => a.date.localeCompare(b.date) || mins(a.start_time) - mins(b.start_time))
+    .forEach(sh => {
+      const c = emps.filter(e => e.active !== false && e.role !== 'manager' && (!sh.position || e.position === sh.position)
+        && dayStatus(e.id, sh.date, leaves, avail)?.kind === 'kan' && fits(avail.find(a => a.employee_id === e.id && a.date === sh.date), sh)
+        && !partLeave(e.id, sh) && !taken.some(x => x.employee_id === e.id && x.date === sh.date));
+      if (!c.length) return;
+      const load = e => hoursOf(e.id) / (Number(e.contract_hours) || 38);
+      const e = c.sort((a, b) => load(a) - load(b) || String(a.name).localeCompare(String(b.name)))[0];
+      taken.push({ ...sh, employee_id: e.id }); out.push({ shift: sh, emp: e });
+    });
+  return out;
 }
 
 function shiftDialog(s, emps, weekShifts, leaves, avail = [], apps = [], privs = {}, around = null) {
@@ -6183,6 +6235,6 @@ if ('serviceWorker' in navigator && location.protocol === 'https:') {
   try { if (sessionStorage.getItem('rooster-updated')) { sessionStorage.removeItem('rooster-updated'); setTimeout(() => toast('De app is bijgewerkt naar de nieuwste versie'), 1500); } } catch (e) { /* geen opslag */ }
 })();
 // Alleen in de demo: haakje voor de automatische tests
-if (DEMO) window.__rooster = { S, CFG, get store() { return store; }, agendaDialog, kpiOf };
+if (DEMO) window.__rooster = { S, CFG, get store() { return store; }, agendaDialog, kpiOf, fillPlan };
 boot();
 })();

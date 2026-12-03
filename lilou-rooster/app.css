@@ -2310,3 +2310,4 @@ table.grid .chip.afd.concept { background: var(--surface); border-style: dashed;
 .autobrk { display: flex; align-items: center; min-height: 44px; color: var(--muted); font-size: 15px; }
 .attimes { display: flex; flex-wrap: wrap; gap: 8px 16px; margin: 6px 0 10px; }
 .attimes label { display: flex; align-items: center; gap: 8px; font-size: 14px; font-weight: 600; }
+.fillplan li { display: flex; justify-content: space-between; gap: 12px; font-size: 14px; } .fillplan { max-height: 50vh; overflow: auto; margin: 0; }

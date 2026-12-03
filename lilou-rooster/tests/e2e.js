@@ -1382,6 +1382,33 @@ async function test(name, fn) {
     assert.ok(db.rulesAcks.some(r => r.employee_id === sanne.id && r.version === 2), 'akkoord op versie 2 niet opgeslagen');
     await ctx.close(); pages.splice(pages.indexOf(p), 1);
   });
+  await test('invullen uit beschikbaarheid: open dienst krijgt iemand die kan, blijft concept', async () => {
+    const ctx = await browser.newContext({ viewport: { width: 1280, height: 900 }, locale: 'nl-NL', timezoneId: 'Europe/Amsterdam' }); const p = watch(await ctx.newPage());
+    await fresh(p, '#directie'); await login(p, 'Mark');
+    // rekenregels direct
+    const r = await p.evaluate(() => { const { fillPlan } = window.__rooster; const d = new Date(); d.setDate(d.getDate() + 3); const ds = d.toLocaleDateString('sv-SE');
+      const E = [{ id: 'a', name: 'Anna', position: 'Bediening', contract_hours: 20 }, { id: 'b', name: 'Bob', position: 'Bediening', contract_hours: 20 }, { id: 'c', name: 'Cas', position: 'Keuken' }, { id: 'm', name: 'Mo', position: 'Bediening', role: 'manager' }];
+      const open = [{ id: 'o1', date: ds, start_time: '17:00', end_time: '22:00', position: 'Bediening' }, { id: 'o2', date: ds, start_time: '17:00', end_time: '22:00', position: 'Bediening' }, { id: 'o3', date: ds, start_time: '11:00', end_time: '15:00', position: 'Bediening' }];
+      const shifts = [{ id: 'x', employee_id: 'b', date: ds, start_time: '11:00', end_time: '15:00' }];
+      const av = [{ employee_id: 'a', date: ds, kind: 'avond' }, { employee_id: 'b', date: ds, kind: 'hele_dag' }, { employee_id: 'c', date: ds, kind: 'hele_dag' }, { employee_id: 'm', date: ds, kind: 'hele_dag' }];
+      return fillPlan(open, E, shifts, [], av).map(x => x.shift.id + ':' + x.emp.id); });
+    assert.deepStrictEqual(r, ['o1:a'], 'verkeerd voorstel: ' + r.join(','));
+    // in de app
+    await p.evaluate(() => { const k = Object.keys(localStorage).find(x => x.startsWith('lilou-rooster-demo-')); const db = JSON.parse(localStorage.getItem(k));
+      const sanne = db.employees.find(e => e.name.startsWith('Sanne')); const m = new Date(); m.setDate(m.getDate() - ((m.getDay() + 6) % 7) + 9); const ds = m.toLocaleDateString('sv-SE');
+      db.shifts = db.shifts.filter(s => s.date !== ds); db.availability = db.availability.filter(a => a.date !== ds);
+      db.shifts.push({ id: 'af1', employee_id: null, date: ds, start_time: '17:00', end_time: '22:00', break_minutes: 0, position: sanne.position, note: 'Pas 1', published: false });
+      db.availability.push({ id: 'av1', employee_id: sanne.id, date: ds, kind: 'hele_dag' });
+      localStorage.setItem(k, JSON.stringify(db)); });
+    await p.reload(); await p.waitForSelector('[data-demo], #view > *', { state: 'attached' }); if (await p.$('[data-demo]')) await login(p, 'Mark');
+    await tab(p, 'planning'); await p.click('[data-act=next]'); await p.waitForTimeout(500);
+    await p.click('[data-autofill]');
+    await p.waitForSelector('dialog[open] .fillplan li:has-text("Sanne")');
+    await p.click('dialog[open] button[value=save]'); await p.waitForSelector('.toast:has-text("ingevuld")');
+    const { db } = await demoDb(p); const sh = db.shifts.find(x => x.id === 'af1'), sanne = db.employees.find(e => e.name.startsWith('Sanne'));
+    assert.equal(sh.employee_id, sanne.id, 'open dienst niet ingevuld'); assert.equal(sh.published, false, 'dienst werd gepubliceerd');
+    await ctx.close(); pages.splice(pages.indexOf(p), 1);
+  });
   await test('geen JavaScript-fouten', async () => assert.deepStrictEqual(errors, []));
   await browser.close(); server.close();
   console.log(`\n${passed} tests geslaagd${process.exitCode ? ', maar er zijn FOUTEN' : ''}`);
