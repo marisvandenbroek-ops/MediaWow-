@@ -1698,7 +1698,9 @@ async function menuListOpen(c) {
     const tools = alg ? algBar : edit ? `<div class="ml-edbar"><button type="button" class="btn primary" data-mladd>+ Gerecht toevoegen</button>${Array.isArray(c.items) && c.items.length ? '<button type="button" class="linkbtn small" data-mlreset>Opnieuw uit de pdf halen</button>' : ''}<p class="hint">Tik op een gerecht om het te wijzigen, te verplaatsen of weg te halen. Wijzigingen ziet het team meteen.</p></div>` : '';
     // één melding bovenaan als niet alle gerechten gecontroleerd zijn (niet onder elk gerecht herhalen)
     const shownDishes = show.filter(it => !isPriceRow(it)), notOk = shownDishes.filter(it => !A[algKey(it.name)]?.ok && !(it.allergens && !/niet bekend/i.test(it.allergens))).length;
-    const algBanner = !alg && !edit && notOk ? `<p class="ml-all unk ml-algbanner">${ico('alert')}<span><b>Allergenen</b> ${notOk === shownDishes.length ? 'nog niet gecontroleerd door de keuken' : `bij ${notOk} van de ${shownDishes.length} gerechten nog niet gecontroleerd`}. Staat er bij een gerecht geen allergenen-regel? Vraag het altijd na in de keuken.</span></p>` : '';
+    const drinks = /wijn|drank|cocktail|\bbar\b/i.test(c.title || '');
+    const algBanner = drinks && !alg && !edit ? `<p class="ml-all unk ml-algbanner">${ico('alert')}<span><b>Allergenen:</b> wijn bevat altijd <b>sulfiet</b>. Vraagt een gast naar andere allergenen? Vraag het na bij de shiftleader.</span></p>`
+      : !alg && !edit && notOk ? `<p class="ml-all unk ml-algbanner">${ico('alert')}<span><b>Allergenen</b> ${notOk === shownDishes.length ? 'nog niet gecontroleerd door de keuken' : `bij ${notOk} van de ${shownDishes.length} gerechten nog niet gecontroleerd`}. Staat er bij een gerecht geen allergenen-regel? Vraag het altijd na in de keuken.</span></p>` : '';
     body.innerHTML = tools + algBanner + (show.length ? show.map(it => {
       const k = keyOf(it), head = k !== lastK ? `<h3 class="ml-sec">${esc(secs.find(x => x.k === k)?.label || it.section)}</h3>` : ''; lastK = k;
       const unknown = !it.allergens || /niet bekend/i.test(it.allergens);
