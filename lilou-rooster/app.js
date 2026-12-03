@@ -694,7 +694,7 @@ function demoStore() {
       save();
     },
     async saveEntry(e) {
-      if (e.id) { const cur = db.entries.find(x => x.id === e.id), old = { ...cur }; Object.assign(cur, e, { edited: true }); if (old.corr_status === 'requested') cur.corr_status = 'closed'; audit('time_entries', cur.id, 'update', old, { ...cur }); }
+      if (e.id) { const cur = db.entries.find(x => x.id === e.id), old = { ...cur }; Object.assign(cur, e, { edited: true }); if (old.corr_status === 'requested' && ['status', 'clock_in', 'clock_out', 'break_minutes'].some(k => String(old[k] ?? '') !== String(cur[k] ?? ''))) cur.corr_status = 'closed'; audit('time_entries', cur.id, 'update', old, { ...cur }); }
       else { const row = { id: uid(), break_started_at: null, in_distance_m: null, out_distance_m: null, flags: ['handmatig'], reason: null, ...e, edited: true }; db.entries.push(row); audit('time_entries', row.id, 'insert', null, row); }
       save();
     },
@@ -3178,7 +3178,7 @@ async function viewMyHours(el) {
   const corrLine = x => x.corr_status === 'requested' ? `<span class="corrnote wait">Doorgegeven: ${tHM(x.corr_in)}–${tHM(x.corr_out)} · wacht op de directie</span>`
     : x.corr_status === 'rejected' ? `<span class="corrnote no">Doorgegeven tijd niet overgenomen${x.manager_note ? ': ' + esc(x.manager_note) : ''}</span>`
     : x.corr_status === 'approved' ? '<span class="corrnote ok">Aangepast na jouw doorgegeven tijd</span>'
-    : x.corr_status === 'closed' ? '<span class="corrnote ok">De directie heeft deze registratie zelf bekeken</span>' : '';
+    : x.corr_status === 'closed' && x.status !== 'rejected' ? '<span class="corrnote">De directie heeft deze registratie zelf aangepast</span>' : '';
   const weeks = {};
   ents.forEach(x => { const sh = matchShift(x, shifts), p = paidOf(x, sh, st), wk = iso(mondayOf(new Date(x.clock_in))); (weeks[wk] ||= []).push({ x, sh, p }); });
   const inMonth = Object.values(weeks).flat().filter(r => tDate(r.x.clock_in).slice(0, 7) === S.mhMonth);

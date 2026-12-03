@@ -2300,3 +2300,4 @@ table.grid .chip.afd.concept { background: var(--surface); border-style: dashed;
 .corrbox { margin-top: 10px; padding: 10px 12px; border-radius: 10px; background: color-mix(in srgb, var(--accent) 9%, var(--surface)); border: 1px solid color-mix(in srgb, var(--accent) 30%, transparent); display: grid; gap: 4px; font-size: 13.5px; }
 .corrbox strong { color: var(--accent); }
 .corrbox .req-actions { margin-top: 6px; }
+.corrnote:not(.wait):not(.no):not(.ok) { background: var(--surface-2); color: var(--muted); }
