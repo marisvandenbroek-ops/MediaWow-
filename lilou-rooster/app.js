@@ -2795,9 +2795,9 @@ const annAudience = (a, emps) => emps.filter(e => e.active !== false && e.role !
 function annCard(a, { read, mgr, readInfo } = {}) {
   const img = /^image\//.test(a.attachment_type || '');
   return `<article class="ann card ${a.pinned ? 'pinned' : ''} ${read ? 'read' : 'unread'}" data-ann="${a.id}">
-    <div class="ann-head"><div><h3>${a.pinned ? '<span title="Vastgezet">' + ico('pinned') + '<span class="sr">Vastgezet: </span></span>' : ''}${esc(a.title)}</h3><small class="muted">${esc(fmtShort(iso(new Date(a.created_at))))}${a.updated_at && new Date(a.updated_at) - new Date(a.created_at) > 60000 ? ` · bijgewerkt ${esc(fmtShort(iso(new Date(a.updated_at))))}` : ''}</small></div>
+    <div class="ann-head"><div><h3>${a.pinned ? '<span title="Vastgezet">' + ico('pinned') + '<span class="sr">Vastgezet: </span></span>' : ''}<span data-noi18n>${esc(a.title)}</span></h3><small class="muted">${esc(fmtShort(iso(new Date(a.created_at))))}${a.updated_at && new Date(a.updated_at) - new Date(a.created_at) > 60000 ? ` · bijgewerkt ${esc(fmtShort(iso(new Date(a.updated_at))))}` : ''}</small></div>
       ${mgr ? `<div class="ann-tools"><button type="button" class="btn sm ghost" data-annedit="${a.id}">Bewerken</button></div>` : ''}</div>
-    ${a.body ? `<p class="ann-body">${annBody(a.body)}</p>` : ''}
+    ${a.body ? `<p class="ann-body" data-noi18n>${annBody(a.body)}</p>` : ''}
     ${a.attachment_path ? (img ? `<button type="button" class="ann-img" data-annview="${esc(a.attachment_path)}" data-annname="${esc(a.attachment_name || 'Afbeelding')}" data-anntype="${esc(a.attachment_type || '')}" aria-label="${esc(a.attachment_name || 'Afbeelding')} openen"><img data-annimg="${esc(a.attachment_path)}" alt="${esc(a.attachment_name || 'Afbeelding')}"></button>`
       : `<button type="button" class="btn sm ann-file" data-annview="${esc(a.attachment_path)}" data-annname="${esc(a.attachment_name || 'Bijlage')}" data-anntype="${esc(a.attachment_type || '')}">${ico('file')}${esc(a.attachment_name || 'Bijlage openen')}</button>`) : ''}
     <div class="ann-foot">${mgr ? `<button type="button" class="linkbtn" data-annreads="${a.id}">${readInfo}</button>` : read ? '<span class="muted small">✓ Gelezen</span>' : `<button type="button" class="btn sm primary" data-annread="${a.id}">${ico('check')}Gelezen</button>`}</div>
@@ -3379,7 +3379,7 @@ async function viewLijsten(el) {
               : past ? miss : `<form class="tform" data-temp="${l.id}|${it.id}"><button type="button" class="btn sm pm" data-neg aria-label="Min-teken">±</button><input name="v" type="text" inputmode="decimal" placeholder="°C" aria-label="Temperatuur ${esc(it.label)}" required><button class="btn sm primary">Opslaan</button></form>`}</div>`;
       }
       return `<div class="lrow ${t ? 'done' : ''}">${t || past ? `<span class="box ${t ? 'on' : closed ? '' : 'miss'}" aria-hidden="true">${t ? '✓' : ''}</span>` : `<button type="button" class="box" data-tick="${l.id}|${it.id}" aria-label="Afvinken: ${esc(it.label)}"></button>`}
-        <span class="lbl" ${!t && !past ? `data-tick="${l.id}|${it.id}"` : ''}>${esc(it.label)}</span>${t ? who + undo : miss}</div>`;
+        <span class="lbl" data-noi18n ${!t && !past ? `data-tick="${l.id}|${it.id}"` : ''}>${esc(it.label)}</span>${t ? who + undo : miss}</div>`;
     }).join('');
     const isOpen = S.lOpen ? S.lOpen.has(l.id) : (!lead && l.id === firstOpen);
     return `<details class="card lcard ${full ? 'full' : ''} ${flagged ? 'flag' : ''}" ${isOpen ? 'open' : ''} data-list="${l.id}">
@@ -6280,6 +6280,11 @@ const EN = {
   'Nieuw wachtwoord': 'New password', 'Kies een nieuw wachtwoord van minimaal 8 tekens.': 'Choose a new password of at least 8 characters.', 'Wachtwoord gewijzigd': 'Password changed',
   'Wachtwoord opslaan en beginnen': 'Save password and start', 'Je bent uitgenodigd voor het rooster. Kies een wachtwoord (minimaal 8 tekens); daarmee log je voortaan in.': 'You have been invited to the schedule. Choose a password (at least 8 characters); you will use it to log in from now on.',
   'Vraag je leidinggevende om je toe te voegen met precies dit e-mailadres. Daarna kun je opnieuw inloggen.': 'Ask your manager to add you with exactly this email address. Then you can log in again.',
+  'Bezig…': 'Busy…', 'Later': 'Later', 'Nu lezen': 'Read now', 'Opgeslagen': 'Saved', 'Datum': 'Date',
+  '. Dat duurt ongeveer 10 minuten.': '. It takes about 10 minutes.', 'Je krijgt deze herinnering elke dag tot je akkoord hebt gegeven.': 'You get this reminder every day until you have agreed.',
+  'Locatie niet beschikbaar. Sta locatietoegang toe in je browser.': 'Location not available. Allow location access in your browser.',
+  'E-mailadres of wachtwoord klopt niet.': 'Email address or password is wrong.', 'Bevestig eerst je e-mailadres via de link in je mail.': 'First confirm your email address via the link in your email.',
+  'Even te vaak geprobeerd. Wacht een paar minuten en probeer het opnieuw.': 'Too many attempts. Wait a few minutes and try again.', 'Kies een ander wachtwoord dan je huidige.': 'Choose a different password from your current one.',
   'Opnieuw proberen': 'Try again', 'Laden…': 'Loading…', 'Er ging iets mis bij het laden:': 'Something went wrong while loading:',
 };
 const EN_DAY = { ma: 'Mon', di: 'Tue', wo: 'Wed', do: 'Thu', vr: 'Fri', za: 'Sat', zo: 'Sun', maandag: 'Monday', dinsdag: 'Tuesday', woensdag: 'Wednesday', donderdag: 'Thursday', vrijdag: 'Friday', zaterdag: 'Saturday', zondag: 'Sunday' };
@@ -6294,13 +6299,14 @@ const EN_RX = [
   [/^Ingeklokt om (\d\d:\d\d)$/, 'Clocked in at $1'], [/^Ingeklokt sinds (\d\d:\d\d)$/, 'Clocked in since $1'], [/^Pauze sinds (\d\d:\d\d)$/, 'On break since $1'],
   [/^\. Het is nu (\d\d:\d\d) \((\d+) min later\)\.$/, '. It is now $1 ($2 min later).'], [/^— ik ben om (\d\d:\d\d) gestopt met werken$/, '— I stopped working at $1 (no overtime)'],
   [/^Je dienst eindigde om (\d\d:\d\d)\. Werk je langer door\? Prima, klok uit zodra je klaar bent\.$/, 'Your shift ended at $1. Working longer? Fine, clock out as soon as you are done.'],
-  [/^Uitgeklokt\. (.*)$/, 'Clocked out. $1'], [/^(.+) gewerkt$/, (m, a) => (tr1(a) ?? a) + ' worked'], [/^Met (.+)$/, m => 'With ' + m.slice(4).replace(/ en /g, ' and ')],
-  [/^(.+) · met (.+)$/, (m, a, b) => `${tr1(a) ?? a} · with ${b.replace(/ en /g, ' and ')}`], [/^· nu geklokt: (.*)$/, '· clocked now: $1'],
+  [/^Uitgeklokt\. (.*)$/, 'Clocked out. $1'], [/^(\d.*?) gewerkt(?: · (\d+) min pauze)?$/, (m, a, b) => (tr1(a) ?? a) + ' worked' + (b ? ` · ${b} min break` : '')],
+  [/^Met ([A-ZÀ-Ý][^,]*(?:, [A-ZÀ-Ý][^,]*)*?(?: en [A-ZÀ-Ý].*)?)$/, (m, a) => 'With ' + a.replace(/ en /g, ' and ')],
+  [/^(.+) · met ([A-ZÀ-Ý].*)$/, (m, a, b) => `${tr1(a) ?? a} · with ${b.replace(/ en /g, ' and ')}`], [/^· nu geklokt: (.*)$/, '· clocked now: $1'],
   [/^Gepland was (.*)$/, 'Planned: $1'], [/^Je dienst vandaag: (.*)$/, 'Your shift today: $1'], [/^Volgende: (.*)$/, m => 'Next: ' + m.slice(10).replace('morgen', 'tomorrow').replace('avonddienst', 'evening shift').replace('dagdienst', 'day shift')],
-  [/^wk (\d+) · (.*)$/, (m, n, d) => `wk ${n} · ${enDate(d)}`], [/^(.*) · wk (\d+)$/, (m, d, n) => `${enDate(d)} · wk ${n}`], [/^Week (\d+)$/, 'Week $1'],
+  [/^wk (\d+) · (.*)$/, (m, n, d) => `wk ${n} · ${enDate(d)}`], [/^(.*) · wk (\d+)$/, (m, d, n) => `${enDate(d)} · wk ${n}`], [/^Week (\d+)$/, 'Week $1'], [/^(\d+) – (\d+) (\w+) (\d{4})$/, (m, a, b, mo, y) => `${a} – ${b} ${EN_MON[mo] || mo} ${y}`],
   [/^uiterlijk (.*)$/, (m, d) => 'by ' + enDate(d)], [/^Bijgewerkt (.*)$/, (m, d) => 'Updated ' + enDate(d)], [/^✓ (\d+) van (\d+) dagen doorgegeven$/, '✓ $1 of $2 days submitted'],
-  [/^Beschikbaar vanaf (.*)$/, (m, d) => 'Available from ' + enDate(d)], [/^Beschikbaar tot (.*)$/, (m, d) => 'Available until ' + enDate(d)], [/^(\w+) beschikbaar$/, (m, d) => enDate(d) + ' available'],
-  [/^Opmerking (\w+)$/, (m, d) => 'Note ' + enDate(d)], [/^(\d+) pers · (.*)$/, (m, n, h) => `${n} people · ${tr1(h) ?? h}`],
+  [/^Beschikbaar vanaf (.*)$/, (m, d) => 'Available from ' + enDate(d)], [/^Beschikbaar tot (.*)$/, (m, d) => 'Available until ' + enDate(d)], [/^(Maandag|Dinsdag|Woensdag|Donderdag|Vrijdag|Zaterdag|Zondag) beschikbaar$/, (m, d) => enDate(d) + ' available'],
+  [/^Opmerking (Maandag|Dinsdag|Woensdag|Donderdag|Vrijdag|Zaterdag|Zondag)$/, (m, d) => 'Note ' + enDate(d)], [/^(\d+) pers · (.*)$/, (m, n, h) => `${n} people · ${tr1(h) ?? h}`],
   [/^Je doorgegeven tijd is overgenomen: (.*)$/, 'Your submitted time was accepted: $1'], [/^Overuren aangevraagd(.*) · wacht op goedkeuring$/, 'Overtime requested$1 · waiting for approval'],
   [/^Doorgegeven: (.*) · wacht op goedkeuring$/, 'Submitted: $1 · waiting for approval'], [/^Je bent (\d+) meter van de werklocatie\. Klokken kan alleen op locatie\.$/, 'You are $1 metres from work. You can only clock on location.'],
   [/^Deze tijden horen niet bij die dienst (.*)\.$/, 'These times do not belong to that shift $1.'],
@@ -6310,7 +6316,10 @@ const EN_RX = [
   [/^Totaal (\d+(?:,\d+)?) u dit jaar\. (.*)$/, (m, n) => `Total ${n} h this year. Statutory hours expire half a year after the end of the year; plan them in time.`],
   [/^Vervalt (.+) · 4 × je uren per week$/, (m, d) => `Expires ${enDate(d)} · 4 × your weekly hours`], [/^Vervalt (.+)$/, (m, d) => 'Expires ' + enDate(d)],
   [/^Veeg over de dagen bovenin voor een andere week, over de diensten voor een andere dag · week totaal (.+)$/, (m, h) => `Swipe the days at the top for another week, the shifts for another day · week total ${tr1(h) ?? h}`],
-  [/^Dienst (\S+ \d+ \S+) (.+) bekijken$/, (m, d, t) => `View shift ${enDate(d)} ${t}`], [/^(.*) t\/m (.*)$/, (m, a, b) => `${enDate(a)} – ${enDate(b)}`],
+  [/^Dienst (\S+ \d+ \S+) (.+) bekijken$/, (m, d, t) => `View shift ${enDate(d)} ${t}`], [/^((?:ma|di|wo|do|vr|za|zo) \d{1,2} [a-z]{3}) t\/m ((?:ma|di|wo|do|vr|za|zo) \d{1,2} [a-z]{3})$/, (m, a, b) => `${enDate(a)} – ${enDate(b)}`],
+  [/^(\d\d:\d\d–\d\d:\d\d) · (\d+) min pauze$/, '$1 · $2 min break'], [/^(\d\d:\d\d–\d\d:\d\d) · geen pauze$/, '$1 · no break'],
+  [/^(januari|februari|maart|april|mei|juni|juli|augustus|september|oktober|november|december) (\d{4})$/, (m, a, y) => `${EN_MON[a]} ${y}`], [/^(\d+)–sluit$/, '$1–close'],
+  [/^(Je hebt de afspraken nog niet gelezen\.|Er is iets veranderd in de afspraken\.) Lees ze rustig door en tik onderaan op$/, (m, a) => (a.startsWith('Je') ? "You haven't read the agreements yet." : 'Something has changed in the agreements.') + ' Read them carefully and tap at the bottom on'],
 ];
 function tr1(t) {
   const k = t.replace(/\s+/g, ' ').trim(); if (!k || k.length > 400) return null;
@@ -6320,14 +6329,19 @@ function tr1(t) {
   return null;
 }
 // alleen schrijven als er echt iets verandert (anders blijft de MutationObserver zichzelf aanroepen)
-function trText(x) { const o = x.nodeValue, v = tr1(o); if (v == null) return; const n = o.replace(/\S[\s\S]*\S|\S/, () => v); if (n !== o) x.nodeValue = n; }
+function trText(x) {
+  const p = x.parentElement; if (p?.closest('[data-noi18n], script, style, textarea')) return;
+  const o = x.nodeValue, v = tr1(o); if (v == null) return; const n = o.replace(/\S[\s\S]*\S|\S/, () => v); if (n === o) return;
+  if (p?.tagName === 'OPTION' && !p.hasAttribute('value')) p.setAttribute('value', p.textContent.replace(/\s+/g, ' ').trim());   // anders wordt de Engelse tekst opgeslagen
+  x.nodeValue = n;
+}
 function trAttr(e, a) { const o = e.getAttribute?.(a); if (!o) return; const v = tr1(o); if (v != null && v !== o) e.setAttribute(a, v); }
 function trTree(root) {
   if (!root) return;
   if (root.nodeType === 3) { trText(root); return; }
   if (root.nodeType !== 1 || root.closest?.('[data-noi18n], script, style, textarea')) return;
   const w = document.createTreeWalker(root, NodeFilter.SHOW_TEXT); const nodes = []; let n; while ((n = w.nextNode())) nodes.push(n);
-  nodes.forEach(x => { if (!x.parentElement?.closest('[data-noi18n], script, style, textarea')) trText(x); });
+  nodes.forEach(trText);
   [root, ...root.querySelectorAll('[placeholder],[aria-label],[title]')].forEach(e => ['placeholder', 'aria-label', 'title'].forEach(a => trAttr(e, a)));
 }
 function startI18n() {

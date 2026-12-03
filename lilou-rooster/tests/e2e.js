@@ -1001,6 +1001,9 @@ async function test(name, fn) {
     const nav = await p.textContent('nav, .tabbar, body');
     assert.ok(/My schedule/.test(nav) && /Checklists/.test(nav), 'menu niet in het Engels');
     assert.equal((await p.textContent('[data-clock=uit]')).trim(), 'Clock out');
+    const safe = await p.evaluate(async () => { const d = document.createElement('div'); d.innerHTML = '<select><option>Bediening</option></select><p>Met de hand afwassen</p><p>Kassa t/m zo opmaken</p>'; document.body.append(d); await new Promise(r => setTimeout(r, 50));
+      const r = [d.querySelector('select').value, d.querySelector('option').textContent, d.querySelectorAll('p')[0].textContent, d.querySelectorAll('p')[1].textContent]; d.remove(); return r; });
+    assert.deepStrictEqual(safe, ['Bediening', 'Floor', 'Met de hand afwassen', 'Kassa t/m zo opmaken'], 'vertaling raakt opgeslagen waarden of eigen tekst: ' + safe.join(' | '));
     await p.click('[data-clock=uit]'); await p.waitForSelector('dialog[open]:has-text("Did you work longer?")');
     assert.ok(await p.$('dialog[open]:has-text("I worked longer")'), 'keuze niet vertaald');
     await p.click('dialog[open] button[value=save]'); await p.waitForSelector('dialog[open] :text("Choose Yes or No.")');
