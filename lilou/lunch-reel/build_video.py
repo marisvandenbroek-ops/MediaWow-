@@ -9,7 +9,7 @@ import build_stemmen as s
 
 SHOTS = [
     ('foto/ai-boog-dolly-hoog.mp4', 0.00, 1.30), # Hoi! Kan ik een tafel reserveren?  camera door de boog
-    ('foto/dbx-01.mp4', 1.00, 1.25),             # Mijn man… promotie              lichtsculptuur in de nok
+    ('foto/clip-avond.mp4', 3.00, 1.25),         # Mijn man… promotie              bubbels worden ingeschonken
     ('foto/dbx-06.mp4', 0.20, 0.75),             # …de mooiste tafel               gedekte tafel met bloemen
     ('foto/dbx-04.mp4', 3.00, 0.75),             # om het te vieren.               glas op tafel gezet
     ('foto/dbx-07.mp4', 1.00, 0.50),             # Hoi! Kan ik reserveren          opmaken op de pass
