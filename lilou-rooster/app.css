@@ -2332,3 +2332,8 @@ table.grid .chip.afd.concept { background: var(--surface); border-style: dashed;
 .auth-lang .langflag, .auth-lang .langflag small { color: #fff; }
 .auth-lang .langflag { background: rgba(255,255,255,.12); border-radius: 999px; height: 36px; }
 @media (max-width: 380px) { .userbox .langflag small { display: none; } .langflag { padding: 0 4px; } }
+
+/* Lijst bewerken: Engelse tekst (optioneel) */
+.lenblock { border: 1px dashed var(--line-strong); border-radius: 12px; padding: 10px 12px; display: grid; gap: 10px; }
+.lenblock > summary { cursor: pointer; font-weight: 600; color: var(--accent); }
+.lenblock[open] > summary { margin-bottom: 4px; }

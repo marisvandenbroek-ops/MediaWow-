@@ -663,9 +663,21 @@ async function test(name, fn) {
     await p.waitForSelector('dialog [name=items]');
     const v = await p.inputValue('dialog [name=items]');
     await p.fill('dialog [name=items]', v + '\nMuntblaadjes klaar');
+    const ve = await p.inputValue('dialog [name=items_en]');
+    assert.ok(ve.split('\n')[0] === 'Fridges restocked (FIFO)', 'Engelse tekst niet in het bewerkscherm');
+    await p.fill('dialog [name=items_en]', ve + '\nMint leaves ready');
     await p.click('dialog button[value=save]'); await p.waitForSelector('.toast:has-text("Lijst opgeslagen")');
     const { db } = await demoDb(p); const l = db.checklists.find(x => x.name === 'Opening bar');
-    assert.ok(l.items.some(it => it.label === 'Muntblaadjes klaar'), 'onderdeel niet toegevoegd');
+    assert.ok(l.items.some(it => it.label === 'Muntblaadjes klaar' && it.label_en === 'Mint leaves ready'), 'onderdeel of Engelse tekst niet toegevoegd');
+    assert.strictEqual(l.items[0].label_en, 'Fridges restocked (FIFO)', 'bestaande Engelse tekst kwijt');
+    assert.strictEqual(l.name_en, 'Opening – bar', 'Engelse naam kwijt');
+    // Nederlandse regel bovenaan erbij, Engels niet aangeraakt: elk onderdeel houdt zijn eigen Engelse tekst
+    await p.click('[data-ledit]:has-text("Opening bar")'); await p.waitForSelector('dialog [name=items]');
+    await p.fill('dialog [name=items]', 'Bar lampjes aan\n' + await p.inputValue('dialog [name=items]'));
+    await p.click('dialog button[value=save]'); await p.waitForTimeout(400);
+    const l2 = (await demoDb(p)).db.checklists.find(x => x.name === 'Opening bar');
+    assert.ok(!l2.items.find(it => it.label === 'Bar lampjes aan').label_en, 'nieuw onderdeel kreeg een verkeerde Engelse tekst');
+    assert.strictEqual(l2.items.find(it => it.id === 'i1').label_en, 'Fridges restocked (FIFO)', 'Engelse teksten verschoven');
     assert.strictEqual(l.items[0].id, 'i1', 'bestaande onderdelen kregen een nieuw id (vinkjes zouden verdwijnen)');
     await ctx.close(); pages.splice(pages.indexOf(p), 1);
   });
@@ -1014,6 +1026,27 @@ async function test(name, fn) {
     // terug naar Nederlands
     await p.click('[data-tab=meer], [data-more]'); await p.waitForSelector('[data-mlang]'); await p.click('[data-mlang]'); await p.waitForTimeout(800);
     assert.ok(/Mijn rooster/.test(await p.textContent('body')), 'terug naar Nederlands lukt niet');
+    await ctx.close(); pages.splice(pages.indexOf(p), 1);
+  });
+
+  await test('Engels: checklists in het Engels, eigen tekst zonder vertaling blijft Nederlands', async () => {
+    const ctx = await browser.newContext({ viewport: { width: 390, height: 844 }, locale: 'nl-NL', timezoneId: 'Europe/Amsterdam' }); const p = watch(await ctx.newPage());
+    await fresh(p, '#personeel'); await login(p, 'Sanne');
+    await setDemoDb(p, `const l = db.checklists.find(x => x.name === 'Opening bediening'); l.items.push({ id: 'ix', label: 'Met de hand afwassen' });`);
+    await p.evaluate(() => localStorage.setItem('lilou-lang', 'en')); await p.reload(); await p.waitForSelector('#view > *', { state: 'attached' }); await p.waitForTimeout(400);
+    await p.evaluate(() => document.querySelectorAll('dialog[open]').forEach(d => d.close()));
+    await tab(p, 'lijsten'); await p.waitForSelector('details.lcard');
+    await p.evaluate(() => document.querySelectorAll('details.lcard').forEach(d => (d.open = true)));
+    const txt = await p.textContent('#view');
+    assert.ok(/Opening – floor/.test(txt) && /Alarm off, walked a round/.test(txt), 'checklist niet in het Engels');
+    assert.ok(/Met de hand afwassen/.test(txt), 'onderdeel zonder Engelse tekst moet Nederlands blijven');
+    assert.ok(!/Alarm uit, rondje gelopen/.test(txt), 'Nederlandse tekst staat er nog');
+    await p.click('[data-tick*="|i1"]'); await p.waitForTimeout(300);
+    const { db } = await demoDb(p); assert.ok(db.ticks.some(t => t.item_id === 'i1'), 'afvinken in het Engels werkt niet');
+    await p.evaluate(() => localStorage.setItem('lilou-lang', 'nl')); await p.reload(); await p.waitForSelector('#view > *', { state: 'attached' }); await p.waitForTimeout(400);
+    await p.evaluate(() => document.querySelectorAll('dialog[open]').forEach(d => d.close()));
+    await tab(p, 'lijsten'); await p.waitForSelector('details.lcard'); await p.evaluate(() => document.querySelectorAll('details.lcard').forEach(d => (d.open = true)));
+    assert.ok(/Alarm uit, rondje gelopen/.test(await p.textContent('#view')), 'in het Nederlands niet terug');
     await ctx.close(); pages.splice(pages.indexOf(p), 1);
   });
 

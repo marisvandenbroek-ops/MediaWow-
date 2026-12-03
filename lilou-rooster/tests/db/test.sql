@@ -939,5 +939,16 @@ select t_fails($q$select lead_decide_entry('60000000-0000-0000-0000-000000000571
 reset role;
 select t_ok((select status = 'pending' from time_entries where id = '60000000-0000-0000-0000-000000000571'), 'uren directie blijven open');
 
+\echo '== Update 58: checklists in het Engels'
+reset role;
+select t_ok((select name_en = 'Opening – floor' from checklists where name = 'Opening bediening'), 'standaardlijst heeft Engelse naam');
+select t_ok((select bool_and(it ? 'label_en') from checklists c, jsonb_array_elements(c.items) it where c.name = 'Opening bediening'), 'alle onderdelen hebben Engelse tekst');
+select t_ok((select bool_and(it ? 'id' and it ? 'label') from checklists c, jsonb_array_elements(c.items) it), 'id en Nederlandse tekst blijven staan');
+select t_fails($q$update checklists set name_en = '' where name = 'Opening bediening'$q$, 'lege Engelse naam wordt geweigerd');
+set role authenticated; select as_user(3);
+update checklists set name_en = 'hack' where name = 'Opening bediening';
+reset role;
+select t_ok((select name_en = 'Opening – floor' from checklists where name = 'Opening bediening'), 'medewerker kan Engelse naam niet wijzigen');
+
 \echo ''
 \echo 'ALLE DATABASETESTS GESLAAGD'
