@@ -875,5 +875,16 @@ do $$ begin update time_entries set break_set = false where id = '60000000-0000-
 reset role;
 select t_ok((select break_set from time_entries where id = '60000000-0000-0000-0000-000000000041'), 'medewerker kan pauze niet zelf aanpassen');
 
+\echo '== Update 55: melding automatisch uitklokken'
+insert into shifts (id, employee_id, date, start_time, end_time, published)
+values ('50000000-0000-0000-0000-000000000055', 'a0000000-0000-0000-0000-000000000003', today_nl() - 3, '10:00', '12:00', true);
+update time_entries set clock_out = clock_in + interval '1 hour' where employee_id = 'a0000000-0000-0000-0000-000000000003' and clock_out is null;
+insert into time_entries (id, employee_id, clock_in, status)
+values ('60000000-0000-0000-0000-000000000055', 'a0000000-0000-0000-0000-000000000003', ((today_nl() - 3) + time '10:00') at time zone 'Europe/Amsterdam', 'open');
+select run_jobs();
+select t_ok((select clock_out is not null from time_entries where id = '60000000-0000-0000-0000-000000000055'), 'vergeten uit te klokken: automatisch uitgeklokt');
+select t_ok(exists (select 1 from notifications where title = 'Automatisch uitgeklokt' and body like '%Mijn uren via ''Tijd klopt niet''%')
+  and not exists (select 1 from notifications where title = 'Automatisch uitgeklokt' and body like '%Laat het de directie weten%'), 'melding automatisch uitklokken wijst naar Tijd klopt niet');
+
 \echo ''
 \echo 'ALLE DATABASETESTS GESLAAGD'

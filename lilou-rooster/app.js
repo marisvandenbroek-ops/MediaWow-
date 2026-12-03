@@ -23,7 +23,7 @@ const fmtShort = s => fmt(parse(s), { weekday: 'short', day: 'numeric', month: '
 const fmtLong = s => fmt(parse(s), { weekday: 'long', day: 'numeric', month: 'long' });
 const hm = t => (t ? String(t).slice(0, 5) : t);
 const mins = t => { const [h, m] = hm(t).split(':').map(Number); return h * 60 + m; };
-const shiftHours = s => { let m = mins(s.end_time) - mins(s.start_time); if (m <= 0) m += 1440; return Math.max(0, (m - (Number(s.break_minutes) || 0)) / 60); };
+const shiftHours = s => { let m = mins(s.end_time) - mins(s.start_time); if (m < 0 || (m === 0 && !s.from_entry)) m += 1440; return Math.max(0, (m - (Number(s.break_minutes) || 0)) / 60); };
 const fmtH = h => { const m = Math.round(Math.abs(Number(h) || 0) * 60), H = Math.floor(m / 60), M = m % 60; return (h < 0 && m ? '−' : '') + (M ? (H ? `${H}\u00a0u\u00a0${M}\u00a0min` : `${M}\u00a0min`) : `${H}\u00a0u`); };   // 7,5 → 7 u 30 min (met eenheid; geen 7:30, dat lijkt een tijd)
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 // De 14 allergenen (EU) en hoe een gerecht op de kaart heet in de allergenenlijst
@@ -765,8 +765,7 @@ function demoStore() {
       db.requests.forEach(r => { if (r.type === 'ziek' && r.open_end && r.status !== 'rejected' && r.end_date < todayIso()) r.end_date = todayIso(); });
       let n = 0;
       db.entries.filter(e => !e.clock_out).forEach(e => {
-        const ds = tDate(e.clock_in);
-        const sh = matchShift(e, db.shifts.filter(x => x.employee_id === e.employee_id && x.published && x.date === ds));
+        const sh = matchShift(e, db.shifts.filter(x => x.employee_id === e.employee_id && x.published));
         if (sh) {
           const pe = shiftWindow(sh)[1].getTime();
           if (now > pe + 4 * 3600000) {
@@ -775,7 +774,7 @@ function demoStore() {
             if (e.break_started_at) { e.break_minutes += Math.max(0, Math.round((pe - new Date(e.break_started_at)) / 60000)); e.break_started_at = null; }
             e.flags = [...(e.flags || []), 'auto_uit']; e.status = 'pending';
             const m0 = mem; mem = null; audit('time_entries', e.id, 'update', old, { ...e }); mem = m0;
-            notify(e.employee_id, 'Automatisch uitgeklokt', `Je stond 4 uur na het einde van je dienst nog ingeklokt en bent uitgeklokt op ${tHM(pe)} (einde dienst). Langer gewerkt? Laat het de directie weten.`, 'mijn');
+            notify(e.employee_id, 'Automatisch uitgeklokt', `Je stond 4 uur na het einde van je dienst nog ingeklokt en bent uitgeklokt op ${tHM(pe)} (einde dienst). Langer gewerkt of klopt de eindtijd niet? Geef het door bij Mijn uren via ‘Tijd klopt niet’.`, 'mijn');
             notifyMgrs('Registratie controleren', `${fname(e.employee_id)} was vergeten uit te klokken en is automatisch uitgeklokt op ${tHM(pe)}.`, 'klokken');
             n++;
           } else if (now > pe + 900000 && !db.reminders['u' + e.id]) {
@@ -1333,6 +1332,16 @@ async function handleSession(r) {
   syncPush();
 }
 // Afspraken nog niet gelezen en akkoord: elke dag één keer een herinnering (niet voor de directie)
+// Wat er per versie van de afspraken veranderd is (korte pop-up met direct akkoord)
+const RULES_NEWS = {
+  2: [
+    ['Pauze klok je niet', 'De app rekent de pauze zelf: tot en met 5,5 uur werken geen pauze, tot en met 10 uur 30 minuten, daarboven 45 minuten.'],
+    ['Geen pauze gehad?', 'Ga naar Mijn uren, tik op ‘Tijd klopt niet’ en zet de pauze op 0.'],
+    ['Klok uit als je echt klaar bent', 'Langer gewerkt dan gepland? Kies bij het uitklokken ‘Ja’ en schrijf erbij wat je deed.'],
+    ['Tijd klopt niet of vergeten te klokken?', 'Geef het door bij Mijn uren, tot 7 dagen terug. De directie neemt je tijd over of niet.'],
+    ['Vergeten uit te klokken?', 'Sta je 4 uur na het einde van je dienst nog ingeklokt, dan klokt de app je uit op je geplande eindtijd. Geef de juiste tijd door bij Mijn uren.'],
+  ],
+};
 async function checkRules() {
   if (!S.me || isMgr() || document.querySelector('dialog[open]')) return;
   const key = 'rulesNag:' + S.me.id; let last = '';
@@ -1344,6 +1353,18 @@ async function checkRules() {
     if (acks.some(r => r.employee_id === S.me.id && r.version === v)) return;
     try { localStorage.setItem(key, todayIso()); } catch (e) { /* geen opslag */ }
     if (document.querySelector('dialog[open]')) return;
+    const news = RULES_NEWS[v];
+    if (news) return openDialog('Nieuwe afspraken', `
+      <p style="margin:0">Dit is er veranderd:</p>
+      <ul class="rulesnews">${news.map(([t, d]) => `<li><strong>${esc(t)}</strong><span>${esc(d)}</span></li>`).join('')}</ul>
+      <p class="hint" style="margin:0">Je krijgt deze melding elke dag tot je akkoord hebt gegeven. <button type="button" class="linkbtn" data-rulesall>Alle afspraken lezen</button></p>
+      <div class="dlg-foot"><button type="button" class="btn" data-close>Later</button><button type="button" class="btn primary" data-rulesok>Gelezen en akkoord</button></div>`, {
+      onReady(dlg) {
+        $('[data-rulesall]', dlg).onclick = () => { dlg.close(); rulesViewer({ ack: true, hash: 'klokken' }); };
+        const okb = $('[data-rulesok]', dlg);
+        okb.onclick = async () => { okb.disabled = true; try { await store.ackRules(); dlg.close(); toast('Dank je! Je hebt de nieuwe afspraken gelezen en akkoord gegeven.'); rerender(); } catch (x) { okb.disabled = false; toast(errMsg(x), 'error'); } };
+      },
+    });
     openDialog(v > 1 ? 'De afspraken zijn bijgewerkt' : 'Lees de afspraken van Lilou', `
       <p style="margin:0">${v > 1 ? 'Er is iets veranderd in de afspraken.' : 'Je hebt de afspraken nog niet gelezen.'} Lees ze rustig door en tik onderaan op <strong>Gelezen en akkoord</strong>. Dat duurt ongeveer 10 minuten.</p>
       <p class="hint" style="margin:0">Je krijgt deze herinnering elke dag tot je akkoord hebt gegeven.</p>
@@ -1999,7 +2020,9 @@ async function viewWeek(el, editable) {
     return out;
   };
   const empAll = Object.fromEntries(emps.map(e => [e.id, e])), aroundS = around.length ? around : shifts;
-  const haveOf = (ds, p) => shifts.filter(x => x.date === ds && x.employee_id && (afdList().includes(p) ? shiftAfd(x, empAll[x.employee_id], aroundS) === p : x.position === p)).length;
+  const haveOf = (ds, p, at) => shifts.filter(x => x.date === ds && x.employee_id && (afdList().includes(p) ? shiftAfd(x, empAll[x.employee_id], aroundS) === p : x.position === p) && (!at || onAt(x, ds, at))).length;
+  const partsOf = (ds, p, needD) => covParts(stW, ds, p, needD, (pp, at) => haveOf(ds, pp, at));
+  const posOf = (ds, needD) => CFG.posities.filter(p => needD[p] || staffLunch(stW, ds)[p]).concat(Object.keys({ ...needD, ...staffLunch(stW, ds) }).filter(p => !CFG.posities.includes(p)));
   const certKinds = ['svh', 'bhv'].filter(k => certs.some(c => c.kind === k));
   const certHTML = ds => {
     const away = id => leaves.some(r => r.employee_id === id && ['vakantie', 'vrij', 'ziek'].includes(r.type) && !lvPart(r) && r.start_date <= ds && r.end_date >= ds);
@@ -2007,12 +2030,12 @@ async function viewWeek(el, editable) {
     return certKinds.filter(k => !on.some(x => certs.some(c => c.employee_id === x.employee_id && c.kind === k && certValid(c, ds))))
       .map(k => `<span class="covp short" title="Niemand met een geldig ${k === 'svh' ? 'diploma Sociale Hygiëne' : 'BHV-diploma'} ingepland deze dag">Geen ${k.toUpperCase()}</span>`).join('');
   };
-  const covOn = editable && (certKinds.length > 0 || guestMode || Object.values(staffing).some(o => Object.values(o || {}).some(n => Number(n) > 0)) || (CFG.specialDays || []).some(x => x.kind === 'gesloten' && x.date >= from && x.date <= to));
+  const covOn = editable && (certKinds.length > 0 || guestMode || Object.entries(staffing).some(([k, o]) => k !== 'at' && Object.values(o || {}).some(n => typeof n === 'object' ? Object.values(n || {}).some(v => Number(v) > 0) : Number(n) > 0)) || (CFG.specialDays || []).some(x => x.kind === 'gesloten' && x.date >= from && x.date <= to));
   const covHTML = ds => {
     const sp = specialDay(ds);
     if (sp?.kind === 'gesloten') return `<span class="covp closed">Gesloten · ${esc(sp.label)}</span>`;
     const need = needOf(ds);
-    return `${guestMode ? `<label class="guests" title="Verwachte gasten (optioneel)">Gasten<input type="number" min="0" step="5" inputmode="numeric" data-guests="${ds}" value="${dayMap[ds]?.guests ?? ''}" placeholder="–"></label>` : ''}${Object.entries(need).map(([p, n]) => { const h = haveOf(ds, p); return `<span class="covp ${h >= n ? 'ok' : 'short'}" title="${h} van ${n} ingepland">${esc(p)} ${h}/${n}</span>`; }).join('')}${certHTML(ds)}`;
+    return `${guestMode ? `<label class="guests" title="Verwachte gasten (optioneel)">Gasten<input type="number" min="0" step="5" inputmode="numeric" data-guests="${ds}" value="${dayMap[ds]?.guests ?? ''}" placeholder="–"></label>` : ''}${posOf(ds, need).map(p => partsOf(ds, p, need).map(x => `<span class="covp ${x.h >= x.n ? 'ok' : 'short'}" title="${esc(covTitle([x]))}">${esc(p)}${x.part ? ' ' + x.part : ''} ${x.h}/${x.n}</span>`).join('')).join('')}${certHTML(ds)}`;
   };
   // Directie: verwachte omzet en personeelskosten per dag, gekleurd tegen het doel
   const revMap = Object.fromEntries((revRows || []).map(r => [r.date, r]));
@@ -2060,8 +2083,9 @@ async function viewWeek(el, editable) {
     g.list.push(...extra);
   }
   const rows = groups.filter(g => !fAfd || g.a === fAfd).map(g => {
-    const cells = days.map(d => { const ds = iso(d), have = shifts.filter(x => x.date === ds && x.employee_id && shiftAfd(x, empOf[x.employee_id], afdShifts) === g.a).length, need = specialDay(ds)?.kind === 'gesloten' ? 0 : (needOf(ds) || {})[g.a] || 0, short = need && have < need;
-      return `<td class="${ds === today ? 'today' : ''}"><span class="afdcnt ${short ? 'short' : ''}" title="${have} ingepland${need ? ' van de ' + need + ' nodig' : ''}">${short ? '⚠ ' : ''}${have}${need ? '/' + need : ''}</span></td>`; }).join('');
+    const cells = days.map(d => { const ds = iso(d), have = shifts.filter(x => x.date === ds && x.employee_id && shiftAfd(x, empOf[x.employee_id], afdShifts) === g.a).length;
+      const parts = specialDay(ds)?.kind === 'gesloten' ? [] : partsOf(ds, g.a, needOf(ds) || {}), short = parts.some(x => x.h < x.n);
+      return `<td class="${ds === today ? 'today' : ''}"><span class="afdcnt ${short ? 'short' : ''}" title="${parts.length ? esc(covTitle(parts)) : have + ' ingepland'}">${short ? '⚠ ' : ''}${parts.length ? covText(parts) : have}</span></td>`; }).join('');
     return `<tr class="afdhead" style="--a:${afdColor(g.a)};--at:${afdTint(g.a)}"><th class="who"><div class="who-inner"><div><strong>${esc(g.a)}</strong><small>${g.list.length} ${g.list.length === 1 ? 'persoon' : 'mensen'}</small></div></div></th>${cells}</tr>` + g.list.map(rowOf).join('');
   }).join('');
 
@@ -2135,8 +2159,8 @@ async function viewWeek(el, editable) {
     const rank = k => (k === '' ? -1 : afd.includes(k) ? afd.indexOf(k) : 999);
     const keys = Object.keys(grp).sort((a, b) => rank(a) - rank(b) || a.localeCompare(b));
     const needD = specialDay(ds)?.kind === 'gesloten' ? {} : (needOf(ds) || {});
-    const items = keys.map(k => { const need = k ? needD[k] || 0 : 0, have = grp[k].length, short = need && have < need;
-      return `<section class="mgrp" id="mgrp-${esc(k || 'open')}" style="--a:${k ? afdColor(k) : 'var(--accent)'};--at:${k ? afdTint(k) : 'var(--accent-soft)'}"><h3 class="mgrp-h"><span class="gdot"></span>${k === '' ? 'Open diensten' : esc(k)}<span class="n ${short ? 'short' : ''}">${short ? '⚠ ' : ''}${have}${need ? '/' + need : ''}</span></h3><div class="mgrp-l">${grp[k].map(itemOf).join('')}</div></section>`; }).join('');
+    const items = keys.map(k => { const parts = k && specialDay(ds)?.kind !== 'gesloten' ? partsOf(ds, k, needD) : [], have = grp[k].length, short = parts.some(x => x.h < x.n);
+      return `<section class="mgrp" id="mgrp-${esc(k || 'open')}" style="--a:${k ? afdColor(k) : 'var(--accent)'};--at:${k ? afdTint(k) : 'var(--accent-soft)'}"><h3 class="mgrp-h"><span class="gdot"></span>${k === '' ? 'Open diensten' : esc(k)}<span class="n ${short ? 'short' : ''}" ${parts.length ? `title="${esc(covTitle(parts))}"` : ''}>${short ? '⚠ ' : ''}${parts.length ? covText(parts) : have}</span></h3><div class="mgrp-l">${grp[k].map(itemOf).join('')}</div></section>`; }).join('');
     const afdJump = keys.filter(k => k).length > 1 ? `<div class="afdjump">${keys.filter(k => k).map(k => `<button type="button" data-afdjump="${esc(k)}" style="--a:${afdColor(k)};--at:${afdTint(k)}">${esc(k)} ${grp[k].length}</button>`).join('')}</div>` : '';
     const availFree = editable ? avail.filter(a => a.date === ds && a.kind !== 'niet' && !list.some(s => s.employee_id === a.employee_id)) : [];
     const nietAv = editable ? avail.filter(a => a.date === ds && a.kind === 'niet' && !lv.some(r => r.employee_id === a.employee_id && !lvPart(r))) : [];
@@ -2872,7 +2896,7 @@ async function viewDashboard(el) {
   const ac = days.reduce((t, d) => t + (Number(revMap[d]?.actual) || 0), 0);
   const hasActual = days.some(d => revMap[d]?.actual != null);
   const planned = shifts.filter(x => x.employee_id);
-  const done = ents.filter(x => x.clock_out);
+  const done = ents.filter(x => x.clock_out && x.status !== 'rejected');
   const worked = done.map(x => entryAsShift(x, matchShift(x, shifts), st));
   const P = kpiOf(planned, privs, st, fc);
   // werkelijk: alleen de dagen waarop gewerkt is, met de omzet van die dagen (werkelijk, anders verwacht)
@@ -2906,7 +2930,9 @@ async function viewDashboard(el) {
   const entPend = ents.filter(x => x.status === 'pending' && x.clock_out).length;
   const staffing = st.staffing || {};
   let short = 0;
-  days.forEach(d => { if (specialDay(d)?.kind === 'gesloten') return; const base = staffing[dayIdx(parse(d))] || {}; Object.entries(base).forEach(([p, n]) => { const h = shifts.filter(x => x.date === d && x.employee_id && (afdList().includes(p) ? shiftAfd(x, byId[x.employee_id], shifts) === p : x.position === p)).length; if (h < Number(n)) short++; }); });
+  days.forEach(d => { if (specialDay(d)?.kind === 'gesloten') return; const base = staffing[dayIdx(parse(d))] || {};
+    const cnt = (p, at) => shifts.filter(x => x.date === d && x.employee_id && (afdList().includes(p) ? shiftAfd(x, byId[x.employee_id], shifts) === p : x.position === p) && (!at || onAt(x, d, at))).length;
+    [...new Set([...Object.keys(base), ...Object.keys(staffLunch(st, d))])].forEach(p => covParts(st, d, p, base, cnt).forEach(x => { if (x.h < x.n) short++; })); });
   const yest = iso(addDays(parse(bizToday()), -1));
   let listMiss = 0, openMeld = 0, rulesMiss = 0;
   const bd = bizToday();
@@ -3138,21 +3164,23 @@ async function resolveConflicts(c0, how) {
 /* ================= Werktijd doorgeven (medewerker) ================= */
 // Een medewerker past zijn tijden niet zelf aan: hij geeft ze door en de directie neemt ze over (of niet)
 function corrDialog({ entry, shift, sh }) {
-  const ds = entry ? tDate(entry.clock_in) : shift.date;
+  const ds = entry ? sh?.date || tDate(entry.clock_in) : shift.date, ref = sh || shift;
   const st0 = entry ? tHM(new Date(entry.corr_in || entry.clock_in)) : hm(shift.start_time);
   const en0 = entry ? (entry.flags || []).includes('auto_uit') && !entry.corr_out ? '' : tHM(new Date(entry.corr_out || entry.clock_out)) : hm(shift.end_time);
-  const br0 = entry ? (entry.corr_break ?? breakOf(entry, sh)) : (() => { const [a, b] = shiftWindow(shift); return breakOf({ clock_in: a, clock_out: b, break_minutes: 0 }, shift); })();
+  const br0 = entry ? (entry.corr_break ?? breakOf(entry, sh)) : (() => { const [a, b] = shiftWindow(shift); return stdBreak((b - a) / 3600000); })();
   const was = entry ? `${tHM(entry.clock_in)} – ${tHM(entry.clock_out)}` : '';
   openDialog(entry ? 'Tijd klopt niet' : 'Gewerkt, maar niet geklokt', `
     <p class="hint" style="margin-top:0"><strong>${esc(fmtLong(ds))}</strong>${was ? ` · nu geklokt: ${was}${(entry.flags || []).includes('auto_uit') ? ' (automatisch uitgeklokt)' : ''}` : ` · dienst ${hm(shift.start_time)} – ${hm(shift.end_time)}`}</p>
     <div class="row2"><label class="field">Begonnen om<input type="time" name="start" value="${esc(st0)}" required></label><label class="field">Klaar om<input type="time" name="end" value="${esc(en0)}" required></label></div>
     <label class="field">Pauze (minuten)<input type="number" name="brk" min="0" max="180" step="5" inputmode="numeric" value="${esc(String(br0))}"><small class="hint">Geen pauze gehad? Zet hier 0.</small></label>
-    <label class="field">Waarom klopt het niet?<input name="reason" maxlength="300" required placeholder="${entry ? 'Bijv. doorgewerkt tot 21:30, vergeten uit te klokken' : 'Bijv. telefoon was leeg'}"></label>
-    <p class="hint">De directie krijgt een melding en neemt je tijd over of niet. Werkte je langer dan gepland, dan telt dat als overuren en keurt de directie die apart goed.</p>
+    <label class="field">${entry ? 'Waarom klopt het niet?' : 'Waarom niet geklokt?'}<textarea name="reason" rows="2" maxlength="300" required placeholder="${entry ? 'Bijv. doorgewerkt tot 21:30, vergeten uit te klokken' : 'Bijv. telefoon was leeg'}"></textarea></label>
+    <p class="hint">De directie krijgt een melding en neemt je tijd over of niet. Eerder begonnen of langer gewerkt dan gepland? Dat telt als overuren; schrijf erbij waarom, de directie keurt het apart goed.</p>
     <div class="dlg-foot"><button type="button" class="btn" data-close>Annuleren</button><button class="btn primary" value="save">Doorgeven</button></div>`, {
     async onSubmit(fd) {
       const s0 = String(fd.get('start')), e0 = String(fd.get('end'));
-      const a = new Date(`${ds}T${s0}`), b = new Date(`${ds}T${e0}`);
+      const a = new Date(`${ds}T${s0}`);
+      if (ref && a < shiftWindow(ref)[0] - 12 * 3600e3) a.setDate(a.getDate() + 1);   // begonnen na middernacht
+      const b = new Date(a); b.setHours(...e0.split(':').map(Number), 0, 0);
       if (b <= a) b.setDate(b.getDate() + 1);   // klaar na middernacht
       await store.requestCorrection({ entry: entry?.id, shift: shift?.id, start: a.toISOString(), end: b.toISOString(), brk: fd.get('brk'), reason: String(fd.get('reason') || '').trim() });
       toast('Doorgegeven aan de directie'); rerender();
@@ -3179,22 +3207,24 @@ async function viewMyHours(el) {
     : x.corr_status === 'rejected' ? `<span class="corrnote no">Doorgegeven tijd niet overgenomen${x.manager_note ? ': ' + esc(x.manager_note) : ''}</span>`
     : x.corr_status === 'approved' ? '<span class="corrnote ok">Aangepast na jouw doorgegeven tijd</span>'
     : x.corr_status === 'closed' && x.status !== 'rejected' ? '<span class="corrnote">De directie heeft deze registratie zelf aangepast</span>' : '';
+  const otLine = r => r.x.overtime_status === 'requested' ? `<span class="corrnote wait">Overuren aangevraagd${r.p.overMin ? ': +' + fmtDiff(r.p.overMin / 60).replace(/^\+/, '') : ''} · wacht op de directie</span>`
+    : r.x.overtime_status === 'approved' ? '<span class="corrnote ok">Overuren goedgekeurd</span>' : r.x.overtime_status === 'rejected' ? '<span class="corrnote no">Overuren niet goedgekeurd</span>' : '';
   const weeks = {};
   ents.forEach(x => { const sh = matchShift(x, shifts), p = paidOf(x, sh, st), wk = iso(mondayOf(new Date(x.clock_in))); (weeks[wk] ||= []).push({ x, sh, p }); });
   const inMonth = Object.values(weeks).flat().filter(r => tDate(r.x.clock_in).slice(0, 7) === S.mhMonth);
   const tot = inMonth.filter(r => r.x.status !== 'rejected').reduce((t, r) => t + r.p.hours, 0), ok = inMonth.filter(r => r.x.status === 'approved').reduce((t, r) => t + r.p.hours, 0);
   const ch = Number(S.me.contract_hours) || 0;
   const label = first.toLocaleDateString('nl-NL', { month: 'long', year: 'numeric' });
-  const row = r => `<li class="mhrow${corrLine(r.x) || canCorr(r.x) ? ' hascorr' : ''}"><span><strong>${esc(fmtShort(tDate(r.x.clock_in)))}</strong> ${tHM(new Date(r.x.clock_in))}–${r.x.clock_out ? tHM(new Date(r.x.clock_out)) : '…'}${breakOf(r.x, r.sh) ? ` · ${breakOf(r.x, r.sh)}\u00a0min pauze${breakPlanned(r.x, r.sh) ? ' (standaard)' : ''}` : ''}${r.p.adjusted ? ' <small class="muted">(volgens rooster)</small>' : ''}</span>
+  const row = r => `<li class="mhrow${corrLine(r.x) || otLine(r) || canCorr(r.x) ? ' hascorr' : ''}"><span><strong>${esc(fmtShort(tDate(r.x.clock_in)))}</strong> ${tHM(new Date(r.x.clock_in))}–${r.x.clock_out ? tHM(new Date(r.x.clock_out)) : '…'}${breakOf(r.x, r.sh) ? ` · ${breakOf(r.x, r.sh)}\u00a0min pauze${breakPlanned(r.x, r.sh) ? ' (standaard)' : ''}` : ''}${r.p.adjusted ? ' <small class="muted">(volgens rooster)</small>' : ''}</span>
     <span class="mhh">${r.x.clock_out ? fmtH(r.p.hours) : 'bezig'}<small class="st-${r.x.status}">${esc(ESTATUS[r.x.status] || '')}</small></span>
-    ${corrLine(r.x) || canCorr(r.x) ? `<span class="mhcorr">${corrLine(r.x)}${canCorr(r.x) ? `<button type="button" class="btn sm" data-corr="${r.x.id}">Tijd klopt niet</button>` : ''}</span>` : ''}</li>`;
+    ${corrLine(r.x) || otLine(r) || canCorr(r.x) ? `<span class="mhcorr">${corrLine(r.x)}${otLine(r)}${canCorr(r.x) ? `<button type="button" class="btn sm" data-corr="${r.x.id}">Tijd klopt niet</button>` : ''}</span>` : ''}</li>`;
   const wkeys = Object.keys(weeks).sort().reverse();
   el.innerHTML = `
     <div class="page-head"><div><h1>Mijn uren</h1><p>Je gewerkte tijd volgens het klokken. Klopt een tijd niet, of vergat je te klokken? Geef het hier door; de directie keurt het goed.</p></div></div>
     <div class="toolbar"><div class="weeknav"><button class="btn icon" data-mm="-1" aria-label="Vorige maand">‹</button><div class="label"><strong>${esc(label)}</strong></div><button class="btn icon" data-mm="1" aria-label="Volgende maand">›</button></div></div>
     ${missed.length ? `<section class="card pad missed"><h2>Niet geklokt</h2><p class="hint" style="margin-top:0">Je stond ingeroosterd, maar er is geen kloktijd. Heb je gewerkt? Geef je tijden door.</p><ul class="loglist">${missed.map(x => `<li class="mhrow"><span><strong>${esc(fmtShort(x.date))}</strong> dienst ${hm(x.start_time)}–${hm(x.end_time)}${x.position ? ' · ' + esc(x.position) : ''}</span><button type="button" class="btn sm" data-corrshift="${x.id}">Tijden doorgeven</button></li>`).join('')}</ul></section>` : ''}
     <div class="card pad mhsum"><div><small>Gewerkt deze maand</small><b>${fmtH(tot)}</b></div><div><small>Waarvan goedgekeurd</small><b>${fmtH(ok)}</b></div>${ch ? `<div><small>Contract</small><b>${fmtH(ch)}/week</b></div>` : ''}</div>
-    ${wkeys.length ? wkeys.map(k => { const l = weeks[k], h = l.reduce((t, r) => t + r.p.hours, 0);
+    ${wkeys.length ? wkeys.map(k => { const l = weeks[k], h = l.filter(r => r.x.status !== 'rejected').reduce((t, r) => t + r.p.hours, 0);
       return `<section class="lgroup"><h2>Week ${weekNr(parse(k))} <span class="muted">· ${fmtH(h)}${ch && iso(addDays(parse(k), 6)) < todayIso() ? ` (${h - ch >= 0 ? '+' : '−'}${fmtH(Math.abs(h - ch))} t.o.v. contract)` : ch ? ' (week loopt nog)' : ''}</span></h2><ul class="card loglist">${l.map(row).join('')}</ul></section>`; }).join('')
       : '<div class="card empty">Geen geklokte uren in deze maand.</div>'}
     <p class="hint">Rooster is leidend: te vroeg inklokken of later uitklokken telt alleen mee als de directie overuren goedkeurt.</p>`;
@@ -3541,6 +3571,13 @@ async function viewSettings(el) {
             <thead><tr><th></th>${DAG.map(dn => `<th>${dn}</th>`).join('')}<th class="ratio" title="Optioneel: 1 medewerker per zoveel gasten">1 per<br>gasten</th></tr></thead>
             <tbody>${pos.map(p => `<tr><th>${esc(p)}</th>${DAG.map((dn, wd) => `<td><input type="number" min="0" max="50" inputmode="numeric" aria-label="${esc(p)} ${dn}" data-staff="${wd}" data-pos="${esc(p)}" value="${(st.staffing || {})[wd]?.[p] || ''}"></td>`).join('')}<td class="ratio"><input type="number" min="0" max="500" inputmode="numeric" aria-label="${esc(p)}: 1 per zoveel gasten" data-ratio="${esc(p)}" value="${(st.guest_ratios || {})[p] || ''}" placeholder="–"></td></tr>`).join('')}</tbody>
           </table>
+          <h3 class="staffsub">Lunch <small>(optioneel)</small></h3>
+          <p class="hint">Hoeveel mensen er tijdens de lunch moeten staan. Vul je bij een dag iets in, dan toont de planning die dag twee tellingen: <span class="covp short">Bediening lunch 1/2</span> telt wie er om <input type="time" class="attime" data-at="lunch" value="${esc(staffAt(st).lunch)}" aria-label="Tijdstip lunch"> staat, <span class="covp ok">Bediening avond 6/6</span> telt de tabel hierboven om <input type="time" class="attime" data-at="avond" value="${esc(staffAt(st).avond)}" aria-label="Tijdstip avond">. Dagen zonder lunchnorm tellen zoals altijd over de hele dag.</p>
+          <table class="stafftable">
+            <colgroup><col class="c-pos">${DAG.map(() => '<col>').join('')}<col class="c-ratio"></colgroup>
+            <thead><tr><th></th>${DAG.map(dn => `<th>${dn}</th>`).join('')}<th></th></tr></thead>
+            <tbody>${pos.map(p => `<tr><th>${esc(p)}</th>${DAG.map((dn, wd) => `<td><input type="number" min="0" max="50" inputmode="numeric" aria-label="Lunch ${esc(p)} ${dn}" data-lstaff="${wd}" data-pos="${esc(p)}" value="${((st.staffing || {}).lunch || {})[wd]?.[p] || ''}"></td>`).join('')}<td></td></tr>`).join('')}</tbody>
+          </table>
           <p class="hint" style="margin-top:8px"><strong>Optioneel, de laatste kolom:</strong> vul je bijvoorbeeld 20 in bij Bediening, dan kun je in de planning per dag het aantal gasten of reserveringen invullen. De app rekent dan uit hoeveel mensen je nodig hebt: 80 gasten is 4 bediening. De norm per weekdag blijft het minimum.</p>
           <div class="actions"><button type="button" class="btn" data-ratiosuggest title="Vult alleen lege vakjes in de kolom 1 per gasten">Voorstel invullen</button><button class="btn primary">Opslaan</button></div>
           <p class="hint">Voorstel: Bediening 1 per 16, Keuken 1 per 30, Bar 1 per 60, Afwas 1 per 70 gasten. Een startpunt; pas het aan naar wat bij jullie werkt.</p>
@@ -3588,7 +3625,7 @@ async function viewSettings(el) {
         <form class="sickset" data-sickform><strong>Ziekmelden: wie bellen ze?</strong><p class="hint">Dit nummer staat als belknop in het venster "Ik ben ziek".</p>
           <div class="row keep"><label class="field">Naam<input name="sick_contact" maxlength="40" value="${esc(st.sick_contact || '')}" placeholder="bv. Mark"></label><label class="field">Telefoon<input name="sick_phone" type="tel" maxlength="20" value="${esc(st.sick_phone || '')}" placeholder="06 12345678"></label></div>
           <div class="actions"><button class="btn primary">Opslaan</button></div></form>
-        <label class="check"><input type="checkbox" data-set="swap_needs_approval" ${st.swap_needs_approval !== false ? 'checked' : ''}> Ruilen moet door de directie worden goedgekeurd</label>
+        <label class="check"><input type="checkbox" data-set="swap_needs_approval" ${st.swap_needs_approval !== false ? 'checked' : ''}> Ruilen moet door een shiftleader of de directie worden goedgekeurd</label>
         <div class="setline"><div><strong>Werklocatie, wifi en klokregels</strong><p class="hint">${st.lat != null ? `Locatie ingesteld, straal ${st.radius_m || 150} m` : 'Nog geen locatie'} · ${(st.wifi_ips || []).length} wifi-netwerk${(st.wifi_ips || []).length === 1 ? '' : 'en'} · planning ${st.plan_leading !== false ? 'is leidend' : 'is niet leidend'}</p></div><button type="button" class="btn" data-clockset>Aanpassen</button></div>
       </details>
     </div>`;
@@ -3679,6 +3716,12 @@ async function viewSettings(el) {
     ev.preventDefault();
     const staffing = {}, ratios = {};
     $$('[data-staff]', el).forEach(i => { const n = Math.max(0, Math.round(Number(i.value)) || 0); if (n) (staffing[i.dataset.staff] ||= {})[i.dataset.pos] = n; });
+    const lunch = {};
+    $$('[data-lstaff]', el).forEach(i => { const n = Math.max(0, Math.round(Number(i.value)) || 0); if (n) (lunch[i.dataset.lstaff] ||= {})[i.dataset.pos] = n; });
+    if (Object.keys(lunch).length) staffing.lunch = lunch;
+    const at = {}; $$('[data-at]', el).forEach(i => { if (/^\d\d:\d\d$/.test(i.value)) at[i.dataset.at] = i.value; });
+    if (at.lunch && at.avond && mins(at.lunch) >= mins(at.avond)) return toast('Het tijdstip voor de lunch moet vóór dat van de avond liggen');
+    if (at.lunch || at.avond) staffing.at = { ...staffAt({}), ...at };
     $$('[data-ratio]', el).forEach(i => { const n = Math.max(0, Math.round(Number(i.value)) || 0); if (n) ratios[i.dataset.ratio] = n; });
     await store.saveSettings({ staffing, guest_ratios: ratios }); toast('Bezetting opgeslagen'); rerender();
   };
@@ -3742,7 +3785,7 @@ async function dayReportView(date) {
   const byId = Object.fromEntries(emps.map(e => [e.id, e]));
   const dayEnts = ents.filter(x => iso(new Date(new Date(x.clock_in).getTime() - 5 * 3600e3)) === date);   // werkdag loopt tot 05:00
   const stillIn = dayEnts.some(x => !x.clock_out);
-  const worked = stillIn ? [] : dayEnts.filter(x => x.clock_out).map(x => entryAsShift(x, matchShift(x, shifts), st));
+  const worked = stillIn ? [] : dayEnts.filter(x => x.clock_out && x.status !== 'rejected').map(x => entryAsShift(x, matchShift(x, shifts), st));
   const rv = rev[0] || {}, omzet = Number(rv.actual ?? rv.forecast) || 0;
   const P = kpiOf(worked.length ? worked : shifts.filter(x => x.employee_id), Object.fromEntries(privs.map(p => [p.employee_id, p])), st, omzet);
   const meld = logs.filter(x => x.kind === 'melding');
@@ -3850,7 +3893,7 @@ async function viewMine(el) {
       const d = parse(ds);
       const dayHead = `<div class="d"><span>${DAG[i]}</span><b>${d.getDate()}</b></div>`;
       const fd = feestdag(ds);
-      ws.filter(s => s.date === ds).forEach(s => items.push(`<li class="${ds === today ? 'today' : ''} tapable" data-sdet="${s.id}" role="button" tabindex="0">${dayHead}<div class="t"><strong>${hm(s.start_time)} – ${hm(s.end_time)}</strong><small>${esc(s.position || '')}${s.break_minutes ? ` · ${s.break_minutes}\u00a0min pauze` : ''}${s.note ? ` · ${esc(s.note)}` : ''}${fd ? ` · ${esc(fd)}` : ''}</small>${withWho(s).length ? `<small class="with">Met ${esc(withWho(s).join(', '))}</small>` : ''}${shiftWindow(s)[0] > new Date() ? (swapOf(s.id) ? `<small class="swapst">${ico('swap')}${SWAPST[swapOf(s.id).status].toLowerCase()}</small>` : `<button class="linkbtn small swapbtn" data-swap="${s.id}">${ico('swap')}Ruilen of overdragen</button>`) : ''}</div><div class="h">${fmtH(shiftHours(s))}</div></li>`));
+      ws.filter(s => s.date === ds).forEach(s => items.push(`<li class="${ds === today ? 'today' : ''} tapable" data-sdet="${s.id}" role="button" tabindex="0">${dayHead}<div class="t"><strong>${hm(s.start_time)} – ${hm(s.end_time)}</strong><small>${esc(s.position || '')}${s.note ? ` · ${esc(s.note)}` : ''}${fd ? ` · ${esc(fd)}` : ''}</small>${withWho(s).length ? `<small class="with">Met ${esc(withWho(s).join(', '))}</small>` : ''}${shiftWindow(s)[0] > new Date() ? (swapOf(s.id) ? `<small class="swapst">${ico('swap')}${SWAPST[swapOf(s.id).status].toLowerCase()}</small>` : `<button class="linkbtn small swapbtn" data-swap="${s.id}">${ico('swap')}Ruilen of overdragen</button>`) : ''}</div><div class="h">${fmtH(shiftHours(s))}</div></li>`));
       if (ws.some(s => s.date === ds)) continue;
       const cl = specialDay(ds);
       if (cl?.kind === 'gesloten') { if (!weekClosed) items.push(`<li class="off closed ${ds === today ? 'today' : ''}">${dayHead}<div class="t"><strong>Gesloten</strong><small>${esc(cl.label)}</small></div><div class="h"><span class="pill">${ico('lock')}</span></div></li>`); continue; }
@@ -3985,13 +4028,14 @@ async function viewMine(el) {
     const byE = Object.fromEntries(emps.map(e => [e.id, e]));
     const col = all.filter(y => y.date === x.date && y.published && y.employee_id && y.employee_id !== S.me.id).sort((a, b) => hm(a.start_time).localeCompare(hm(b.start_time)));
     const w = swapOf(x.id), future = shiftWindow(x)[0] > new Date(), fd = feestdag(x.date);
+    const spanH = (shiftWindow(x)[1] - shiftWindow(x)[0]) / 3600e3, autoBrk = stdBreak(spanH);
     openDialog(shiftKindLabel(x), `
       <div class="sdet">
         <p class="sdet-date">${shiftKindPill(x)} <span>${esc(fmtLong(x.date).replace(/^./, c => c.toUpperCase()))}</span>${fd ? ` <span class="fdtag">${esc(fd)}</span>` : ''}</p>
-        <div class="sdet-time"><div><small>Begin</small><b>${hm(x.start_time)}</b></div><span aria-hidden="true">›</span><div><small>Eind</small><b>${hm(x.end_time)}</b></div><div class="sdet-dur"><small>Telt</small><b>${fmtH(shiftHours(x))}</b></div></div>
+        <div class="sdet-time"><div><small>Begin</small><b>${hm(x.start_time)}</b></div><span aria-hidden="true">›</span><div><small>Eind</small><b>${hm(x.end_time)}</b></div><div class="sdet-dur"><small>Telt</small><b>${fmtH(spanH - autoBrk / 60)}</b></div></div>
         <ul class="sdet-list">
           ${x.position ? `<li>${ico('user')}<span><small>Functie</small>${esc(x.position)}</span></li>` : ''}
-          <li>${ico('clock')}<span><small>Pauze</small>${x.break_minutes ? `${x.break_minutes}\u00a0min` : 'geen'}</span></li>
+          <li>${ico('clock')}<span><small>Pauze</small>${autoBrk ? `${autoBrk}\u00a0min` : 'geen'} <span class="muted">(rekent de app zelf, niet klokken)</span></span></li>
           ${x.note ? `<li>${ico('chat')}<span><small>Opmerking</small>${esc(x.note)}</span></li>` : ''}
         </ul>
         <h3 class="sdet-h">Met wie werk je${col.length ? ` <span class="muted">(${col.length})</span>` : ''}</h3>
@@ -4815,7 +4859,7 @@ function swapDialog(myShifts, emps, allShifts, preselect, swaps = []) {
     <label class="field">Aan wie?<select name="to"><option value="">Iedereen — wie het eerst reageert</option>${colleagues.map(e => `<option value="${e.id}">${esc(e.name)}</option>`).join('')}</select></label>
     <label class="field" data-swapwrap hidden>In ruil voor (optioneel)<select name="swap_shift_id"><option value="">Niets — alleen overdragen</option></select></label>
     <label class="field">Toelichting<input name="note" placeholder="Bijv. verjaardag, tentamen"></label>
-    <p class="hint">${CFG.swapNeedsApproval === false ? 'Zodra je collega accepteert, verandert het rooster.' : 'Je collega moet accepteren; daarna keurt de directie het goed. Pas dan verandert het rooster.'}</p>
+    <p class="hint">${CFG.swapNeedsApproval === false ? 'Zodra je collega accepteert, verandert het rooster.' : 'Je collega moet accepteren; daarna keurt een shiftleader of de directie het goed. Pas dan verandert het rooster.'}</p>
     <div class="dlg-foot"><span class="spacer"></span><button type="button" class="btn" data-close>Annuleren</button><button class="btn primary" value="save">Versturen</button></div>`, {
     onReady(dlg) {
       const f = $('form', dlg), wrap = $('[data-swapwrap]', dlg);
@@ -5335,7 +5379,7 @@ async function saveFile(name, text, type, rows) {
 }
 const SAVE_MSG = { shared: 'Bestand gedeeld', downloaded: 'Bestand gedownload — kijk in je map Downloads' };
 function csvText(rows) {
-  const q = v => { const s = typeof v === 'number' ? String(v).replace('.', ',') : String(v ?? ''); return /[";\n\r]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s; };
+  const q = v => { let s = typeof v === 'number' ? String(v).replace('.', ',') : String(v ?? ''); if (typeof v !== 'number' && /^[=+\-@\t\r]/.test(s)) s = "'" + s; return /[";\n\r]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s; };
   return '﻿' + rows.map(r => r.map(q).join(';')).join('\r\n');
 }
 async function exportCsv(name, rows) {
@@ -5543,11 +5587,13 @@ const fmtDiff = h => { const m = Math.round(h * 60), a = Math.abs(m), sg = m > 0
 const fmtDur = h => fmtH(Math.round(h * 60) / 60);
 const FLAG = { in_buiten_locatie: 'Ingeklokt buiten locatie', uit_buiten_locatie: 'Uitgeklokt buiten locatie', in_geen_locatie: 'Inklokken zonder locatie', uit_geen_locatie: 'Uitklokken zonder locatie', handmatig: 'Handmatig toegevoegd', auto_uit: 'Automatisch uitgeklokt (vergeten)', zelf_ingevoerd: 'Zelf doorgegeven (niet geklokt)' };
 const ESTATUS = { open: 'Aan het werk', pending: 'Te controleren', approved: 'Goedgekeurd', rejected: 'Afgekeurd' };
-// Koppel een registratie aan de geplande dienst (zelfde dag, dichtstbijzijnde begintijd)
+// Koppel een registratie aan de geplande dienst, net als entry_shift() in de database: een gepubliceerde dienst
+// van dezelfde of de vorige dag, ingeklokt tussen 3 uur vóór het begin en het einde; de dichtstbijzijnde begintijd wint
 function matchShift(e, shifts) {
-  const ds = tDate(e.clock_in), m = mins(tHM(e.clock_in));
-  const c = shifts.filter(s => s.employee_id === e.employee_id && s.date === ds);
-  return c.sort((a, b) => Math.abs(mins(a.start_time) - m) - Math.abs(mins(b.start_time) - m))[0] || null;
+  const cin = new Date(e.clock_in), ds = tDate(e.clock_in), prev = iso(addDays(parse(ds), -1));
+  const c = shifts.filter(s => s.employee_id === e.employee_id && s.published !== false && (s.date === ds || s.date === prev))
+    .map(s => [s, shiftWindow(s)]).filter(([, [a, b]]) => cin >= a - 3 * 3600e3 && cin <= b);
+  return c.sort((x, y) => Math.abs(x[1][0] - cin) - Math.abs(y[1][0] - cin))[0]?.[0] || null;
 }
 // Registratie omzetten naar 'dienst-vorm' voor urentotalen en toeslagen
 // Begin en eind van een geplande dienst als tijdstip (nachtdienst loopt door naar de volgende dag)
@@ -5558,6 +5604,28 @@ function shiftWindow(sh) {
   if (en <= st) en.setDate(en.getDate() + 1);
   return [st, en];
 }
+// Bezetting per dagdeel. settings.staffing = { '0'..'6': {functie: n}, lunch: { '0'..'6': {functie: n} }, at: { lunch: '12:30', avond: '19:00' } }
+// Heeft een dag een lunchnorm, dan telt de gewone norm als avond (wie staat er om 19:00) en de lunchnorm als lunch (wie staat er om 12:30).
+// Zonder lunchnorm telt de gewone norm voor de hele dag, zoals altijd.
+const staffAt = st => ({ lunch: st?.staffing?.at?.lunch || '12:30', avond: st?.staffing?.at?.avond || '19:00' });
+const staffLunch = (st, ds) => { const b = ((st?.staffing || {}).lunch || {})[dayIdx(parse(ds))] || {}, out = {}; Object.entries(b).forEach(([p, n]) => { n = Number(n) || 0; if (n > 0) out[p] = n; }); return out; };
+const hasLunchNorm = (st, ds) => Object.keys(staffLunch(st, ds)).length > 0;
+// Staat de dienst op dat tijdstip van de dag (bijv. '12:30') op de vloer?
+function onAt(sh, ds, t) {
+  const [a, b] = shiftWindow(sh), m = parse(ds), [h, mi] = String(t).split(':').map(Number);
+  m.setHours(h || 0, mi || 0, 0, 0);
+  return a <= m && m < b;
+}
+// Per functie: [{ part: 'lunch' | 'avond' | '', n: nodig, h: ingepland }]
+function covParts(st, ds, p, needDay, countFn) {
+  const split = hasLunchNorm(st, ds), at = staffAt(st), out = [];
+  const L = split ? staffLunch(st, ds)[p] || 0 : 0, A = Number(needDay[p]) || 0;
+  if (L) out.push({ part: 'lunch', n: L, h: countFn(p, at.lunch) });
+  if (A) out.push({ part: split ? 'avond' : '', n: A, h: countFn(p, split ? at.avond : null) });
+  return out;
+}
+const covText = parts => parts.length === 1 && !parts[0].part ? `${parts[0].h}/${parts[0].n}` : parts.map(x => `${x.part === 'lunch' ? 'L' : 'A'} ${x.h}/${x.n}`).join(' · ');
+const covTitle = parts => parts.map(x => `${x.part === 'lunch' ? 'Lunch: ' : x.part ? 'Avond: ' : ''}${x.h} van ${x.n} ingepland`).join(' · ');
 // Tijd die meetelt. "Planning is leidend": te vroeg inklokken en na het einde uitklokken tellen niet mee,
 // behalve goedgekeurde overuren. De echte kloktijden blijven altijd bewaard.
 // Pauze die meetelt: wat er geklokt is, of (niet geklokt) de geplande pauze van de dienst
@@ -5566,27 +5634,35 @@ function shiftWindow(sh) {
 // Zelf ingeklokte pauze of een pauze die de directie vastlegde (ook 0) gaat altijd voor.
 const stdBreak = h => (h > 10 ? 45 : h > 5.5 ? 30 : 0);
 const breakGiven = x => !!x.break_set || (Number(x.break_minutes) || 0) > 0;
-const breakOf = (x, sh) => {   // sh blijft als argument voor bestaande aanroepen; de planning bepaalt de pauze niet meer
-  if (breakGiven(x)) return Number(x.break_minutes) || 0;
-  return stdBreak(((x.clock_out ? new Date(x.clock_out) : new Date()) - new Date(x.clock_in)) / 3600000);
-};
-const breakPlanned = (x, sh) => !breakGiven(x) && breakOf(x, sh) > 0;
-function paidOf(x, sh, st = {}) {
+// Betaalde tijd: begin en eind volgens de planning (planning is leidend); goedgekeurde overuren tellen helemaal mee
+function paidSpan(x, sh, st = {}) {
   const cin = new Date(x.clock_in), cout = x.clock_out ? new Date(x.clock_out) : null;
-  let start = cin, end = cout;
+  let start = cin, end = cout || new Date();
   const why = [];
-  let overMin = 0;
   if (st.plan_leading !== false && sh && cout) {
-    const [ps, pe] = shiftWindow(sh);
-    overMin = Math.max(0, Math.round((cout - pe) / 60000));
-    if (cin < ps) { start = ps; why.push('vroeg'); }
-    if (cout > pe && x.overtime_status !== 'approved') { end = pe; why.push('laat'); }
+    const [ps, pe] = shiftWindow(sh), ot = x.overtime_status === 'approved';
+    if (cin < ps && !ot) { start = ps; why.push('vroeg'); }
+    if (cout > pe && !ot) { end = pe; why.push('laat'); }
     if (end < start) end = start;
   }
-  const hours = cout ? Math.max(0, (end - start) / 3600000 - breakOf(x, sh) / 60) : entryHours(x);
+  return { start, end, why };
+}
+// De standaardpauze hangt af van de betaalde tijd (niet van te vroeg inklokken of te laat uitklokken)
+const breakOf = (x, sh, st) => {
+  if (breakGiven(x)) return Number(x.break_minutes) || 0;
+  const p = paidSpan(x, sh, st);
+  return stdBreak((p.end - p.start) / 3600000);
+};
+const breakPlanned = (x, sh, st) => !breakGiven(x) && breakOf(x, sh, st) > 0;
+function paidOf(x, sh, st = {}) {
+  const cout = x.clock_out ? new Date(x.clock_out) : null;
+  if (!cout) return { start: new Date(x.clock_in), end: null, hours: entryHours(x), adjusted: false, why: [], overMin: 0 };
+  const { start, end, why } = paidSpan(x, sh, st);
+  const overMin = st.plan_leading !== false && sh ? Math.max(0, Math.round((cout - shiftWindow(sh)[1]) / 60000)) : 0;
+  const hours = Math.max(0, (end - start) / 3600000 - breakOf(x, sh, st) / 60);
   return { start, end, hours, adjusted: why.length > 0, why, overMin };
 }
-const entryAsShift = (e, sh, st) => { const p = paidOf(e, sh, st); return { id: e.id, employee_id: e.employee_id, date: tDate(e.clock_in), start_time: tHM(p.start), end_time: tHM(p.end), break_minutes: breakOf(e, sh), position: sh?.position || '', note: e.manager_note || '', published: true }; };
+const entryAsShift = (e, sh, st) => { const p = paidOf(e, sh, st); return { id: e.id, employee_id: e.employee_id, date: tDate(e.clock_in), start_time: tHM(p.start), end_time: tHM(p.end), break_minutes: breakOf(e, sh, st), position: sh?.position || '', note: e.manager_note || '', published: true, from_entry: true }; };
 
 // Vraag bij uitklokken na het einde van de dienst: langer gewerkt?  → '' (nee), reden (ja) of null (annuleren)
 function askOvertime(plannedEnd, overMin) {
@@ -5648,7 +5724,7 @@ async function clockHero(todayShift, { mates = [], next = null } = {}) {
   const st = await store.settings();
   if (open) {   // ingeklokt: de dienst waarbij deze klokregel hoort (ook na middernacht)
     const d0 = tDate(open.clock_in);
-    const sh = matchShift(open, (await store.shifts(d0, d0)).filter(x => x.employee_id === S.me.id && x.published));
+    const sh = matchShift(open, (await store.shifts(iso(addDays(parse(d0), -1)), d0)).filter(x => x.employee_id === S.me.id && x.published));
     if (sh && sh !== todayShift && (!todayShift || sh.id !== todayShift.id)) { todayShift = sh; mates = []; }
   }
   const onBreak = open && open.break_started_at;
@@ -5670,7 +5746,7 @@ async function clockHero(todayShift, { mates = [], next = null } = {}) {
   const status = open ? `<p class="ch-status"><span class="ch-dot ${onBreak ? 'brk' : ''}"></span>${onBreak ? 'Pauze sinds ' + tHM(open.break_started_at) : 'Ingeklokt om ' + tHM(open.clock_in)}<span data-live="${open.id}" hidden></span></p>` : '';
   const btns = !open
     ? (over || !todayShift ? `<button type="button" class="linkbtn ch-late" data-clock="in">Toch aan het werk? Inklokken</button>` : `<button class="btn big ch-main" data-clock="in">${ico('pin')}Inklokken</button>`)
-    : `${onBreak ? '<button class="btn big ch-alt" data-clock="pauze_eind">Pauze stoppen</button>' : '<button class="btn big ch-alt" data-clock="pauze_start">Pauze</button>'}<button class="btn big ch-main" data-clock="uit">Uitklokken</button>`;
+    : `${onBreak ? '<button class="btn big ch-alt" data-clock="pauze_eind">Pauze stoppen</button>' : ''}<button class="btn big ch-main" data-clock="uit">Uitklokken</button>`;
   return `<div class="champ ${open ? (onBreak ? 'is-break' : 'is-on') : ''}" data-clockcard>
     ${ringHTML}${title}${status}
     <div class="ch-btns">${noLoc ? '<p class="ch-note">De werklocatie is nog niet ingesteld. Vraag de directie om dit te doen.</p>' : btns}</div>
@@ -5689,7 +5765,7 @@ async function clockCard(todayShift) {
     : `<span class="pulse ${onBreak ? 'brk' : 'on'}"></span><div><strong>${onBreak ? 'Pauze sinds ' + tHM(open.break_started_at) : 'Ingeklokt sinds ' + tHM(open.clock_in)}</strong><small data-live="${open.id}">${fmtDur(entryHours(open))} gewerkt${open.break_minutes ? ` · ${open.break_minutes}\u00a0min pauze` : ''}</small></div>`;
   const btns = !open
     ? (done ? `<button type="button" class="linkbtn" data-clock="in">Toch weer aan het werk? Inklokken</button>` : `<button class="btn primary big" data-clock="in">Inklokken</button>`)
-    : `${onBreak ? '<button class="btn big" data-clock="pauze_eind">Pauze stoppen</button>' : '<button class="btn big" data-clock="pauze_start">Pauze</button>'}<button class="btn primary big" data-clock="uit">Uitklokken</button>`;
+    : `${onBreak ? '<button class="btn big" data-clock="pauze_eind">Pauze stoppen</button>' : ''}<button class="btn primary big" data-clock="uit">Uitklokken</button>`;
   const noLoc = st.lat == null && !hasWifi(st);
   return `<div class="card clock ${open ? 'is-on' : ''}" data-clockcard>
     <div class="clock-state">${state}</div>
@@ -5739,7 +5815,7 @@ async function doClock(action, btn) {
     const [open] = (await store.openEntries()).filter(e => e.employee_id === S.me.id);
     if (open) {
       const d0 = tDate(open.clock_in);
-      const sh = matchShift(open, (await store.shifts(d0, d0)).filter(x => x.employee_id === S.me.id));
+      const sh = matchShift(open, (await store.shifts(iso(addDays(parse(d0), -1)), d0)).filter(x => x.employee_id === S.me.id));
       if (sh) {
         const pe = shiftWindow(sh)[1], over = Math.round((Date.now() - pe) / 60000);
         if (over >= (st0.plan_margin_min ?? 5)) {
@@ -5844,7 +5920,7 @@ function entryDialog(e, emps, defaults = {}) {
       <label class="field">Uit<input type="time" name="out" value="${e.clock_out ? tHM(e.clock_out) : defaults.end || ''}"></label>
     </div>
     <div class="row keep">
-      <label class="field">Pauze (min)<input type="number" name="break_minutes" min="0" step="5" value="${e.id ? breakOf(e, defaults.sh) : defaults.pauze ?? 0}"></label>
+      <label class="field">Pauze (min)<input type="number" name="break_minutes" min="0" step="5" value="${e.id ? (breakGiven(e) ? Number(e.break_minutes) || 0 : '') : defaults.pauze ?? ''}" placeholder="${e.id && e.clock_out ? `automatisch (${breakOf(e, defaults.sh)} min)` : 'automatisch'}"></label>
       <label class="field">Status<select name="status">${['pending', 'approved', 'rejected'].map(k => `<option value="${k}" ${(e.status === k || (k === 'approved' && (isNew || e.status === 'open'))) ? 'selected' : ''}>${ESTATUS[k]}</option>`).join('')}</select></label>
     </div>
     <label class="field">Overuren (na einde dienst)<select name="overtime_status">${[['', 'Geen'], ['requested', 'Aangevraagd'], ['approved', 'Goedgekeurd'], ['rejected', 'Afgekeurd']].map(([k, l]) => `<option value="${k}" ${(e.overtime_status || '') === k ? 'selected' : ''}>${l}</option>`).join('')}</select></label>
@@ -5866,7 +5942,15 @@ function entryDialog(e, emps, defaults = {}) {
       const same = (ts, d2) => ts && d2 && tHM(ts) === tHM(d2) && Math.abs(new Date(ts) - d2) < 60000;
       const cinIso = same(e.clock_in, cin) ? e.clock_in : cin.toISOString();
       const coutIso = cout ? (same(e.clock_out, cout) ? e.clock_out : cout.toISOString()) : null;
-      const payload = { clock_in: cinIso, clock_out: coutIso, break_minutes: Number(fd.get('break_minutes')) || 0, break_set: true, break_started_at: null, status: cout ? fd.get('status') : 'open', manager_note: fd.get('manager_note').trim() || null, overtime_status: fd.get('overtime_status') || null };
+      const payload = { clock_in: cinIso, clock_out: coutIso, status: cout ? fd.get('status') : 'open', manager_note: fd.get('manager_note').trim() || null, overtime_status: fd.get('overtime_status') || null };
+      // Pauze: leeg = automatisch (standaardpauze); een getal (ook 0) legt de pauze vast. Alleen meesturen als er iets veranderde.
+      const bv = String(fd.get('break_minutes') ?? '').trim(), bn = Math.max(0, Math.round(Number(bv)) || 0);
+      if (isNew) Object.assign(payload, bv === '' ? { break_minutes: 0, break_set: false } : { break_minutes: bn, break_set: true });
+      else if (bv === '' ? breakGiven(e) : !breakGiven(e) || bn !== (Number(e.break_minutes) || 0)) Object.assign(payload, bv === '' ? { break_minutes: 0, break_set: false } : { break_minutes: bn, break_set: true });
+      if (cout && e.break_started_at) {   // stond nog op pauze: pauze tot de eindtijd meetellen, tenzij de pauze hierboven is ingevuld
+        payload.break_started_at = null;
+        if (!('break_minutes' in payload)) Object.assign(payload, { break_minutes: (Number(e.break_minutes) || 0) + Math.max(0, Math.round((cout - new Date(e.break_started_at)) / 60000)), break_set: true });
+      }
       if (isNew) payload.employee_id = fd.get('employee_id'); else payload.id = e.id;
       await store.saveEntry(payload); toast('Registratie opgeslagen'); rerender();
     },
@@ -5933,7 +6017,7 @@ async function viewClockMgr(el) {
         <div><small>Geklokt</small><b>${tHM(x.clock_in)} – ${x.clock_out ? tHM(x.clock_out) : '…'}</b><span>${fmtH(h)} · ${breakOf(x, sh)}\u00a0min pauze${breakPlanned(x, sh) ? ' (standaard)' : ''}${x.in_method ? ` · ${x.in_method === 'wifi' ? ico('wifi') + 'wifi' : ico('pin') + 'gps'}` : ''}</span></div>
         <div><small>Telt mee</small><b class="${p.adjusted ? 'warnc' : ''}">${tHM(p.start)} – ${x.clock_out ? tHM(p.end) : '…'}</b><span>${fmtH(p.hours)}${diff == null ? '' : Math.abs(diff) <= 0.25 ? ' · volgens planning' : ` · ${fmtDiff(diff)} t.o.v. planning`}</span></div>
       </div>
-      ${x.corr_status === 'requested' ? `<div class="corrbox"><strong>✎ ${esc((e.name || '').split(' ')[0])} geeft een andere tijd door: ${tDate(x.corr_in) !== tDate(x.clock_in) ? esc(fmtShort(tDate(x.corr_in))) + ' ' : ''}${tHM(x.corr_in)} – ${tHM(x.corr_out)}${x.corr_break ? ` · ${x.corr_break}\u00a0min pauze` : ''}</strong><span>“${esc(x.corr_reason || '')}”</span><span class="muted small">Nu geklokt: ${tHM(x.clock_in)} – ${tHM(x.clock_out)}</span><div class="req-actions"><button class="btn sm ok" data-corrok="${x.id}">Tijd overnemen</button><button class="btn sm" data-corrno="${x.id}">Niet overnemen</button></div></div>` : ''}
+      ${x.corr_status === 'requested' ? `<div class="corrbox"><strong>✎ ${esc((e.name || '').split(' ')[0])} geeft een andere tijd door: ${tDate(x.corr_in) !== tDate(x.clock_in) ? esc(fmtShort(tDate(x.corr_in))) + ' ' : ''}${tHM(x.corr_in)} – ${tHM(x.corr_out)}${x.corr_break != null ? (Number(x.corr_break) ? ` · ${x.corr_break}\u00a0min pauze` : ' · geen pauze') : ''}</strong><span>“${esc(x.corr_reason || '')}”</span><span class="muted small">Nu geklokt: ${tHM(x.clock_in)} – ${tHM(x.clock_out)}</span><div class="req-actions"><button class="btn sm ok" data-corrok="${x.id}">Tijd overnemen</button><button class="btn sm" data-corrno="${x.id}">Niet overnemen</button></div></div>` : ''}
       ${otBox}
       ${flags || x.edited ? `<div class="entry-flags">${flags}${x.edited ? '<span class="pill">aangepast</span>' : ''}</div>` : ''}
       ${x.reason ? `<p class="note">“${esc(x.reason)}”</p>` : ''}${x.manager_note ? `<p class="reply"><strong>Notitie:</strong> ${esc(x.manager_note)}</p>` : ''}

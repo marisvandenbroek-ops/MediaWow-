@@ -3018,7 +3018,7 @@ begin
           where id = e.id and clock_out is null;
           if found then
             perform public.notify(e.employee_id, 'Automatisch uitgeklokt',
-              'Je stond 4 uur na het einde van je dienst nog ingeklokt en bent uitgeklokt op ' || hhmm || ' (einde dienst). Langer gewerkt? Laat het de directie weten.', 'mijn');
+              'Je stond 4 uur na het einde van je dienst nog ingeklokt en bent uitgeklokt op ' || hhmm || ' (einde dienst). Langer gewerkt of klopt de eindtijd niet? Geef het door bij Mijn uren via ''Tijd klopt niet''.', 'mijn');
             perform public.notify_managers('Registratie controleren', public.first_name(e.employee_id) || ' was vergeten uit te klokken en is automatisch uitgeklokt op ' || hhmm || '.', 'klokken');
             n := n + 1;
           end if;

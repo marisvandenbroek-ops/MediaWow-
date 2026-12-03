@@ -1311,12 +1311,69 @@ async function test(name, fn) {
     await p.click('dialog[open] [data-close]');
     await p.evaluate(() => sessionStorage.clear()); await p.goto(URL + '#directie'); await p.reload(); await p.waitForSelector('[data-demo]');
     await login(p, 'Mark'); await tab(p, 'klokken'); await p.waitForSelector('[data-eedit="pe2"]');
-    await p.click('[data-eedit="pe2"]'); assert.equal(await p.inputValue('dialog[open] [name=break_minutes]'), '30');
+    await p.click('[data-eedit="pe2"]'); assert.equal(await p.inputValue('dialog[open] [name=break_minutes]'), '', 'pauze niet vastgelegd: veld moet leeg zijn (automatisch)');
+    assert.ok(/automatisch \(30 min\)/.test(await p.getAttribute('dialog[open] [name=break_minutes]', 'placeholder')), 'automatische pauze niet zichtbaar');
     await p.fill('dialog[open] [name=break_minutes]', '0'); await p.click('dialog[open] button[value=save]'); await p.waitForSelector('dialog[open]', { state: 'detached' });
     const { db } = await demoDb(p); const e = db.entries.find(x => x.id === 'pe2');
     assert.equal(e.break_minutes, 0); assert.equal(e.break_set, true, 'geen pauze is niet vastgelegd');
     await p.click('[data-eedit="pe2"]'); assert.equal(await p.inputValue('dialog[open] [name=break_minutes]'), '0', 'na opslaan komt de geplande pauze terug');
     await p.click('dialog[open] [data-close]');
+    await ctx.close(); pages.splice(pages.indexOf(p), 1);
+  });
+  await test('directie past alleen de notitie aan: doorgegeven tijd blijft open, pauze blijft automatisch', async () => {
+    const ctx = await browser.newContext({ viewport: { width: 1280, height: 900 }, locale: 'nl-NL', timezoneId: 'Europe/Amsterdam' }); const p = watch(await ctx.newPage());
+    await fresh(p, '#directie'); await login(p, 'Mark');
+    await p.evaluate(() => { const k = Object.keys(localStorage).find(x => x.startsWith('lilou-rooster-demo-')); const db = JSON.parse(localStorage.getItem(k));
+      const sanne = db.employees.find(e => e.name.startsWith('Sanne')); const x = new Date(); x.setDate(x.getDate() - 1); const ds = x.toLocaleDateString('sv-SE');
+      const at = t => new Date(ds + 'T' + t).toISOString();
+      db.entries.push({ id: 'nn1', employee_id: sanne.id, clock_in: at('12:00'), clock_out: at('19:00'), break_minutes: 0, break_started_at: null, flags: [], reason: null, status: 'pending', manager_note: null, edited: false,
+        corr_status: 'requested', corr_in: at('12:00'), corr_out: at('20:00'), corr_break: 0, corr_reason: 'later klaar' });
+      localStorage.setItem(k, JSON.stringify(db)); });
+    await p.reload(); await p.waitForSelector('[data-demo], #view > *', { state: 'attached' }); if (await p.$('[data-demo]')) await login(p, 'Mark');
+    await tab(p, 'klokken'); await p.waitForSelector('[data-eedit="nn1"]');
+    assert.ok(await p.$('.corrbox:has-text("geen pauze")'), 'doorgegeven pauze 0 niet zichtbaar');
+    await p.click('[data-eedit="nn1"]'); await p.fill('dialog[open] [name=manager_note]', 'gebeld'); await p.click('dialog[open] button[value=save]');
+    await p.waitForSelector('dialog[open]', { state: 'detached' });
+    const { db } = await demoDb(p); const e = db.entries.find(x => x.id === 'nn1');
+    assert.equal(e.corr_status, 'requested', 'notitie aanpassen sloot de doorgegeven tijd');
+    assert.ok(!e.break_set, 'notitie aanpassen legde de pauze vast');
+    assert.equal(e.manager_note, 'gebeld');
+    await ctx.close(); pages.splice(pages.indexOf(p), 1);
+  });
+  await test('bezetting per dagdeel: lunch en avond apart geteld', async () => {
+    const ctx = await browser.newContext({ viewport: { width: 1280, height: 900 }, locale: 'nl-NL', timezoneId: 'Europe/Amsterdam' }); const p = watch(await ctx.newPage());
+    await fresh(p, '#directie'); await login(p, 'Mark');
+    await p.click('[data-gosettings]'); await p.waitForSelector('[data-staffform]'); await p.evaluate(() => document.querySelectorAll('details.setsec').forEach(d => (d.open = true)));
+    for (let wd = 0; wd < 7; wd++) { await p.fill(`[data-staff="${wd}"][data-pos="Bediening"]`, '1'); await p.fill(`[data-lstaff="${wd}"][data-pos="Bediening"]`, '2'); }
+    await p.click('[data-staffform] button.primary'); await p.waitForSelector('.toast:has-text("Bezetting opgeslagen")');
+    let { db } = await demoDb(p);
+    assert.equal(db.settings.staffing.lunch['2'].Bediening, 2); assert.equal(db.settings.staffing.at.lunch, '12:30');
+    await p.evaluate(() => { const k = Object.keys(localStorage).find(x => x.startsWith('lilou-rooster-demo-')); const db = JSON.parse(localStorage.getItem(k));
+      const sanne = db.employees.find(e => e.name.startsWith('Sanne')); const d = new Date(); d.setDate(d.getDate() - ((d.getDay() + 6) % 7));
+      const wk = [...Array(7)].map((_, i) => { const x = new Date(d); x.setDate(d.getDate() + i); return x.toLocaleDateString('sv-SE'); });
+      db.shifts = db.shifts.filter(s => !wk.includes(s.date));
+      db.shifts.push({ id: 'dl1', employee_id: sanne.id, date: wk[2], start_time: '11:00', end_time: '15:00', break_minutes: 0, position: 'Bediening', note: '', published: true },
+        { id: 'dl2', employee_id: sanne.id, date: wk[2], start_time: '17:00', end_time: '22:00', break_minutes: 0, position: 'Bediening', note: '', published: true });
+      localStorage.setItem(k, JSON.stringify(db)); });
+    await p.reload(); await p.waitForSelector('[data-demo], #view > *', { state: 'attached' }); if (await p.$('[data-demo]')) await login(p, 'Mark');
+    await tab(p, 'planning'); await p.waitForSelector('.covp');
+    assert.ok(await p.$('.covp.short:has-text("Bediening lunch 1/2")'), 'lunch 1/2 niet zichtbaar');
+    assert.ok(await p.$('.covp.ok:has-text("Bediening avond 1/1")'), 'avond 1/1 niet zichtbaar');
+    assert.ok(await p.$('.afdcnt:has-text("L 1/2 · A 1/1")'), 'telling per dagdeel in de afdelingsrij ontbreekt');
+    await ctx.close(); pages.splice(pages.indexOf(p), 1);
+  });
+  await test('nieuwe afspraken: pop-up met wat er veranderd is en direct akkoord', async () => {
+    const ctx = await browser.newContext({ viewport: { width: 390, height: 844 } }); const p = watch(await ctx.newPage());
+    await fresh(p, '#personeel'); await login(p, 'Sanne');
+    await p.evaluate(() => { const k = Object.keys(localStorage).find(x => x.startsWith('lilou-rooster-demo-')); const db = JSON.parse(localStorage.getItem(k));
+      const sanne = db.employees.find(e => e.name.startsWith('Sanne')); db.settings.rules_version = 2; db.rulesAcks = [{ employee_id: sanne.id, version: 1, at: new Date().toISOString() }];
+      localStorage.setItem(k, JSON.stringify(db)); Object.keys(localStorage).filter(x => x.startsWith('rulesNag:')).forEach(x => localStorage.removeItem(x)); });
+    await p.reload(); await p.waitForSelector('[data-demo], #view > *', { state: 'attached' }); if (await p.$('[data-demo]')) await login(p, 'Sanne');
+    await p.waitForSelector('dialog[open] .rulesnews li:has-text("Pauze klok je niet")');
+    assert.ok(!(await p.$('[data-clock="pauze_start"]')), 'Pauze-knop staat er nog');
+    await p.click('dialog[open] [data-rulesok]'); await p.waitForSelector('.toast:has-text("akkoord")');
+    const { db } = await demoDb(p); const sanne = db.employees.find(e => e.name.startsWith('Sanne'));
+    assert.ok(db.rulesAcks.some(r => r.employee_id === sanne.id && r.version === 2), 'akkoord op versie 2 niet opgeslagen');
     await ctx.close(); pages.splice(pages.indexOf(p), 1);
   });
   await test('geen JavaScript-fouten', async () => assert.deepStrictEqual(errors, []));
