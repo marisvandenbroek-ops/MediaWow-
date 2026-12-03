@@ -548,8 +548,8 @@ async function test(name, fn) {
       const sh = (e) => ({ employee_id: e, date: '2026-11-17', start_time: '12:00', end_time: '20:00', break_minutes: 0 });
       return kpiOf([sh('a'), sh('b')], { a: { hourly_wage: 15 } }, { pct_vakantiegeld: 8, pct_werkgever: 25 }, 0);
     });
-    assert.equal(r.hours, 16); assert.equal(r.noWage, 1);
-    assert.ok(Math.abs(r.perHour - r.cost / 8) < 0.001, 'kosten per uur rekent met uren zonder loon');
+    assert.equal(r.hours, 15, 'dienst van 8 uur: 30 min pauze volgens de regel'); assert.equal(r.noWage, 1);
+    assert.ok(Math.abs(r.perHour - r.cost / 7.5) < 0.001, 'kosten per uur rekent met uren zonder loon');
   });
   await test('afdrukken: geen loonkosten of omzet op het geprinte rooster', async () => {
     await shared.evaluate(() => document.querySelectorAll('dialog[open]').forEach(d => d.close()));
