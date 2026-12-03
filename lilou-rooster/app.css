@@ -2325,3 +2325,7 @@ table.grid .chip.afd.concept { background: var(--surface); border-style: dashed;
   .stafftable input { height: 40px; font-size: 16px; }
 }
 
+.langflag { display: inline-flex; align-items: center; gap: 3px; width: auto !important; padding: 0 8px; font-size: 20px; line-height: 1; }
+.langflag small { font-size: 11px; font-weight: 700; letter-spacing: .04em; color: var(--muted); }
+.auth-lang { position: absolute; top: 12px; right: 12px; z-index: 2; }
+.auth { position: relative; }

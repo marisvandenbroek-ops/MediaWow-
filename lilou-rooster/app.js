@@ -1219,7 +1219,8 @@ function ask(msg, okLabel = 'Doorgaan') {
 const LEGAL = `<nav class="legal"><a href="afspraken.html">Afspraken</a><span aria-hidden="true">·</span><a href="privacy.html">Privacy</a></nav>`;
 function authPage(card) {
   const top = CFG.logoAuth ? `<div class="auth-brand"><img src="${esc(CFG.logoAuth)}" alt="${esc(CFG.bedrijf)}"><span>Rooster${location.hash === '#directie' ? ' · Directie' : location.hash === '#personeel' ? ' · Personeel' : ''}</span></div>` : '';
-  return `<div class="auth"><div class="auth-wrap">${top}<div class="auth-card">${card}</div>${store && store.demo ? '' : LEGAL}</div></div>`;
+  setTimeout(() => $$('[data-langflag]').forEach(b => (b.onclick = () => setLang(LANG === 'en' ? 'nl' : 'en'))));
+  return `<div class="auth"><div class="auth-lang">${langFlag()}</div><div class="auth-wrap">${top}<div class="auth-card">${card}</div>${store && store.demo ? '' : LEGAL}</div></div>`;
 }
 const authLogo = () => (CFG.logoAuth ? '' : `<div class="logo big">${esc((CFG.bedrijf || CFG.appName).charAt(0))}</div>`);
 async function renderAuth(mode = 'login', msg = '') {
@@ -1484,7 +1485,7 @@ function renderShell() {
     <header class="topbar"><div class="topbar-inner">
       <div class="brand">${CFG.logo ? `<div class="stack-brand"><img class="wordmark light" src="${esc(CFG.logo)}" alt="${esc(CFG.bedrijf)}"><img class="wordmark dark" src="${esc(CFG.logoDark || CFG.logo)}" alt="${esc(CFG.bedrijf)}"><div class="sub">Rooster · ${isMgr() ? 'Leiding' : S.me.role === 'planner' ? 'Shiftleader' : esc(S.me.position || 'Team')}</div></div>` : `<div class="logo">${letter}</div><div><strong>${esc(CFG.appName)}</strong><small>${isMgr() ? 'Leidinggevende' : esc(S.me.position || 'Medewerker')}</small></div>`}</div>
       <nav class="tabs" aria-label="Hoofdmenu">${tabsFor().map(([k, l]) => `<button class="tab" data-tab="${k}">${ICON[k === 'planning' && !canPlan() ? 'team' : k] || ''}<span class="tl">${l}</span><span class="ts">${l === 'Uren & export' ? 'Uren' : l === 'Mijn rooster' ? 'Rooster' : l}</span>${(isMgr() ? k === 'aanvragen' : k === 'diensten') ? '<span class="count hidden" data-count></span>' : ''}</button>`).join('')}<button class="tab tab-more" data-more aria-label="Meer" aria-haspopup="dialog"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="5" cy="12" r="1.2"/><circle cx="12" cy="12" r="1.2"/><circle cx="19" cy="12" r="1.2"/></svg><span class="tl">Meer</span><span class="ts">Meer</span></button></nav>
-      <div class="userbox"><div class="who"><strong>${esc(S.me.name)}</strong><small>${esc(S.me.email)}</small></div><button class="btn ghost icon bell" data-bell title="Meldingen" aria-label="Meldingen">${ICON.bell}<span class="ncount hidden" data-ncount></span></button>${isMgr() ? `<button class="btn ghost icon" data-gosettings title="Instellingen" aria-label="Instellingen">${ICON.settings}</button>` : ''}<button class="btn ghost icon" data-myprofile title="Mijn profiel" aria-label="Mijn profiel">${ico('user')}</button><button class="btn ghost icon" data-logout title="Uitloggen" aria-label="Uitloggen">${ICON.logout}</button></div>
+      <div class="userbox"><div class="who"><strong>${esc(S.me.name)}</strong><small>${esc(S.me.email)}</small></div>${langFlag()}<button class="btn ghost icon bell" data-bell title="Meldingen" aria-label="Meldingen">${ICON.bell}<span class="ncount hidden" data-ncount></span></button>${isMgr() ? `<button class="btn ghost icon" data-gosettings title="Instellingen" aria-label="Instellingen">${ICON.settings}</button>` : ''}<button class="btn ghost icon" data-myprofile title="Mijn profiel" aria-label="Mijn profiel">${ico('user')}</button><button class="btn ghost icon" data-logout title="Uitloggen" aria-label="Uitloggen">${ICON.logout}</button></div>
     </div></header>
     <main id="view"></main>
     ${store.demo ? '' : `<footer class="app-foot">${LEGAL}</footer>`}`;
@@ -1494,6 +1495,7 @@ function renderShell() {
   $('[data-logout]').onclick = signOut;
   $('[data-myprofile]').onclick = () => profileDialog();
   $('[data-bell]').onclick = notifPanel;
+  $$('[data-langflag]').forEach(b => (b.onclick = () => setLang(LANG === 'en' ? 'nl' : 'en')));
   clearInterval(S.poll); S.poll = setInterval(refreshBadge, 60000);
   go(S.view);
 }
@@ -6179,6 +6181,8 @@ async function viewClockMgr(el) {
 // De app is in het Nederlands geschreven. Staat de taal op Engels, dan vertaalt deze laag de vaste teksten op het scherm
 // (knoppen, kopjes, meldingen, vensters). Ingevoerde inhoud zoals lijsten, notities en namen blijft zoals hij is.
 const LANG = (() => { try { return localStorage.getItem('lilou-lang') === 'en' ? 'en' : 'nl'; } catch (e) { return 'nl'; } })();
+// Vlag bovenin: tik om te wisselen tussen Nederlands en Engels (geldt voor dit toestel)
+const langFlag = () => `<button type="button" class="btn ghost icon langflag" data-langflag data-noi18n title="${LANG === 'en' ? 'Nederlands' : 'English'}" aria-label="${LANG === 'en' ? 'Nederlands' : 'Switch to English'}"><span aria-hidden="true">${LANG === 'en' ? '🇳🇱' : '🇬🇧'}</span><small>${LANG === 'en' ? 'NL' : 'EN'}</small></button>`;
 const setLang = l => { try { localStorage.setItem('lilou-lang', l); } catch (e) { /* ignore */ } location.reload(); };
 const EN = {
   // menu en schermen
