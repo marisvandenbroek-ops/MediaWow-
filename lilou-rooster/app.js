@@ -6265,6 +6265,16 @@ const EN = {
   'Dienst ruilen of overdragen': 'Swap or hand over a shift', 'Vink af wat je gedaan hebt. Je naam en de tijd worden bewaard.': 'Tick off what you have done. Your name and the time are saved.',
   'Wanneer je wel of niet kunt werken geef je per week door bij': 'You submit when you can or cannot work per week under',
   'Vult de komende 4 weken met dit patroon, alleen op dagen die nog leeg zijn': 'Fills the next 4 weeks with this pattern, only on days that are still empty',
+  // inloggen
+  'Welkom': 'Welcome', 'Roosters, verlof en beschikbaarheid op één plek.': 'Schedules, time off and availability in one place.', 'Log in om je rooster te bekijken.': 'Log in to see your schedule.',
+  'E-mailadres': 'Email address', 'Wachtwoord': 'Password', 'Inloggen': 'Log in', 'Wachtwoord vergeten?': 'Forgot password?', 'Wachtwoord vergeten': 'Forgot password',
+  'Eerste keer inloggen': 'First time logging in', 'Eerste keer? Maak je account aan met het e-mailadres dat bij je werkgever bekend is.': 'First time? Create your account with the email address your employer knows.',
+  'Account aanmaken': 'Create account', 'Account activeren': 'Activate account', 'Stuur herstellink': 'Send reset link', '← Terug naar inloggen': '← Back to log in',
+  'Vul je e-mailadres in; je ontvangt een link om een nieuw wachtwoord in te stellen.': 'Enter your email address; you will receive a link to set a new password.',
+  'Check je mail voor de link om je wachtwoord opnieuw in te stellen.': 'Check your email for the link to reset your password.', 'Kies je wachtwoord': 'Choose your password',
+  'Nieuw wachtwoord': 'New password', 'Kies een nieuw wachtwoord van minimaal 8 tekens.': 'Choose a new password of at least 8 characters.', 'Wachtwoord gewijzigd': 'Password changed',
+  'Wachtwoord opslaan en beginnen': 'Save password and start', 'Je bent uitgenodigd voor het rooster. Kies een wachtwoord (minimaal 8 tekens); daarmee log je voortaan in.': 'You have been invited to the schedule. Choose a password (at least 8 characters); you will use it to log in from now on.',
+  'Vraag je leidinggevende om je toe te voegen met precies dit e-mailadres. Daarna kun je opnieuw inloggen.': 'Ask your manager to add you with exactly this email address. Then you can log in again.',
   'Opnieuw proberen': 'Try again', 'Laden…': 'Loading…', 'Er ging iets mis bij het laden:': 'Something went wrong while loading:',
 };
 const EN_DAY = { ma: 'Mon', di: 'Tue', wo: 'Wed', do: 'Thu', vr: 'Fri', za: 'Sat', zo: 'Sun', maandag: 'Monday', dinsdag: 'Tuesday', woensdag: 'Wednesday', donderdag: 'Thursday', vrijdag: 'Friday', zaterdag: 'Saturday', zondag: 'Sunday' };
