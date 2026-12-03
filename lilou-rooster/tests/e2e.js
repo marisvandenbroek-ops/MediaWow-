@@ -1343,7 +1343,7 @@ async function test(name, fn) {
   await test('bezetting per dagdeel: lunch en avond apart geteld', async () => {
     const ctx = await browser.newContext({ viewport: { width: 1280, height: 900 }, locale: 'nl-NL', timezoneId: 'Europe/Amsterdam' }); const p = watch(await ctx.newPage());
     await fresh(p, '#directie'); await login(p, 'Mark');
-    await p.click('[data-gosettings]'); await p.waitForSelector('[data-staffform]'); await p.evaluate(() => document.querySelectorAll('details.setsec').forEach(d => (d.open = true)));
+    await p.click('[data-gosettings]'); await p.waitForSelector('[data-staffform]', { state: 'attached' }); await p.evaluate(() => document.querySelectorAll('details.setsec').forEach(d => (d.open = true)));
     for (let wd = 0; wd < 7; wd++) { await p.fill(`[data-staff="${wd}"][data-pos="Bediening"]`, '1'); await p.fill(`[data-lstaff="${wd}"][data-pos="Bediening"]`, '2'); }
     await p.click('[data-staffform] button.primary'); await p.waitForSelector('.toast:has-text("Bezetting opgeslagen")');
     let { db } = await demoDb(p);
@@ -1360,6 +1360,12 @@ async function test(name, fn) {
     assert.ok(await p.$('.covp.short:has-text("Bediening lunch 1/2")'), 'lunch 1/2 niet zichtbaar');
     assert.ok(await p.$('.covp.ok:has-text("Bediening avond 1/1")'), 'avond 1/1 niet zichtbaar');
     assert.ok(await p.$('.afdcnt:has-text("L 1/2 · A 1/1")'), 'telling per dagdeel in de afdelingsrij ontbreekt');
+    await p.evaluate(() => { const k = Object.keys(localStorage).find(x => x.startsWith('lilou-rooster-demo-')); const db = JSON.parse(localStorage.getItem(k));
+      db.shifts.find(s => s.id === 'dl2').break_minutes = 30; localStorage.setItem(k, JSON.stringify(db)); });
+    await p.reload(); await p.waitForSelector('[data-demo], #view > *', { state: 'attached' }); if (await p.$('[data-demo]')) await login(p, 'Mark');
+    await tab(p, 'uren'); await p.waitForSelector('#view h1');
+    const sanneRow = await p.evaluate(() => [...document.querySelectorAll('tr, li')].map(r => r.textContent.replace(/\s+/g, ' ')).find(t => t.includes('Sanne')) || '');
+    assert.ok(/9 u/.test(sanneRow), 'geplande uren rekenen niet met de pauzeregel (4 u + 5 u = 9 u): ' + sanneRow);
     await ctx.close(); pages.splice(pages.indexOf(p), 1);
   });
   await test('nieuwe afspraken: pop-up met wat er veranderd is en direct akkoord', async () => {

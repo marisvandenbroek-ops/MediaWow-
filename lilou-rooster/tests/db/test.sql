@@ -886,5 +886,11 @@ select t_ok((select clock_out is not null from time_entries where id = '60000000
 select t_ok(exists (select 1 from notifications where title = 'Automatisch uitgeklokt' and body like '%Mijn uren via ''Tijd klopt niet''%')
   and not exists (select 1 from notifications where title = 'Automatisch uitgeklokt' and body like '%Laat het de directie weten%'), 'melding automatisch uitklokken wijst naar Tijd klopt niet');
 
+-- pauze terug naar automatisch sluit een openstaande doorgegeven tijd
+update time_entries set break_minutes = 0, break_set = true, corr_status = null where id = '60000000-0000-0000-0000-000000000055';
+update time_entries set corr_status = 'requested', corr_in = clock_in, corr_out = clock_out, corr_break = 0, corr_reason = 'test' where id = '60000000-0000-0000-0000-000000000055';
+update time_entries set break_set = false where id = '60000000-0000-0000-0000-000000000055';
+select t_ok((select corr_status = 'closed' from time_entries where id = '60000000-0000-0000-0000-000000000055'), 'pauze terug op automatisch sluit de doorgegeven tijd');
+
 \echo ''
 \echo 'ALLE DATABASETESTS GESLAAGD'

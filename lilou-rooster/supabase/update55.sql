@@ -1,4 +1,5 @@
--- Update 55: melding bij automatisch uitklokken verwijst naar Mijn uren > 'Tijd klopt niet' (verder ongewijzigd t.o.v. update 53).
+-- Update 55: (1) melding bij automatisch uitklokken verwijst naar Mijn uren > 'Tijd klopt niet' (run_jobs verder ongewijzigd t.o.v. update 53).
+-- (2) zet de directie de pauze terug op automatisch, dan is een openstaande doorgegeven tijd ook afgehandeld.
 create or replace function public.run_jobs() returns int
 language plpgsql security definer set search_path = public as $$
 declare e public.time_entries; x public.shifts; pe timestamptz; n int := 0; hhmm text;
@@ -112,4 +113,16 @@ begin
     raise warning 'run_jobs opruimen: %', sqlerrm;
   end;
   return n;
+end $$;
+
+create or replace function public.trg_corr_close() returns trigger
+language plpgsql set search_path = public as $$
+begin
+  if old.corr_status = 'requested' and new.corr_status = 'requested'
+     and (new.status is distinct from old.status or new.clock_in is distinct from old.clock_in
+          or new.clock_out is distinct from old.clock_out or new.break_minutes is distinct from old.break_minutes
+          or new.break_set is distinct from old.break_set) then
+    new.corr_status := 'closed';
+  end if;
+  return new;
 end $$;

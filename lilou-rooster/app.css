@@ -2307,3 +2307,4 @@ table.grid .chip.afd.concept { background: var(--surface); border-style: dashed;
 .rulesnews { list-style: none; margin: 4px 0; padding: 0; display: grid; gap: 10px; }
 .rulesnews li { display: grid; gap: 2px; padding: 10px 12px; border-radius: 12px; background: var(--accent-soft, #f5e2d9); }
 .rulesnews li span { color: var(--muted); font-size: 14px; line-height: 1.4; }
+.autobrk { display: flex; align-items: center; min-height: 44px; color: var(--muted); font-size: 15px; }

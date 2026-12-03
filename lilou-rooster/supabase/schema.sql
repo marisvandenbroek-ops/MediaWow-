@@ -3131,7 +3131,8 @@ language plpgsql set search_path = public as $$
 begin
   if old.corr_status = 'requested' and new.corr_status = 'requested'
      and (new.status is distinct from old.status or new.clock_in is distinct from old.clock_in
-          or new.clock_out is distinct from old.clock_out or new.break_minutes is distinct from old.break_minutes) then
+          or new.clock_out is distinct from old.clock_out or new.break_minutes is distinct from old.break_minutes
+          or new.break_set is distinct from old.break_set) then
     new.corr_status := 'closed';
   end if;
   return new;
