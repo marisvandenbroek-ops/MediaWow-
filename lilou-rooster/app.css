@@ -2303,7 +2303,7 @@ table.grid .chip.afd.concept { background: var(--surface); border-style: dashed;
 .corrnote:not(.wait):not(.no):not(.ok) { background: var(--surface-2); color: var(--muted); }
 .staffsub { font-size: 15px; margin: 18px 0 4px; }
 .staffsub small { font-weight: 500; color: var(--muted); }
-.attime { width: 92px; height: 32px; padding: 0 6px; border: 1px solid var(--line-strong); border-radius: 8px; background: var(--surface); font: inherit; font-size: 14px; }
+.attime { width: 118px; height: 32px; padding: 0 6px; border: 1px solid var(--line-strong); border-radius: 8px; background: var(--surface); font: inherit; font-size: 14px; }
 .rulesnews { list-style: none; margin: 4px 0; padding: 0; display: grid; gap: 10px; }
 .rulesnews li { display: grid; gap: 2px; padding: 10px 12px; border-radius: 12px; background: var(--accent-soft, #f5e2d9); }
 .rulesnews li span { color: var(--muted); font-size: 14px; line-height: 1.4; }
