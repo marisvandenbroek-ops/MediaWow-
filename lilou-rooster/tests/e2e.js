@@ -1022,12 +1022,13 @@ async function test(name, fn) {
       const base = { break_minutes: 0, break_started_at: null, flags: [], reason: null, status: 'pending', manager_note: null, edited: false };
       db.entries = db.entries.filter(e => !(new Date(e.clock_in) > new Date(Date.now() - 4 * 3600e3)));
       db.entries.push({ ...base, id: 'le1', employee_id: sanne.id, clock_in: t(3.9), clock_out: t(3.5), overtime_status: 'requested', overtime_reason: 'Druk', in_lat: 52.1, in_lng: 5.6 });
-      db.entries.push({ ...base, id: 'le2', employee_id: d.id, clock_in: t(3.4), clock_out: t(3) });
+      db.entries.push({ ...base, id: 'le2', employee_id: d.id, clock_in: t(3.4), clock_out: t(3), corr_status: 'requested', corr_in: t(3.4), corr_out: t(2.95), corr_break: 0, corr_reason: 'Eigen' });
       db.entries.push({ ...base, id: 'le3', employee_id: sanne.id, clock_in: t(2.9), clock_out: t(2.5), corr_status: 'requested', corr_in: t(2.9), corr_out: t(2.4), corr_break: 0, corr_reason: 'Langer gebleven' });`);
     await p.reload(); await p.waitForSelector('#view > *', { state: 'attached' }); await p.waitForTimeout(400);
     await tab(p, 'klokken'); await p.waitForSelector('[data-eok="le1|approved"]');
     assert.ok(!(await p.$('[data-eedit]')) && !(await p.$('[data-newentry]')) && !(await p.$('[data-settings]')), 'shiftleader kan registraties aanpassen of instellingen openen');
     assert.ok(!(await p.$('.entry:has-text("Daan") [data-eok]')) && !(await p.$('[data-eno="le2"]')), 'shiftleader kan eigen uren goedkeuren');
+    assert.ok(!(await p.$('[data-corrok="le2"]')), 'shiftleader kan eigen doorgegeven tijd overnemen');
     assert.ok(!/€/.test(await p.textContent('#view')), 'shiftleader ziet bedragen');
     await p.click('[data-eok="le1|approved"]'); await p.waitForSelector('.toast:has-text("inclusief overuren")');
     await p.waitForSelector('[data-corrok="le3"]'); await p.click('[data-corrok="le3"]'); await p.waitForSelector('.toast:has-text("Tijd overgenomen")');

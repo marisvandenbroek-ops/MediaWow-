@@ -928,5 +928,16 @@ select t_ok(t_count('select * from lead_entries(today_nl() - 7, today_nl())') = 
 reset role;
 select t_ok((select corr_status = 'approved' from time_entries where id = '60000000-0000-0000-0000-000000000561'), 'shiftleader neemt doorgegeven tijd over');
 
+\echo '== Update 57: geen afstand, geen directie-uren voor shiftleaders'
+reset role;
+update time_entries set clock_out = clock_in + interval '1 hour' where employee_id = 'a0000000-0000-0000-0000-000000000001' and clock_out is null;
+insert into time_entries (id, employee_id, clock_in, clock_out, status, in_distance_m) values
+  ('60000000-0000-0000-0000-000000000571', 'a0000000-0000-0000-0000-000000000001', now() - interval '100 hours', now() - interval '96 hours', 'pending', 12);
+set role authenticated; select as_user(4);
+select t_ok(not exists (select 1 from lead_entries(today_nl() - 7, today_nl()) v where v ? 'in_distance_m' or v ? 'in_lat'), 'shiftleader ziet geen afstand of locatie');
+select t_fails($q$select lead_decide_entry('60000000-0000-0000-0000-000000000571', 'approved')$q$, 'shiftleader keurt uren van de directie niet goed');
+reset role;
+select t_ok((select status = 'pending' from time_entries where id = '60000000-0000-0000-0000-000000000571'), 'uren directie blijven open');
+
 \echo ''
 \echo 'ALLE DATABASETESTS GESLAAGD'

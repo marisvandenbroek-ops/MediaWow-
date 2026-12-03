@@ -741,12 +741,15 @@ function demoStore() {
     async leadEntries(from, to) {
       if (!canPlan()) return [];
       const a = new Date(parse(from)).toISOString(), b = addDays(parse(to), 1).toISOString();
-      return clone(db.entries.filter(e => e.clock_in >= a && e.clock_in < b)).map(e => { ['in_lat', 'in_lng', 'in_accuracy', 'out_lat', 'out_lng', 'out_accuracy'].forEach(k => delete e[k]); return e; }).sort((x, y) => x.clock_in.localeCompare(y.clock_in));
+      return clone(db.entries.filter(e => e.clock_in >= a && e.clock_in < b)).map(e => { ['in_lat', 'in_lng', 'in_accuracy', 'out_lat', 'out_lng', 'out_accuracy', 'in_distance_m', 'out_distance_m'].forEach(k => delete e[k]); return e; }).sort((x, y) => x.clock_in.localeCompare(y.clock_in));
     },
     async leadDecide(id, status, note, ot) {
       if (!canPlan()) throw new Error('Geen rechten.');
       const e = db.entries.find(x => x.id === id); if (!e) throw new Error('Registratie niet gevonden.');
+      if (!['approved', 'rejected'].includes(status) || (ot && !['approved', 'rejected'].includes(ot))) throw new Error('Ongeldige keuze.');
+      if ((note || '').length > 300) throw new Error('De notitie is te lang.');
       if (e.employee_id === mem && !isMgr()) throw new Error('Je eigen uren keurt de directie goed.');
+      if (!isMgr() && db.employees.find(x => x.id === e.employee_id)?.role === 'manager') throw new Error('Uren van de directie keurt de directie goed.');
       if (!e.clock_out) throw new Error('Deze medewerker is nog ingeklokt.');
       if (e.status !== 'pending') throw new Error('Deze registratie is al beoordeeld.');
       if (status === 'approved' && e.corr_status === 'requested') throw new Error('Beslis eerst over de doorgegeven tijd.');
@@ -759,6 +762,7 @@ function demoStore() {
       if (!canPlan()) throw new Error('Alleen de directie of een shiftleader kan dit.');
       const e = db.entries.find(x => x.id === id); if (!e || e.corr_status !== 'requested') throw new Error('Er staat geen doorgegeven tijd open.');
       if (e.employee_id === mem && !isMgr()) throw new Error('Je eigen uren keurt de directie goed.');
+      if (!isMgr() && db.employees.find(x => x.id === e.employee_id)?.role === 'manager') throw new Error('Uren van de directie keurt de directie goed.');
       const old = { ...e }, n = (note || '').trim() || null;
       if (okay) {
         if (e.status !== 'pending') throw new Error('Deze registratie is al beoordeeld. Pas haar aan met Aanpassen.');
@@ -6077,7 +6081,8 @@ async function viewClockMgr(el) {
   const from = iso(S.week), to = iso(addDays(S.week, 6)), lead = !isMgr();   // lead = shiftleader: goedkeuren, niet aanpassen; eigen uren niet
   const liveLead = async () => (await store.clockedToday()).filter(x => !x.clock_out).map(x => ({ id: 'c' + x.employee_id, employee_id: x.employee_id, clock_in: x.clock_in, clock_out: null, break_started_at: x.on_break ? x.clock_in : null, break_minutes: 0, flags: [] }));
   const [emps0, entries, shifts, open, st, reqsK] = await Promise.all([store.employees(), lead ? store.leadEntries(from, to) : store.entries(from, to), store.shifts(iso(addDays(S.week, -1)), to), lead ? liveLead() : store.openEntries(), store.settings(), store.requests().catch(() => [])]);
-  const mine = x => lead && x.employee_id === S.me.id;
+  const mgrIds = new Set(emps0.filter(e => e.role === 'manager').map(e => e.id));
+  const mine = x => lead && (x.employee_id === S.me.id || mgrIds.has(x.employee_id));   // shiftleader: eigen uren en die van de directie keurt de directie goed
   const emps = sortEmps(emps0);
   const byId = Object.fromEntries(emps.map(e => [e.id, e]));
   const today = todayIso(), now = new Date(), nowM = now.getHours() * 60 + now.getMinutes();
@@ -6111,11 +6116,11 @@ async function viewClockMgr(el) {
         <div><small>Geklokt</small><b>${tHM(x.clock_in)} – ${x.clock_out ? tHM(x.clock_out) : '…'}</b><span>${fmtH(h)} · ${breakOf(x, sh)}\u00a0min pauze${breakPlanned(x, sh) ? ' (standaard)' : ''}${x.in_method ? ` · ${x.in_method === 'wifi' ? ico('wifi') + 'wifi' : ico('pin') + 'gps'}` : ''}</span></div>
         <div><small>Telt mee</small><b class="${p.adjusted ? 'warnc' : ''}">${tHM(p.start)} – ${x.clock_out ? tHM(p.end) : '…'}</b><span>${fmtH(p.hours)}${diff == null ? '' : Math.abs(diff) <= 0.25 ? ' · volgens planning' : ` · ${fmtDiff(diff)} t.o.v. planning`}</span></div>
       </div>
-      ${x.corr_status === 'requested' ? `<div class="corrbox"><strong>✎ ${esc((e.name || '').split(' ')[0])} geeft een andere tijd door: ${tDate(x.corr_in) !== tDate(x.clock_in) ? esc(fmtShort(tDate(x.corr_in))) + ' ' : ''}${tHM(x.corr_in)} – ${tHM(x.corr_out)}${x.corr_break != null ? (Number(x.corr_break) ? ` · ${x.corr_break}\u00a0min pauze` : ' · geen pauze') : ''}</strong><span>“${esc(x.corr_reason || '')}”</span><span class="muted small">Nu geklokt: ${tHM(x.clock_in)} – ${tHM(x.clock_out)}</span><div class="req-actions"><button class="btn sm ok" data-corrok="${x.id}">Tijd overnemen</button><button class="btn sm" data-corrno="${x.id}">Niet overnemen</button></div></div>` : ''}
+      ${x.corr_status === 'requested' ? `<div class="corrbox"><strong>✎ ${esc((e.name || '').split(' ')[0])} geeft een andere tijd door: ${tDate(x.corr_in) !== tDate(x.clock_in) ? esc(fmtShort(tDate(x.corr_in))) + ' ' : ''}${tHM(x.corr_in)} – ${tHM(x.corr_out)}${x.corr_break != null ? (Number(x.corr_break) ? ` · ${x.corr_break}\u00a0min pauze` : ' · geen pauze') : ''}</strong><span>“${esc(x.corr_reason || '')}”</span><span class="muted small">Nu geklokt: ${tHM(x.clock_in)} – ${tHM(x.clock_out)}</span>${mine(x) ? '' : `<div class="req-actions"><button class="btn sm ok" data-corrok="${x.id}">Tijd overnemen</button><button class="btn sm" data-corrno="${x.id}">Niet overnemen</button></div>`}</div>` : ''}
       ${otBox}
       ${flags || x.edited ? `<div class="entry-flags">${flags}${x.edited ? '<span class="pill">aangepast</span>' : ''}</div>` : ''}
       ${x.reason ? `<p class="note">“${esc(x.reason)}”</p>` : ''}${x.manager_note ? `<p class="reply"><strong>Notitie:</strong> ${esc(x.manager_note)}</p>` : ''}
-      ${mine(x) ? (x.status === 'pending' ? '<p class="hint" style="margin:8px 0 0">Je eigen uren keurt de directie goed.</p>' : '') : `<div class="req-actions${x.status === 'pending' && x.overtime_status === 'requested' ? ' ot' : ''}">${x.status === 'pending' && x.corr_status !== 'requested' ? (x.overtime_status === 'requested' ? `<button class="btn sm ok" data-eok="${x.id}|approved">Goedkeuren mét overuren</button><button class="btn sm" data-eok="${x.id}|rejected">Goedkeuren zonder overuren</button>` : `<button class="btn sm ok" data-eok="${x.id}">Goedkeuren</button>`) : ''}${lead ? '' : `<button class="btn sm" data-eedit="${x.id}">Aanpassen</button>`}${x.status === 'pending' && x.clock_out ? `<button class="btn sm danger" data-eno="${x.id}">Afkeuren</button>` : ''}</div>`}
+      ${mine(x) ? (x.status === 'pending' ? '<p class="hint" style="margin:8px 0 0">Deze uren keurt de directie goed.</p>' : '') : `<div class="req-actions${x.status === 'pending' && x.overtime_status === 'requested' ? ' ot' : ''}">${x.status === 'pending' && x.corr_status !== 'requested' ? (x.overtime_status === 'requested' ? `<button class="btn sm ok" data-eok="${x.id}|approved">Goedkeuren mét overuren</button><button class="btn sm" data-eok="${x.id}|rejected">Goedkeuren zonder overuren</button>` : `<button class="btn sm ok" data-eok="${x.id}">Goedkeuren</button>`) : ''}${lead ? '' : `<button class="btn sm" data-eedit="${x.id}">Aanpassen</button>`}${x.status === 'pending' && x.clock_out ? `<button class="btn sm danger" data-eno="${x.id}">Afkeuren</button>` : ''}</div>`}
     </article>`;
   };
 
@@ -6127,7 +6132,7 @@ async function viewClockMgr(el) {
       ${await clockCard(todayShift)}
       <div class="card pad live">
         <h3>Nu aan het werk <span class="muted">(${open.length})</span></h3>
-        ${open.length ? `<ul class="livelist">${open.map(o => { const e = byId[o.employee_id] || {}; return `<li><span class="pulse ${o.break_started_at ? 'brk' : 'on'}"></span><strong>${esc(e.name || '?')}</strong><span class="muted">${o.break_started_at ? 'pauze' : 'sinds ' + tHM(o.clock_in)} · ${fmtDur(entryHours(o))}</span>${(o.flags || []).length ? '<span class="pill warn">buiten locatie</span>' : ''}${lead ? '' : `<button class="linkbtn small" data-eedit="${o.id}">aanpassen</button>`}</li>`; }).join('')}</ul>` : '<p class="hint">Niemand ingeklokt.</p>'}
+        ${open.length ? `<ul class="livelist">${open.map(o => { const e = byId[o.employee_id] || {}; return `<li><span class="pulse ${o.break_started_at ? 'brk' : 'on'}"></span><strong>${esc(e.name || '?')}</strong><span class="muted">${o.break_started_at ? 'pauze' : 'sinds ' + tHM(o.clock_in)}${lead ? '' : ' · ' + fmtDur(entryHours(o))}</span>${(o.flags || []).length ? '<span class="pill warn">buiten locatie</span>' : ''}${lead ? '' : `<button class="linkbtn small" data-eedit="${o.id}">aanpassen</button>`}</li>`; }).join('')}</ul>` : '<p class="hint">Niemand ingeklokt.</p>'}
         ${notIn.length ? `<div class="alert"><strong>Nog niet ingeklokt:</strong> ${notIn.map(s => `${esc(byId[s.employee_id]?.name || '')} (${hm(s.start_time)})`).join(', ')}</div>` : ''}
         ${forgot.length ? `<div class="alert"><strong>Vergeten uit te klokken?</strong> ${forgot.map(o => esc(byId[o.employee_id]?.name || '')).join(', ')} — langer dan 12 uur ingeklokt.</div>` : ''}
       </div>
