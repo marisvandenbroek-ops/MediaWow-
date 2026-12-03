@@ -726,7 +726,7 @@ function demoStore() {
         if (a < ws.getTime() - 3 * 3600e3 || a >= we || b <= ws) throw new Error(`Deze tijden horen niet bij die dienst (${hm(sh.start_time)}–${hm(sh.end_time)}).`);
         if (db.entries.some(t => t.employee_id === mem && matchShift(t, [sh])?.id === sh.id)) throw new Error('Voor deze dienst is al een registratie. Pas die aan met "Tijd klopt niet" of vraag het de directie.');
         if (overlap(null)) throw new Error('Je hebt voor deze tijd al een registratie. Pas die aan met "Tijd klopt niet".');
-        const row = { id: uid(), employee_id: mem, clock_in: a.toISOString(), clock_out: b.toISOString(), break_minutes: pause, break_started_at: null, in_distance_m: null, out_distance_m: null, flags: ['zelf_ingevoerd'], reason: r, status: 'pending', manager_note: null, edited: true };
+        const row = { id: uid(), employee_id: mem, clock_in: a.toISOString(), clock_out: b.toISOString(), break_minutes: pause, break_set: true, break_started_at: null, in_distance_m: null, out_distance_m: null, flags: ['zelf_ingevoerd'], reason: r, status: 'pending', manager_note: null, edited: true };
         if (late(row)) Object.assign(row, { overtime_status: 'requested', overtime_reason: r });
         db.entries.push(row); audit('time_entries', row.id, 'insert', null, row);
       }
@@ -740,7 +740,7 @@ function demoStore() {
       if (okay) {
         if (e.status !== 'pending') throw new Error('Deze registratie is al beoordeeld. Pas haar aan met Aanpassen.');
         if (db.entries.some(t => t.employee_id === e.employee_id && t.id !== e.id && t.status !== 'rejected' && new Date(t.clock_in) < new Date(e.corr_out) && (t.clock_out ? new Date(t.clock_out) : new Date()) > new Date(e.corr_in))) throw new Error('Deze tijden overlappen met een andere registratie.');
-        Object.assign(e, { clock_in: e.corr_in, clock_out: e.corr_out, break_minutes: e.corr_break, break_started_at: null, corr_status: 'approved', edited: true });
+        Object.assign(e, { clock_in: e.corr_in, clock_out: e.corr_out, break_minutes: e.corr_break, break_set: true, break_started_at: null, corr_status: 'approved', edited: true });
         const sh = matchShift(e, db.shifts.filter(y => y.employee_id === e.employee_id && y.published));
         const late = sh && new Date(e.clock_out) - shiftWindow(sh)[1] > (db.settings.plan_margin_min ?? 5) * 60e3;
         if (late && e.overtime_status !== 'approved') Object.assign(e, { overtime_status: 'requested', overtime_reason: e.overtime_reason || e.corr_reason });
@@ -3137,16 +3137,16 @@ async function resolveConflicts(c0, how) {
 
 /* ================= Werktijd doorgeven (medewerker) ================= */
 // Een medewerker past zijn tijden niet zelf aan: hij geeft ze door en de directie neemt ze over (of niet)
-function corrDialog({ entry, shift }) {
+function corrDialog({ entry, shift, sh }) {
   const ds = entry ? tDate(entry.clock_in) : shift.date;
   const st0 = entry ? tHM(new Date(entry.corr_in || entry.clock_in)) : hm(shift.start_time);
   const en0 = entry ? (entry.flags || []).includes('auto_uit') && !entry.corr_out ? '' : tHM(new Date(entry.corr_out || entry.clock_out)) : hm(shift.end_time);
-  const br0 = entry ? (entry.corr_break ?? entry.break_minutes ?? 0) : Number(shift.break_minutes) || 0;
+  const br0 = entry ? (entry.corr_break ?? breakOf(entry, sh)) : (() => { const [a, b] = shiftWindow(shift); return breakOf({ clock_in: a, clock_out: b, break_minutes: 0 }, shift); })();
   const was = entry ? `${tHM(entry.clock_in)} – ${tHM(entry.clock_out)}` : '';
   openDialog(entry ? 'Tijd klopt niet' : 'Gewerkt, maar niet geklokt', `
     <p class="hint" style="margin-top:0"><strong>${esc(fmtLong(ds))}</strong>${was ? ` · nu geklokt: ${was}${(entry.flags || []).includes('auto_uit') ? ' (automatisch uitgeklokt)' : ''}` : ` · dienst ${hm(shift.start_time)} – ${hm(shift.end_time)}`}</p>
     <div class="row2"><label class="field">Begonnen om<input type="time" name="start" value="${esc(st0)}" required></label><label class="field">Klaar om<input type="time" name="end" value="${esc(en0)}" required></label></div>
-    <label class="field">Pauze (minuten)<input type="number" name="brk" min="0" max="180" step="5" inputmode="numeric" value="${esc(String(br0))}"></label>
+    <label class="field">Pauze (minuten)<input type="number" name="brk" min="0" max="180" step="5" inputmode="numeric" value="${esc(String(br0))}"><small class="hint">Geen pauze gehad? Zet hier 0.</small></label>
     <label class="field">Waarom klopt het niet?<input name="reason" maxlength="300" required placeholder="${entry ? 'Bijv. doorgewerkt tot 21:30, vergeten uit te klokken' : 'Bijv. telefoon was leeg'}"></label>
     <p class="hint">De directie krijgt een melding en neemt je tijd over of niet. Werkte je langer dan gepland, dan telt dat als overuren en keurt de directie die apart goed.</p>
     <div class="dlg-foot"><button type="button" class="btn" data-close>Annuleren</button><button class="btn primary" value="save">Doorgeven</button></div>`, {
@@ -3200,7 +3200,7 @@ async function viewMyHours(el) {
     <p class="hint">Rooster is leidend: te vroeg inklokken of later uitklokken telt alleen mee als de directie overuren goedkeurt.</p>`;
   el.onclick = ev => {
     const b = ev.target.closest('[data-mm]'); if (b) { const d = new Date(y, m - 1 + Number(b.dataset.mm), 1); S.mhMonth = iso(d).slice(0, 7); return rerender(); }
-    const c = ev.target.closest('[data-corr]'); if (c) { const x = ents.find(e => e.id === c.dataset.corr); if (x) corrDialog({ entry: x }); return; }
+    const c = ev.target.closest('[data-corr]'); if (c) { const x = ents.find(e => e.id === c.dataset.corr); if (x) corrDialog({ entry: x, sh: matchShift(x, shifts) }); return; }
     const cs = ev.target.closest('[data-corrshift]'); if (cs) { const x = mineS.find(e => e.id === cs.dataset.corrshift); if (x) corrDialog({ shift: x }); }
   };
 }
@@ -5561,8 +5561,16 @@ function shiftWindow(sh) {
 // Tijd die meetelt. "Planning is leidend": te vroeg inklokken en na het einde uitklokken tellen niet mee,
 // behalve goedgekeurde overuren. De echte kloktijden blijven altijd bewaard.
 // Pauze die meetelt: wat er geklokt is, of (niet geklokt) de geplande pauze van de dienst
-const breakOf = (x, sh) => (Number(x.break_minutes) || 0) > 0 ? Number(x.break_minutes) : (sh ? Number(sh.break_minutes) || 0 : 0);
-const breakPlanned = (x, sh) => !(Number(x.break_minutes) > 0) && !!sh && Number(sh.break_minutes) > 0;
+const PAUZE_VANAF_H = 5.5;   // korter gewerkt: geen geplande pauze aftrekken (Arbeidstijdenwet: pauze pas verplicht na 5,5 uur)
+const breakGiven = x => !!x.break_set || (Number(x.break_minutes) || 0) > 0;
+const breakOf = (x, sh) => {
+  if (breakGiven(x)) return Number(x.break_minutes) || 0;
+  const pb = sh ? Number(sh.break_minutes) || 0 : 0;
+  if (!pb) return 0;
+  const span = ((x.clock_out ? new Date(x.clock_out) : new Date()) - new Date(x.clock_in)) / 3600000;
+  return span > PAUZE_VANAF_H ? pb : 0;
+};
+const breakPlanned = (x, sh) => !breakGiven(x) && breakOf(x, sh) > 0;
 function paidOf(x, sh, st = {}) {
   const cin = new Date(x.clock_in), cout = x.clock_out ? new Date(x.clock_out) : null;
   let start = cin, end = cout;
@@ -5836,7 +5844,7 @@ function entryDialog(e, emps, defaults = {}) {
       <label class="field">Uit<input type="time" name="out" value="${e.clock_out ? tHM(e.clock_out) : defaults.end || ''}"></label>
     </div>
     <div class="row keep">
-      <label class="field">Pauze (min)<input type="number" name="break_minutes" min="0" step="5" value="${e.break_minutes ?? defaults.pauze ?? 0}"></label>
+      <label class="field">Pauze (min)<input type="number" name="break_minutes" min="0" step="5" value="${e.id ? breakOf(e, defaults.sh) : defaults.pauze ?? 0}"></label>
       <label class="field">Status<select name="status">${['pending', 'approved', 'rejected'].map(k => `<option value="${k}" ${(e.status === k || (k === 'approved' && (isNew || e.status === 'open'))) ? 'selected' : ''}>${ESTATUS[k]}</option>`).join('')}</select></label>
     </div>
     <label class="field">Overuren (na einde dienst)<select name="overtime_status">${[['', 'Geen'], ['requested', 'Aangevraagd'], ['approved', 'Goedgekeurd'], ['rejected', 'Afgekeurd']].map(([k, l]) => `<option value="${k}" ${(e.overtime_status || '') === k ? 'selected' : ''}>${l}</option>`).join('')}</select></label>
@@ -5858,7 +5866,7 @@ function entryDialog(e, emps, defaults = {}) {
       const same = (ts, d2) => ts && d2 && tHM(ts) === tHM(d2) && Math.abs(new Date(ts) - d2) < 60000;
       const cinIso = same(e.clock_in, cin) ? e.clock_in : cin.toISOString();
       const coutIso = cout ? (same(e.clock_out, cout) ? e.clock_out : cout.toISOString()) : null;
-      const payload = { clock_in: cinIso, clock_out: coutIso, break_minutes: Number(fd.get('break_minutes')) || 0, break_started_at: null, status: cout ? fd.get('status') : 'open', manager_note: fd.get('manager_note').trim() || null, overtime_status: fd.get('overtime_status') || null };
+      const payload = { clock_in: cinIso, clock_out: coutIso, break_minutes: Number(fd.get('break_minutes')) || 0, break_set: true, break_started_at: null, status: cout ? fd.get('status') : 'open', manager_note: fd.get('manager_note').trim() || null, overtime_status: fd.get('overtime_status') || null };
       if (isNew) payload.employee_id = fd.get('employee_id'); else payload.id = e.id;
       await store.saveEntry(payload); toast('Registratie opgeslagen'); rerender();
     },
@@ -5970,7 +5978,7 @@ async function viewClockMgr(el) {
     if (ev.target.closest('[data-newentry]')) return entryDialog({}, emps.filter(e => e.active !== false), { date: today });
     const cf = ev.target.closest('[data-cf]'); if (cf) { S.clockFilter = cf.dataset.cf; return rerender(); }
     const all = [...entries, ...open];
-    const ed = ev.target.closest('[data-eedit]'); if (ed) return entryDialog(all.find(x => x.id === ed.dataset.eedit), emps);
+    const ed = ev.target.closest('[data-eedit]'); if (ed) { const x = all.find(y => y.id === ed.dataset.eedit); return entryDialog(x, emps, { sh: x && matchShift(x, shifts) }); }
     const cok = ev.target.closest('[data-corrok]');
     if (cok) { try { await store.decideCorrection(cok.dataset.corrok, true); toast('Tijd overgenomen. Keur de uren daarna goed.'); } catch (x) { toast(errMsg(x), 'error'); } return rerender(); }
     const cno = ev.target.closest('[data-corrno]');

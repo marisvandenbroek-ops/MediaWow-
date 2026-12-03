@@ -862,5 +862,18 @@ select t_fails($q$select request_correction(null, '50000000-0000-0000-0000-00000
   'na afkeuren dezelfde dienst niet opnieuw indienen');
 reset role;
 
+\echo '== Update 54: pauze opgeven'
+select t_ok((select break_set and break_minutes = 0 from time_entries where id = '60000000-0000-0000-0000-000000000043'),
+  'overgenomen tijd met 0 min pauze telt als opgegeven pauze (geen geplande pauze meer)');
+select t_ok((select not break_set from time_entries where id = '60000000-0000-0000-0000-000000000041'), 'nieuwe registratie heeft geen opgegeven pauze');
+set role authenticated; select as_user(1);
+update time_entries set break_minutes = 0, break_set = true where id = '60000000-0000-0000-0000-000000000041';
+reset role;
+select t_ok((select break_set from time_entries where id = '60000000-0000-0000-0000-000000000041'), 'directie kan geen pauze vastleggen');
+set role authenticated; select as_user(3);
+do $$ begin update time_entries set break_set = false where id = '60000000-0000-0000-0000-000000000041'; exception when others then null; end $$;
+reset role;
+select t_ok((select break_set from time_entries where id = '60000000-0000-0000-0000-000000000041'), 'medewerker kan pauze niet zelf aanpassen');
+
 \echo ''
 \echo 'ALLE DATABASETESTS GESLAAGD'

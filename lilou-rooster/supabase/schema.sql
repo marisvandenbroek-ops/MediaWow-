@@ -3120,6 +3120,7 @@ alter table public.time_entries add column if not exists corr_break int;
 alter table public.time_entries add column if not exists corr_reason text;
 alter table public.time_entries add column if not exists corr_status text;
 alter table public.time_entries add column if not exists corr_at timestamptz;
+alter table public.time_entries add column if not exists break_set boolean not null default false;   -- update 54
 alter table public.time_entries drop constraint if exists time_entries_corr_status_chk;
 alter table public.time_entries add constraint time_entries_corr_status_chk check (corr_status in ('requested', 'approved', 'rejected', 'closed'));
 
@@ -3187,8 +3188,8 @@ begin
                  and t.clock_in < p_out and coalesce(t.clock_out, now()) > p_in) then
       raise exception 'Je hebt voor deze tijd al een registratie. Pas die aan met "Tijd klopt niet".';
     end if;
-    insert into public.time_entries (employee_id, clock_in, clock_out, break_minutes, flags, reason, status, edited)
-    values (me, p_in, p_out, b, array['zelf_ingevoerd'], r, 'pending', true)
+    insert into public.time_entries (employee_id, clock_in, clock_out, break_minutes, break_set, flags, reason, status, edited)
+    values (me, p_in, p_out, b, true, array['zelf_ingevoerd'], r, 'pending', true)
     returning * into e;
     x := public.entry_shift(e);
     if x.id is distinct from s.id then raise exception 'Deze tijden horen niet bij die dienst.'; end if;
@@ -3222,7 +3223,7 @@ begin
                  and t.clock_in < e.corr_out and coalesce(t.clock_out, now()) > e.corr_in) then
       raise exception 'Deze tijden overlappen met een andere registratie.';
     end if;
-    update public.time_entries set clock_in = corr_in, clock_out = corr_out, break_minutes = corr_break, break_started_at = null,
+    update public.time_entries set clock_in = corr_in, clock_out = corr_out, break_minutes = corr_break, break_set = true, break_started_at = null,
            corr_status = 'approved', edited = true
      where id = e.id returning * into e;
     x := public.entry_shift(e);
