@@ -1901,11 +1901,13 @@ async function viewMeer(el) {
       ${row('data-mphones', ico('phone'), 'Telefoonlijst', 'Collega\'s bellen of appen')}
       ${row('data-mnood', ico('alert'), 'Noodnummers', '112, gaslucht, huisartsenpost')}
       ${row('data-mrules', ico('book'), 'Afspraken', 'Hoe we werken bij ' + esc(CFG.bedrijf || 'ons'))}
+      ${row('data-mlang data-noi18n', '<span aria-hidden="true" style="font-size:18px">🌐</span>', LANG === 'en' ? 'Nederlands' : 'English', LANG === 'en' ? 'Zet de app in het Nederlands' : 'Show the app in English')}
     </div>
     <div class="card meer-list meer-out">${row('data-mout', ICON.logout, 'Uitloggen', '')}</div>`;
   el.onclick = ev => {
     const g = ev.target.closest('[data-mgo]'); if (g) return go(g.dataset.mgo);
     if (ev.target.closest('[data-mrules]')) return rulesViewer();
+    if (ev.target.closest('[data-mlang]')) return setLang(LANG === 'en' ? 'nl' : 'en');
     if (ev.target.closest('[data-mnood]')) return noodDialog();
     if (ev.target.closest('[data-mprofile]')) return profileDialog();
     if (ev.target.closest('[data-mphones]')) return phonesDialog();
@@ -5757,12 +5759,13 @@ function askOvertime(plannedEnd, overMin) {
     let answer = null;
     const dlg = openDialog('Heb je langer gewerkt?', `
       <p style="margin:0">Je dienst eindigde om <strong>${tHM(plannedEnd)}</strong>. Het is nu ${tHM(new Date())} (${overMin} min later).</p>
-      <label class="otchoice"><input type="radio" name="ot" value="nee" checked><span><strong>Nee</strong> — ik ben om ${tHM(plannedEnd)} gestopt met werken</span></label>
+      <label class="otchoice"><input type="radio" name="ot" value="nee"><span><strong>Nee</strong> — ik ben om ${tHM(plannedEnd)} gestopt met werken</span></label>
       <label class="otchoice"><input type="radio" name="ot" value="ja"><span><strong>Ja</strong> — ik heb langer gewerkt</span></label>
       <label class="field" data-otwhy hidden>Wat heb je gedaan? (de directie beoordeelt dit)<textarea name="why" placeholder="Bijv. laatste tafel bleef lang, kassa opgemaakt"></textarea></label>
       <div class="dlg-foot"><button type="button" class="btn" data-close>Annuleren</button><button class="btn primary" value="save">Uitklokken</button></div>`, {
       onReady(d) { const f = $('form', d); f.addEventListener('change', () => { $('[data-otwhy]', d).hidden = f.ot.value !== 'ja'; }); },
       onSubmit(fd) {
+        if (!fd.get('ot')) throw new Error('Kies Ja of Nee.');
         if (fd.get('ot') === 'ja') { const w = (fd.get('why') || '').trim(); if (!w) throw new Error('Vul in wat je hebt gedaan.'); answer = w; }
         else answer = '';
       },
@@ -6172,9 +6175,157 @@ async function viewClockMgr(el) {
   };
 }
 
+/* ================= English (per toestel aan te zetten via Meer > English) ================= */
+// De app is in het Nederlands geschreven. Staat de taal op Engels, dan vertaalt deze laag de vaste teksten op het scherm
+// (knoppen, kopjes, meldingen, vensters). Ingevoerde inhoud zoals lijsten, notities en namen blijft zoals hij is.
+const LANG = (() => { try { return localStorage.getItem('lilou-lang') === 'en' ? 'en' : 'nl'; } catch (e) { return 'nl'; } })();
+const setLang = l => { try { localStorage.setItem('lilou-lang', l); } catch (e) { /* ignore */ } location.reload(); };
+const EN = {
+  // menu en schermen
+  'Mijn rooster': 'My schedule', 'Rooster': 'Schedule', 'Diensten': 'Shifts', 'Lijsten': 'Checklists', 'Verlof': 'Time off', 'Team': 'Team',
+  'Beschikbaar': 'Availability', 'Menukaarten': 'Menus', 'Meer': 'More', 'Klokken': 'Clock', 'Planning': 'Planning', 'Mijn uren': 'My hours',
+  'Meldingen': 'Notifications', 'Mijn profiel': 'My profile', 'Uitloggen': 'Log out', 'Hoofdmenu': 'Main menu', 'Weergave': 'View', 'Vastgezet': 'Pinned',
+  'Onderdelen': 'Sections', 'Handig': 'Useful', 'Telefoonlijst': 'Phone list', "Collega's bellen of appen": 'Call or message colleagues',
+  "Collega's die hun nummer delen, met Bellen en WhatsApp": 'Colleagues who share their number, with Call and WhatsApp',
+  'Noodnummers': 'Emergency numbers', '112, gaslucht, huisartsenpost': '112, gas smell, out-of-hours doctor', 'Afspraken': 'Agreements',
+  'Hoe we werken bij Lilou': 'How we work at Lilou', 'Het rooster van iedereen': "Everyone's schedule", 'Wanneer je kunt werken': 'When you can work',
+  'Menu, lunch, bites en wijn': 'Menu, lunch, bites and wine', 'Gewerkt en goedgekeurd': 'Worked and approved', 'Vrij vragen': 'Ask for time off',
+  'Per week, met je kloktijden en wat is goedgekeurd': 'Per week, with your clock times and what is approved',
+  'Snel even kijken wat er op de kaart staat': "Quick look at what's on the menu", 'Bediening': 'Floor', 'Keuken': 'Kitchen', 'Bar': 'Bar', 'Afwas': 'Dishwashing',
+  'Shiftleader': 'Shift leader', 'Directie': 'Management', 'directie': 'management',
+  // startscherm
+  'Agenda': 'Calendar', 'Ik ben ziek': "I'm sick", 'Ik ben weer beter': "I'm better again", 'Geen dienst vandaag': 'No shift today', 'Geen dienst vandaag.': 'No shift today.',
+  'Geniet van je vrije dag.': 'Enjoy your day off.', 'Toch aan het werk? Inklokken': 'Working anyway? Clock in', 'Lees de afspraken van Lilou': "Read Lilou's agreements",
+  'Lees ze rustig door en tik onderaan op Gelezen en akkoord.': 'Read them carefully and tap Read and agreed at the bottom.', 'Lezen': 'Read',
+  'Gelezen': 'Read', 'nieuw': 'new', 'Vastgezet:': 'Pinned:', 'Deze week': 'This week', 'uur': 'hours', 'nog over': 'left', 'Vrij': 'Off', 'Niets gepland': 'Nothing planned',
+  'plan je vakantie': 'plan your holiday', 'Week': 'Week', 'Maand': 'Month', 'Ruilen of overdragen': 'Swap or hand over', 'Mijn beschikbaarheid': 'My availability',
+  'Doorgeven ›': 'Submit ›', 'Volgende week': 'Next week', 'Vorige week': 'Previous week', 'Week erna': 'Week after', '✓ doorgegeven': '✓ submitted', 'hele dag': 'all day',
+  'niet': 'not', 'beschikbaar': 'available', 'nog niet doorgegeven': 'not submitted yet', 'Vandaag aan het werk': 'Working today', 'klaar': 'done', 'nu': 'now',
+  'Vandaag': 'Today', 'Lijsten vandaag': "Today's checklists", 'Avonddienst': 'Evening shift', 'Dagdienst': 'Day shift', 'Lunchdienst': 'Lunch shift',
+  'Dagrapport': 'Day report', 'Hoe ging de dienst?': 'How did the shift go?', 'Vul na de dienst het dagrapport in voor de directie': 'Fill in the day report for management after the shift',
+  'Jij': 'You', 'Leiding vandaag': 'In charge today', 'werkt vandaag': 'working today', 'Bel': 'Call', 'App': 'Message',
+  // klokken
+  'Inklokken': 'Clock in', 'Uitklokken': 'Clock out', 'Pauze stoppen': 'End break', 'Niet ingeklokt': 'Not clocked in', 'Je dienst zit erop': 'Your shift is over',
+  'Geen dienst gepland vandaag': 'No shift planned today', 'Toch weer aan het werk? Inklokken': 'Back at work? Clock in', 'over je eindtijd': 'past your end time',
+  'Klokken kan op de wifi van de zaak, of op locatie via gps.': "You can clock in on the restaurant's wifi, or on location via GPS.",
+  'Bij in- en uitklokken wordt gecontroleerd of je op de werklocatie bent.': 'When clocking in and out, we check that you are at work.',
+  'Wifi controleren…': 'Checking wifi…', 'Locatie bepalen…': 'Finding location…', 'Ingeklokt. Bon service!': 'Clocked in. Bon service!',
+  'Pauze gestart. Bon appétit!': 'Break started. Bon appétit!', 'Pauze gestopt': 'Break ended',
+  'Heb je langer gewerkt?': 'Did you work longer?', 'Je dienst eindigde om': 'Your shift ended at', 'Nee': 'No', 'Ja': 'Yes',
+  '— ik heb langer gewerkt': '— I worked longer (overtime)', 'Wat heb je gedaan? (de directie beoordeelt dit)': 'What did you do? (this will be reviewed)',
+  'Vul in wat je hebt gedaan.': 'Please fill in what you did.', 'Kies Ja of Nee.': 'Choose Yes or No.', 'Bijv. laatste tafel bleef lang, kassa opgemaakt': 'E.g. last table stayed long, cashed up',
+  'Uitklokken buiten locatie': 'Clock out away from work', 'Inklokken buiten locatie': 'Clock in away from work', 'Toch uitklokken': 'Clock out anyway', 'Toch inklokken': 'Clock in anyway',
+  'Waarom klok je niet op de werklocatie? (de directie ziet dit)': 'Why are you not clocking at work? (management sees this)',
+  'Bijv. catering op locatie, inkoop bij de groothandel': 'E.g. catering on location, shopping at the wholesaler',
+  'Je zit niet op de wifi van de zaak en je locatie is onbekend. Verbind met de wifi of zet locatievoorzieningen aan.': "You are not on the restaurant's wifi and your location is unknown. Connect to the wifi or turn on location services.",
+  'Locatie onbekend. Zet locatievoorzieningen aan om te klokken.': 'Location unknown. Turn on location services to clock in or out.',
+  'Je bent al ingeklokt.': 'You are already clocked in.', 'Je bent niet ingeklokt.': 'You are not clocked in.', 'Er loopt geen pauze.': 'No break is running.',
+  'Vergeet niet uit te klokken': "Don't forget to clock out", 'Automatisch uitgeklokt': 'Clocked out automatically', 'Je dienst begint binnenkort': 'Your shift starts soon',
+  // mijn uren
+  'Je gewerkte tijd volgens het klokken. Klopt een tijd niet, of vergat je te klokken? Geef het hier door; de directie of een shiftleader keurt het goed.': "Your worked time according to the clock. Is a time wrong, or did you forget to clock? Submit it here; management or a shift leader will approve it.",
+  'Gewerkt deze maand': 'Worked this month', 'Waarvan goedgekeurd': 'Of which approved', 'Contract': 'Contract', 'Goedgekeurd': 'Approved', 'Te controleren': 'To be checked',
+  'Afgekeurd': 'Rejected', 'Tijd klopt niet': 'Time is wrong', '(volgens rooster)': '(according to schedule)', 'Vorige maand': 'Previous month', 'Volgende maand': 'Next month',
+  'Rooster is leidend: te vroeg inklokken of later uitklokken telt alleen mee als de directie overuren goedkeurt.': 'The schedule counts: clocking in early or out late only counts if overtime is approved.',
+  'Niet geklokt': 'Not clocked', 'Tijden doorgeven': 'Submit times', 'Gewerkt, maar niet geklokt': 'Worked, but not clocked',
+  'Je stond ingeroosterd, maar er is geen kloktijd. Heb je gewerkt? Geef je tijden door.': 'You were scheduled, but there is no clock time. Did you work? Submit your times.',
+  'Begonnen om': 'Started at', 'Klaar om': 'Finished at', 'Pauze (minuten)': 'Break (minutes)', 'Geen pauze gehad? Zet hier 0.': 'No break? Enter 0 here.',
+  'Waarom klopt het niet?': 'Why is it wrong?', 'Waarom niet geklokt?': "Why didn't you clock?", 'Annuleren': 'Cancel', 'Doorgeven': 'Submit', 'Sluiten': 'Close', 'Opslaan': 'Save',
+  'Versturen': 'Send', 'Oké': 'OK', 'Verwijderen': 'Delete', 'Bewerken': 'Edit', 'Terug': 'Back',
+  'De directie en de shiftleaders krijgen een melding en nemen je tijd over of niet. Eerder begonnen of langer gewerkt dan gepland? Dat telt als overuren; schrijf erbij waarom, dat wordt apart goedgekeurd.': 'Management and the shift leaders get a notification and accept your time or not. Started earlier or worked longer than planned? That counts as overtime; write down why, it is approved separately.',
+  'Bijv. doorgewerkt tot 21:30, vergeten uit te klokken': 'E.g. worked until 21:30, forgot to clock out', 'Bijv. telefoon was leeg': 'E.g. phone battery was dead',
+  'Overuren goedgekeurd': 'Overtime approved', 'Overuren niet goedgekeurd': 'Overtime not approved', 'Doorgegeven tijd overgenomen': 'Submitted time accepted',
+  'Schrijf kort op waarom de tijd niet klopt.': 'Briefly write why the time is wrong.', 'De eindtijd moet na de begintijd liggen.': 'The end time must be after the start time.',
+  'Je kunt geen tijd in de toekomst doorgeven.': 'You cannot submit a time in the future.', 'De pauze klopt niet.': 'The break is not right.',
+  'Werktijd aangepast': 'Working time changed', 'Werktijd niet aangepast': 'Working time not changed', 'Je doorgegeven tijd is niet overgenomen.': 'Your submitted time was not accepted.',
+  // ziek, verlof, ruilen, beschikbaarheid
+  'Eerst bellen.': 'Call first.', 'Bel zo snel mogelijk, en uiterlijk 2 uur voor je dienst, met de directie. Een melding in de app alleen is niet genoeg.': 'Call management as soon as possible, at the latest 2 hours before your shift. A message in the app alone is not enough.',
+  'Ziek vanaf': 'Sick from', 'Verwacht tot en met': 'Expected until', 'Ik weet nog niet hoe lang: ziek tot ik me beter meld': "I don't know how long yet: sick until I report better",
+  'Ben je weer beter, tik dan op je startscherm op': 'When you are better, tap on your home screen', '. Je blijft tot dan ziek gemeld, ook morgen.': '. Until then you stay reported sick, also tomorrow.',
+  'Opmerking': 'Note', 'Vertel hier niet wat je hebt. Medische informatie hoort niet in de app.': "Don't say what is wrong with you here. Medical information does not belong in the app.",
+  'Ziekmelding versturen': 'Send sick report', 'Optioneel, bv. dat je al gebeld hebt': 'Optional, e.g. that you already called',
+  'Verlof aanvragen': 'Request time off', 'Mijn tegoeden': 'My balance', 'Opgenomen': 'Taken', 'Aangevraagd': 'Requested', 'Nog te plannen': 'Left to plan', 'nog te plannen': 'left to plan',
+  'In behandeling': 'Pending', 'Vakantie': 'Holiday', 'Openstaand': 'Open', 'Vrije dag': 'Day off', 'Paar uur vrij': 'A few hours off', 'Niet beschikbaar': 'Not available',
+  'Soort': 'Type', 'Van': 'From', 'Tot': 'To', 'Tot en met': 'Until', 'Deel van de dag': 'Part of the day', '(optioneel)': '(optional)', 'Toelichting': 'Explanation',
+  'Hele dag of een deel': 'Whole day or part', 'Bijv. bruiloft van mijn zus': "E.g. my sister's wedding", 'Bijv. verjaardag, tentamen': 'E.g. birthday, exam',
+  'Welke dienst?': 'Which shift?', 'Aan wie?': 'To whom?', 'Iedereen — wie het eerst reageert': 'Everyone — whoever responds first', 'In ruil voor (optioneel)': 'In exchange for (optional)',
+  'Niets — alleen overdragen': 'Nothing — just hand over', 'Je collega moet accepteren; daarna keurt een shiftleader of de directie het goed. Pas dan verandert het rooster.': 'Your colleague must accept; then a shift leader or management approves it. Only then does the schedule change.',
+  'Beschikbaarheid': 'Availability', 'Geef per week door wanneer je kunt werken. De directie ziet dit bij het plannen.': 'Submit per week when you can work. Management sees this when planning.',
+  'Hele week beschikbaar': 'Available all week', 'Zet het schuifje aan op dagen dat je kunt en vul de tijden in. Uit = niet beschikbaar.': 'Turn the switch on for days you can work and fill in the times. Off = not available.',
+  'Hele dag': 'All day', 'Ook': 'Also', '4 weken vooruit': '4 weeks ahead', 'Opmerking, bijv. pas vanaf 18:00': 'Note, e.g. only from 18:00',
+  'Teamrooster': 'Team schedule', 'Het gepubliceerde rooster van het hele team.': 'The published schedule of the whole team.', 'Avond': 'Evening', 'Dag': 'Day', 'Tussen': 'Mid',
+  'Alle actuele kaarten: menukaart, lunch, bites, wijn en het seizoensmenu. Tik om te openen.': 'All current menus: menu, lunch, bites, wine and the seasonal menu. Tap to open.',
+  'Menukaart': 'Menu', 'Lunch': 'Lunch', 'Wijnkaart': 'Wine list', 'Bites': 'Bites', 'Zet in mijn agenda': 'Add to my calendar', 'Eenmalig bestand downloaden': 'Download file once',
+  'Open dienst beschikbaar': 'Open shift available', 'Dienst aangeboden': 'Shift offered', 'Nieuw rooster': 'New schedule', 'Alles gelezen': 'Mark all read', 'zojuist': 'just now',
+  'Gelezen en akkoord': 'Read and agreed', 'Nieuwe afspraken': 'New agreements', 'Alle afspraken lezen': 'Read all agreements', 'Melding': 'Report',
+  'Registraties vandaag': "Today's records", 'Nog niets geregistreerd.': 'Nothing recorded yet.', 'Kerntemp.': 'Core temp.', 'Deze maand': 'This month',
+  'Dienst ruilen of overdragen': 'Swap or hand over a shift', 'Vink af wat je gedaan hebt. Je naam en de tijd worden bewaard.': 'Tick off what you have done. Your name and the time are saved.',
+  'Wanneer je wel of niet kunt werken geef je per week door bij': 'You submit when you can or cannot work per week under',
+  'Vult de komende 4 weken met dit patroon, alleen op dagen die nog leeg zijn': 'Fills the next 4 weeks with this pattern, only on days that are still empty',
+  'Opnieuw proberen': 'Try again', 'Laden…': 'Loading…', 'Er ging iets mis bij het laden:': 'Something went wrong while loading:',
+};
+const EN_DAY = { ma: 'Mon', di: 'Tue', wo: 'Wed', do: 'Thu', vr: 'Fri', za: 'Sat', zo: 'Sun', maandag: 'Monday', dinsdag: 'Tuesday', woensdag: 'Wednesday', donderdag: 'Thursday', vrijdag: 'Friday', zaterdag: 'Saturday', zondag: 'Sunday' };
+const EN_MON = { jan: 'Jan', feb: 'Feb', mrt: 'Mar', apr: 'Apr', mei: 'May', jun: 'Jun', jul: 'Jul', aug: 'Aug', sep: 'Sep', okt: 'Oct', nov: 'Nov', dec: 'Dec',
+  januari: 'January', februari: 'February', maart: 'March', april: 'April', juni: 'June', juli: 'July', augustus: 'August', september: 'September', oktober: 'October', november: 'November', december: 'December' };
+const enDate = s => s.replace(/\b(maandag|dinsdag|woensdag|donderdag|vrijdag|zaterdag|zondag|ma|di|wo|do|vr|za|zo)\b/gi, w => { const v = EN_DAY[w.toLowerCase()]; return w[0] === w[0].toUpperCase() ? v : v; })
+  .replace(/\b(januari|februari|maart|april|mei|juni|juli|augustus|september|oktober|november|december|jan|feb|mrt|apr|jun|jul|aug|sep|okt|nov|dec)\b/gi, w => EN_MON[w.toLowerCase()] || w);
+const DATE_RX = /^(?:(?:maandag|dinsdag|woensdag|donderdag|vrijdag|zaterdag|zondag|ma|di|wo|do|vr|za|zo) )?\d{1,2}(?: (?:januari|februari|maart|april|mei|juni|juli|augustus|september|oktober|november|december|jan|feb|mrt|apr|mei|jun|jul|aug|sep|okt|nov|dec)(?: \d{4})?)?$/i;
+const EN_RX = [
+  [/^(\d+(?:,\d+)?) u (\d+) min$/, '$1 h $2 min'], [/^(\d+(?:,\d+)?) u$/, '$1 h'], [/^(\d+(?:,\d+)?) u\/week$/, '$1 h/week'],
+  [/^(\d+) diensten$/, '$1 shifts'], [/^1 dienst$/, '1 shift'], [/^(\d+) mensen$/, '$1 people'], [/^(\d+) uur geleden$/, '$1 hours ago'], [/^(\d+) min geleden$/, '$1 min ago'],
+  [/^Ingeklokt om (\d\d:\d\d)$/, 'Clocked in at $1'], [/^Ingeklokt sinds (\d\d:\d\d)$/, 'Clocked in since $1'], [/^Pauze sinds (\d\d:\d\d)$/, 'On break since $1'],
+  [/^\. Het is nu (\d\d:\d\d) \((\d+) min later\)\.$/, '. It is now $1 ($2 min later).'], [/^— ik ben om (\d\d:\d\d) gestopt met werken$/, '— I stopped working at $1 (no overtime)'],
+  [/^Je dienst eindigde om (\d\d:\d\d)\. Werk je langer door\? Prima, klok uit zodra je klaar bent\.$/, 'Your shift ended at $1. Working longer? Fine, clock out as soon as you are done.'],
+  [/^Uitgeklokt\. (.*)$/, 'Clocked out. $1'], [/^(.+) gewerkt$/, (m, a) => (tr1(a) ?? a) + ' worked'], [/^Met (.+)$/, m => 'With ' + m.slice(4).replace(/ en /g, ' and ')],
+  [/^(.+) · met (.+)$/, (m, a, b) => `${tr1(a) ?? a} · with ${b.replace(/ en /g, ' and ')}`], [/^· nu geklokt: (.*)$/, '· clocked now: $1'],
+  [/^Gepland was (.*)$/, 'Planned: $1'], [/^Je dienst vandaag: (.*)$/, 'Your shift today: $1'], [/^Volgende: (.*)$/, m => 'Next: ' + m.slice(10).replace('morgen', 'tomorrow').replace('avonddienst', 'evening shift').replace('dagdienst', 'day shift')],
+  [/^wk (\d+) · (.*)$/, (m, n, d) => `wk ${n} · ${enDate(d)}`], [/^(.*) · wk (\d+)$/, (m, d, n) => `${enDate(d)} · wk ${n}`], [/^Week (\d+)$/, 'Week $1'],
+  [/^uiterlijk (.*)$/, (m, d) => 'by ' + enDate(d)], [/^Bijgewerkt (.*)$/, (m, d) => 'Updated ' + enDate(d)], [/^✓ (\d+) van (\d+) dagen doorgegeven$/, '✓ $1 of $2 days submitted'],
+  [/^Beschikbaar vanaf (.*)$/, (m, d) => 'Available from ' + enDate(d)], [/^Beschikbaar tot (.*)$/, (m, d) => 'Available until ' + enDate(d)], [/^(\w+) beschikbaar$/, (m, d) => enDate(d) + ' available'],
+  [/^Opmerking (\w+)$/, (m, d) => 'Note ' + enDate(d)], [/^(\d+) pers · (.*)$/, (m, n, h) => `${n} people · ${tr1(h) ?? h}`],
+  [/^Je doorgegeven tijd is overgenomen: (.*)$/, 'Your submitted time was accepted: $1'], [/^Overuren aangevraagd(.*) · wacht op goedkeuring$/, 'Overtime requested$1 · waiting for approval'],
+  [/^Doorgegeven: (.*) · wacht op goedkeuring$/, 'Submitted: $1 · waiting for approval'], [/^Je bent (\d+) meter van de werklocatie\. Klokken kan alleen op locatie\.$/, 'You are $1 metres from work. You can only clock on location.'],
+  [/^Deze tijden horen niet bij die dienst (.*)\.$/, 'These times do not belong to that shift $1.'],
+  [/^\((\d+) dagen\)$/, '($1 days)'], [/^· (.+) \(week loopt nog\)$/, (m, h) => `· ${tr1(h) ?? h} (week still running)`],
+  [/^Het rooster van week (\d+) staat klaar$/, 'The schedule for week $1 is ready'], [/^(.+) · (.+)\. Meld je aan!$/, (m, a, b) => `${enDate(a)} · ${tr1(b) ?? b}. Sign up!`],
+  [/^Je werkt die dag al (.+)\. Dan werk je die dag (.+)\.$/, (m, a, b) => `You already work ${a} that day. That makes ${(tr1(b) ?? b)} that day.`],
+  [/^Totaal (\d+(?:,\d+)?) u dit jaar\. (.*)$/, (m, n) => `Total ${n} h this year. Statutory hours expire half a year after the end of the year; plan them in time.`],
+  [/^Vervalt (.+) · 4 × je uren per week$/, (m, d) => `Expires ${enDate(d)} · 4 × your weekly hours`], [/^Vervalt (.+)$/, (m, d) => 'Expires ' + enDate(d)],
+  [/^Veeg over de dagen bovenin voor een andere week, over de diensten voor een andere dag · week totaal (.+)$/, (m, h) => `Swipe the days at the top for another week, the shifts for another day · week total ${tr1(h) ?? h}`],
+  [/^Dienst (\S+ \d+ \S+) (.+) bekijken$/, (m, d, t) => `View shift ${enDate(d)} ${t}`], [/^(.*) t\/m (.*)$/, (m, a, b) => `${enDate(a)} – ${enDate(b)}`],
+];
+function tr1(t) {
+  const k = t.replace(/\s+/g, ' ').trim(); if (!k || k.length > 400) return null;
+  if (Object.prototype.hasOwnProperty.call(EN, k)) return EN[k];
+  if (DATE_RX.test(k)) return enDate(k);
+  for (const [r, s] of EN_RX) if (r.test(k)) return k.replace(r, s);
+  return null;
+}
+// alleen schrijven als er echt iets verandert (anders blijft de MutationObserver zichzelf aanroepen)
+function trText(x) { const o = x.nodeValue, v = tr1(o); if (v == null) return; const n = o.replace(/\S[\s\S]*\S|\S/, () => v); if (n !== o) x.nodeValue = n; }
+function trAttr(e, a) { const o = e.getAttribute?.(a); if (!o) return; const v = tr1(o); if (v != null && v !== o) e.setAttribute(a, v); }
+function trTree(root) {
+  if (!root) return;
+  if (root.nodeType === 3) { trText(root); return; }
+  if (root.nodeType !== 1 || root.closest?.('[data-noi18n], script, style, textarea')) return;
+  const w = document.createTreeWalker(root, NodeFilter.SHOW_TEXT); const nodes = []; let n; while ((n = w.nextNode())) nodes.push(n);
+  nodes.forEach(x => { if (!x.parentElement?.closest('[data-noi18n], script, style, textarea')) trText(x); });
+  [root, ...root.querySelectorAll('[placeholder],[aria-label],[title]')].forEach(e => ['placeholder', 'aria-label', 'title'].forEach(a => trAttr(e, a)));
+}
+function startI18n() {
+  if (LANG !== 'en') return;
+  document.documentElement.lang = 'en';
+  trTree(document.body);
+  new MutationObserver(ms => ms.forEach(m => {
+    if (m.type === 'characterData') trText(m.target);
+    else if (m.type === 'attributes') trAttr(m.target, m.attributeName);
+    else m.addedNodes.forEach(trTree);
+  })).observe(document.body, { childList: true, subtree: true, characterData: true, attributes: true, attributeFilter: ['placeholder', 'aria-label', 'title'] });
+}
+
 /* ================= Boot ================= */
 async function boot() {
   document.title = CFG.appName;
+  startI18n();
   try {
     store = DEMO ? demoStore() : await supabaseStore();
   } catch (e) {

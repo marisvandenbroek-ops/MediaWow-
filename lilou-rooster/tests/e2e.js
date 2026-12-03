@@ -116,7 +116,7 @@ async function test(name, fn) {
     await mob.click('[data-demoloc=op]'); await mob.waitForSelector('[data-clock=uit]'); await mob.click('[data-clock=uit]');
     // na het einde van de demodienst vraagt de app terecht naar overuren: 'Nee' is al gekozen
     await mob.waitForSelector('[data-clock=in], dialog[open]:has-text("Heb je langer gewerkt")');
-    if (await mob.$('dialog[open]:has-text("Heb je langer gewerkt")')) await mob.click('dialog[open] button[value=save]');
+    if (await mob.$('dialog[open]:has-text("Heb je langer gewerkt")')) { await mob.check('dialog[open] input[value=nee]'); await mob.click('dialog[open] button[value=save]'); }
     await mob.waitForSelector('[data-clock=in]');
   });
   await test('thuis inklokken vraagt om een reden', async () => {
@@ -132,7 +132,9 @@ async function test(name, fn) {
       db.entries = db.entries.filter(x => !(x.employee_id === e.id && !x.clock_out));
       db.entries.push({ id: 't-entry', employee_id: e.id, clock_in: new Date(now - 160*60000).toISOString(), clock_out: null, break_minutes: 0, break_started_at: null, flags: [], status: 'open', edited: false });`);
     await mob.reload(); await mob.waitForSelector('[data-clock=uit]'); await mob.click('[data-demoloc=wifi]'); await mob.waitForSelector('[data-clock=uit]');
-    await mob.click('[data-clock=uit]'); await mob.waitForSelector('.otchoice'); await mob.click('dialog button[value=save]'); await mob.waitForSelector('[data-clock=in]');
+    await mob.click('[data-clock=uit]'); await mob.waitForSelector('.otchoice');
+    await mob.click('dialog button[value=save]'); assert.ok(await mob.$('dialog[open] .otchoice'), 'uitklokken zonder Ja/Nee te kiezen is gelukt');   // eerst kiezen
+    await mob.check('dialog[open] input[value=nee]'); await mob.click('dialog button[value=save]'); await mob.waitForSelector('[data-clock=in]');
     const { db } = await demoDb(mob); const x = db.entries.find(e => e.id === 't-entry');
     assert.ok(x.clock_out && !x.overtime_status, 'geen overuren-aanvraag bij "nee"');
   });
@@ -981,6 +983,35 @@ async function test(name, fn) {
     await shared.evaluate(() => document.querySelectorAll('dialog[open]').forEach(d => d.close())); await tab(shared, 'team'); await shared.click('[data-new]');
     await shared.fill('dialog [name=name]', 'Test'); await shared.fill('dialog [name=email]', 'sanne@voorbeeld.nl'); await shared.click('dialog button[value=save]');
     await shared.waitForSelector('dialog .dlgerr');
+  });
+
+  await test('Engels: taalknop onder Meer vertaalt menu, klokken en de overuren-vraag', async () => {
+    const ctx = await browser.newContext({ ...require('playwright').devices['iPhone 13'], locale: 'nl-NL', timezoneId: 'Europe/Amsterdam' }); const p = watch(await ctx.newPage());
+    await fresh(p, '#personeel'); await login(p, 'Sanne');
+    await setDemoDb(p, `const s = db.employees.find(e => e.name.startsWith('Sanne')); const st = new Date(Date.now() - 5 * 3600e3), en = new Date(Date.now() - 2 * 3600e3);
+      const hh = d => String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0'), ds = d => d.toLocaleDateString('sv-SE');
+      db.entries = db.entries.filter(e => !(e.employee_id === s.id && (!e.clock_out || new Date(e.clock_in) > new Date(Date.now() - 6 * 3600e3))));
+      db.shifts = db.shifts.filter(x => !(x.employee_id === s.id && x.date === ds(st)));
+      db.shifts.push({ id: 'en-sh', employee_id: s.id, date: ds(st), start_time: hh(st), end_time: hh(en), break_minutes: 0, position: 'Bediening', note: '', published: true });
+      db.entries.push({ id: 'en-e', employee_id: s.id, clock_in: st.toISOString(), clock_out: null, break_minutes: 0, break_started_at: null, flags: [], status: 'open' });`);
+    await p.reload(); await p.waitForSelector('#view > *', { state: 'attached' }); await p.waitForTimeout(500);
+    await p.evaluate(() => document.querySelectorAll('dialog[open]').forEach(d => d.close()));
+    await p.click('[data-tab=meer], [data-more]'); await p.waitForSelector('[data-mlang]'); await p.click('[data-mlang]');
+    await p.waitForSelector('[data-clock=uit]'); await p.waitForTimeout(500); await p.evaluate(() => document.querySelectorAll('dialog[open]').forEach(d => d.close()));
+    const nav = await p.textContent('nav, .tabbar, body');
+    assert.ok(/My schedule/.test(nav) && /Checklists/.test(nav), 'menu niet in het Engels');
+    assert.equal((await p.textContent('[data-clock=uit]')).trim(), 'Clock out');
+    await p.click('[data-clock=uit]'); await p.waitForSelector('dialog[open]:has-text("Did you work longer?")');
+    assert.ok(await p.$('dialog[open]:has-text("I worked longer")'), 'keuze niet vertaald');
+    await p.click('dialog[open] button[value=save]'); await p.waitForSelector('dialog[open] :text("Choose Yes or No.")');
+    await p.check('dialog[open] input[value=ja]'); await p.fill('dialog[open] [name=why]', 'Last table stayed long'); await p.click('dialog[open] button[value=save]');
+    await p.waitForSelector('[data-clock=in]');
+    const { db } = await demoDb(p); const e = db.entries.find(x => x.id === 'en-e');
+    assert.ok(e.clock_out && e.overtime_status === 'requested', 'overuren niet aangevraagd');
+    // terug naar Nederlands
+    await p.click('[data-tab=meer], [data-more]'); await p.waitForSelector('[data-mlang]'); await p.click('[data-mlang]'); await p.waitForTimeout(800);
+    assert.ok(/Mijn rooster/.test(await p.textContent('body')), 'terug naar Nederlands lukt niet');
+    await ctx.close(); pages.splice(pages.indexOf(p), 1);
   });
 
   await test('shiftleader keurt uren goed bij Klokken (niet de eigen, niet aanpassen, geen lonen)', async () => {
