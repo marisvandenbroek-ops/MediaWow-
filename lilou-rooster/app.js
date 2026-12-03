@@ -1703,7 +1703,7 @@ async function menuListOpen(c) {
     const tools = alg ? algBar : edit ? `<div class="ml-edbar"><button type="button" class="btn primary" data-mladd>+ Gerecht toevoegen</button>${Array.isArray(c.items) && c.items.length ? '<button type="button" class="linkbtn small" data-mlreset>Opnieuw uit de pdf halen</button>' : ''}<p class="hint">Tik op een gerecht om het te wijzigen, te verplaatsen of weg te halen. Wijzigingen ziet het team meteen.</p></div>` : '';
     // één melding bovenaan als niet alle gerechten gecontroleerd zijn (niet onder elk gerecht herhalen)
     const shownDishes = show.filter(it => !isPriceRow(it)), notOk = shownDishes.filter(it => !A[algKey(it.name)]?.ok && !(it.allergens && !/niet bekend/i.test(it.allergens))).length;
-    const drinks = /wijn|drank|cocktail|\bbar\b/i.test(c.title || '');
+    const drinks = /^\s*(wijn|drank|cocktail|bar)/i.test(c.title || '');
     const algBanner = drinks && !alg && !edit ? `<p class="ml-all unk ml-algbanner">${ico('alert')}<span><b>Allergenen:</b> wijn bevat altijd <b>sulfiet</b>. Vraagt een gast naar andere allergenen? Vraag het na bij de shiftleader.</span></p>`
       : !alg && !edit && notOk ? `<p class="ml-all unk ml-algbanner">${ico('alert')}<span><b>Allergenen</b> ${notOk === shownDishes.length ? 'nog niet gecontroleerd door de keuken' : `bij ${notOk} van de ${shownDishes.length} gerechten nog niet gecontroleerd`}. Staat er bij een gerecht geen allergenen-regel? Vraag het altijd na in de keuken.</span></p>` : '';
     body.innerHTML = tools + algBanner + (show.length ? show.map(it => {
@@ -3550,7 +3550,7 @@ async function viewSettings(el) {
   const spRuns = closedRuns(spAll).filter(r => r.n > 1);
   const spSingles = spAll.filter(d => !(d.kind === 'gesloten' && spRuns.some(r => d.date >= r.from && d.date <= r.to && d.label === r.label)));
   const dayRow = d => `<div class="spdrow"><label class="field">Datum<input type="date" name="date" value="${esc(d.date || '')}" required></label><label class="field">Omschrijving<input name="label" value="${esc(d.label || '')}" maxlength="40" placeholder="bv. Kerstavond" required></label><label class="field">Soort<select name="kind"><option value="gesloten" ${d.kind !== 'feestdag' ? 'selected' : ''}>Gesloten</option><option value="feestdag" ${d.kind === 'feestdag' ? 'selected' : ''}>Feestdag (toeslag)</option></select></label><button type="button" class="btn ghost sm" data-spddel aria-label="Verwijderen">✕</button></div>`;
-  const tplRow = (d, i) => `<div class="tplrow" data-i="${i}"><label class="field">Naam<input name="label" value="${esc(d.label || '')}" required maxlength="30"></label><label class="field">Van<input type="time" name="start" value="${esc(d.start || '')}" required></label><label class="field">Tot<input type="time" name="end" value="${esc(d.end || '')}" required></label><label class="field">Pauze (min)<input type="number" name="pauze" min="0" max="240" step="5" value="${Number(d.pauze) || 0}"></label><button type="button" class="btn ghost sm" data-tpldel="${i}" aria-label="Verwijderen">✕</button></div>`;
+  const tplRow = (d, i) => `<div class="tplrow" data-i="${i}"><label class="field">Naam<input name="label" value="${esc(d.label || '')}" required maxlength="30"></label><label class="field">Van<input type="time" name="start" value="${esc(d.start || '')}" required></label><label class="field">Tot<input type="time" name="end" value="${esc(d.end || '')}" required></label><input type="hidden" name="pauze" value="${Number(d.pauze) || 0}"><button type="button" class="btn ghost sm" data-tpldel="${i}" aria-label="Verwijderen">✕</button></div>`;
   el.innerHTML = `
     <div class="page-head"><div><h1>Instellingen</h1><p>Pas de app aan aan hoe jullie werken. Wijzigingen gelden meteen voor iedereen.</p></div></div>
     <div class="settings">
@@ -5473,7 +5473,7 @@ async function viewHours(el) {
   const detail = () => {
     const byId = Object.fromEntries(emps.map(e => [e.id, e]));
     return [['Datum', 'Dag', 'Medewerker', 'E-mail', 'Functie', 'Begin', 'Eind', 'Pauze (min)', 'Uren (netto)', 'Avond', 'Nacht', 'Zondag', 'Feestdag', 'Status', 'Notitie'],
-      ...shifts.map(s => { const e = byId[s.employee_id] || { name: '(open dienst)' }; const sp = splitShift(s); return [s.date, DAG[dayIdx(parse(s.date))], e.name, e.email, s.position || '', hm(s.start_time), hm(s.end_time), s.break_minutes || 0, r2(shiftHours(s)), r2(sp.avond), r2(sp.nacht), r2(sp.zondag), r2(sp.feestdag), s.published ? 'gepubliceerd' : 'concept', s.note || '']; })];
+      ...shifts.map(s => { const e = byId[s.employee_id] || { name: '(open dienst)' }; const sp = splitShift(s); return [s.date, DAG[dayIdx(parse(s.date))], e.name, e.email, s.position || '', hm(s.start_time), hm(s.end_time), planBreak(s), r2(shiftHours(s)), r2(sp.avond), r2(sp.nacht), r2(sp.zondag), r2(sp.feestdag), s.published ? 'gepubliceerd' : 'concept', s.note || '']; })];
   };
   const leave = () => {
     const byId = Object.fromEntries(emps.map(e => [e.id, e]));
