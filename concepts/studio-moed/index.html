@@ -1,0 +1,34 @@
+<!doctype html><html lang="nl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Studio Moed · Coaching</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,400;0,9..144,600;1,9..144,400&family=Inter:wght@400;600&display=swap">
+<style>
+:root{--sage:#e3e6d6;--olive:#2f3a2a;--sand:#c9b48f}
+*{margin:0;padding:0;box-sizing:border-box}body{background:var(--sage);color:var(--olive);font-family:Inter,sans-serif;overflow-x:hidden}
+.hero{height:100vh;position:relative;overflow:hidden;color:#f6f3ea}
+.hero img{position:absolute;inset:0;width:100%;height:110%;object-fit:cover;transform:scale(calc(1.15 - .15*var(--intro)))}
+.hero::after{content:'';position:absolute;inset:0;background:linear-gradient(180deg,rgba(20,26,16,.35),rgba(20,26,16,0) 35%,rgba(20,26,16,.55))}
+nav{position:absolute;z-index:3;top:0;left:0;right:0;display:flex;justify-content:space-between;padding:24px;font-weight:600;font-size:14px;letter-spacing:.04em}
+.hero h1{position:absolute;z-index:3;left:24px;right:24px;bottom:150px;font-family:Fraunces;font-weight:400;font-size:62px;line-height:1.0;letter-spacing:-.02em}
+.hero h1 span{display:block;overflow:hidden}.hero h1 span i{display:block;font-style:normal;transform:translateY(calc(110% - 110%*var(--intro)))}
+.hero h1 em{font-style:italic;color:#e7d6a8}
+.hero .pill{position:absolute;z-index:3;left:24px;bottom:60px;background:#f6f3ea;color:var(--olive);padding:18px 26px;border-radius:50px;font-weight:600;font-size:15px;opacity:var(--intro)}
+.num{padding:80px 24px 30px;display:flex;justify-content:space-between}
+.num div{opacity:var(--k);transform:translateY(calc(30px - 30px*var(--k)))}.num b{font-family:Fraunces;font-size:58px;font-weight:600;display:block}.num small{font-size:13px;line-height:1.3;display:block;max-width:100px}
+.steps{padding:30px 24px}
+.st{background:#f6f3ea;border-radius:22px;padding:30px 26px;margin-bottom:16px;opacity:var(--k);transform:translateX(calc(60px - 60px*var(--k)))}
+.st span{font-family:Fraunces;font-style:italic;color:#8a7a52;font-size:20px}.st h3{font-family:Fraunces;font-weight:600;font-size:30px;margin:6px 0 8px}.st p{font-size:15px;line-height:1.5;color:#4b5644}
+.big{padding:70px 24px 40px;font-family:Fraunces;font-size:44px;line-height:1.05;opacity:calc(.15 + .85*var(--k))}.big em{font-style:italic;color:#8a7a52}
+.cta{margin:20px 24px 80px;background:var(--olive);color:#f6f3ea;border-radius:22px;padding:34px 26px}
+.cta b{font-family:Fraunces;font-size:30px;font-weight:400;display:block;margin-bottom:18px}.cta span{display:inline-block;background:#e7d6a8;color:var(--olive);padding:16px 22px;border-radius:40px;font-weight:600}
+</style></head><body>
+<section class="hero"><img src="hero.jpg" alt=""><nav><span>Studio Moed</span><span>☰</span></nav>
+<h1 data-r="intro"><span><i>Moed is geen</i></span><span><i>gevoel.</i></span><span><i><em>Het is een keuze.</em></i></span></h1>
+<div class="pill" data-r="intro">Plan een kennismaking →</div></section>
+<section class="num"><div data-r><b>340+</b><small>vrouwen begeleid</small></div><div data-r><b>9,6</b><small>gemiddeld cijfer</small></div><div data-r><b>12</b><small>weken traject</small></div></section>
+<p class="big" data-r>Je weet allang wat je wilt. <em>Je durft het alleen nog niet hardop te zeggen.</em></p>
+<section class="steps">
+<div class="st" data-r><span>01</span><h3>Stilstaan</h3><p>We kijken eerlijk naar waar je nu staat, en wat je tegenhoudt.</p></div>
+<div class="st" data-r><span>02</span><h3>Kiezen</h3><p>Je maakt één keuze die alles in beweging zet.</p></div>
+<div class="st" data-r><span>03</span><h3>Doen</h3><p>Twaalf weken lang loop ik naast je. Elke stap.</p></div></section>
+<div class="cta"><b>Klaar voor jouw volgende stap?</b><span>Gratis kennismaking</span></div>
+<script src="../common.js"></script></body></html>

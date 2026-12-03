@@ -1,0 +1,35 @@
+<!doctype html><html lang="nl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Huid · Skin Clinic</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=DM+Sans:wght@400;500&display=swap">
+<style>
+:root{--blush:#f3e4df;--brown:#4a2b26;--rose:#d9a69a}
+*{margin:0;padding:0;box-sizing:border-box}body{background:var(--blush);color:var(--brown);font-family:'DM Sans',sans-serif;overflow-x:hidden}
+nav{display:flex;justify-content:space-between;align-items:center;padding:24px;font-size:14px}nav b{font-family:'Instrument Serif';font-weight:400;font-size:34px}
+.hero{position:relative;height:820px}
+.hero h1{position:absolute;left:24px;top:10px;font-family:'Instrument Serif';font-weight:400;font-size:112px;line-height:.9;letter-spacing:-.02em;z-index:2}
+.hero h1 i{color:#b06d60}
+.hero h1 span{display:block;opacity:var(--intro);transform:translateX(calc(-40px + 40px*var(--intro)))}
+.circle{position:absolute;right:-60px;top:230px;width:430px;height:430px;border-radius:50%;overflow:hidden;transform:scale(calc(.6 + .4*var(--intro)));opacity:var(--intro)}
+.circle img{width:100%;height:125%;object-fit:cover}
+.hero .tag{position:absolute;left:24px;top:600px;max-width:180px;font-size:15px;line-height:1.45;opacity:var(--intro)}
+.hero .btn{position:absolute;left:24px;bottom:40px;background:var(--brown);color:var(--blush);padding:18px 26px;border-radius:40px;font-weight:500;opacity:var(--intro)}
+.tr{padding:60px 24px 20px}.tr h2{font-family:'Instrument Serif';font-weight:400;font-size:56px;line-height:1;margin-bottom:26px}.tr h2 i{color:#b06d60}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:12px;padding:0 24px}
+.c{background:#fbf3f0;border-radius:200px 200px 18px 18px;padding:70px 16px 24px;text-align:center;opacity:var(--k);transform:translateY(calc(40px - 40px*var(--k)))}
+.c b{font-family:'Instrument Serif';font-weight:400;font-size:28px;display:block}.c small{font-size:13px;color:#8b625a}
+.prod{margin:60px 24px 0;height:480px;border-radius:24px;overflow:hidden}.prod img{width:100%;height:130%;object-fit:cover}
+.big{padding:60px 24px 30px;font-family:'Instrument Serif';font-size:46px;line-height:1.05;opacity:calc(.2 + .8*var(--k))}.big i{color:#b06d60}
+.foot{margin:10px 24px 80px;display:flex;justify-content:space-between;align-items:center;border-top:1px solid var(--rose);padding-top:24px;font-size:14px}
+.foot span{background:var(--brown);color:var(--blush);padding:16px 22px;border-radius:40px}
+</style></head><body>
+<nav><b>Huid.</b><span>Behandelingen ↗</span></nav>
+<section class="hero"><h1 data-r="intro"><span>Huid</span><span>die <i>ademt.</i></span></h1>
+<div class="circle" data-r="intro"><img src="hero.jpg" alt="" data-p="-40"></div>
+<p class="tag" data-r="intro">Medische huidverzorging met een zachte hand. Resultaat dat je ziet, zonder dat het opvalt.</p>
+<span class="btn" data-r="intro">Gratis huidanalyse</span></section>
+<section class="tr"><h2>Wat we <i>voor je doen</i></h2></section>
+<div class="grid"><div class="c" data-r><b>Peeling</b><small>45 min · €95</small></div><div class="c" data-r><b>Microneedling</b><small>60 min · €180</small></div><div class="c" data-r><b>Glow-facial</b><small>75 min · €120</small></div><div class="c" data-r><b>Huidanalyse</b><small>30 min · gratis</small></div></div>
+<div class="prod"><img src="prod.jpg" alt="" data-p="-90"></div>
+<p class="big" data-r>Minder doen. <i>Beter kijken.</i> Jouw huid vertelt ons wat ze nodig heeft.</p>
+<div class="foot"><span>Plan je huidanalyse</span><em>Rhenen</em></div>
+<script src="../common.js"></script></body></html>

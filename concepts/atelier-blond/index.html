@@ -1,0 +1,35 @@
+<!doctype html><html lang="nl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Atelier Blond · Kapsalon</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,400;0,500;1,400;1,500&family=Manrope:wght@400;600&display=swap">
+<style>
+:root{--cream:#f4efe7;--ink:#2a2420;--sand:#d9c6ae}
+*{margin:0;padding:0;box-sizing:border-box}body{background:var(--cream);color:var(--ink);font-family:Manrope,sans-serif;overflow-x:hidden}
+nav{display:flex;justify-content:space-between;align-items:center;padding:24px 24px 0;font-size:12px;letter-spacing:.25em;font-weight:600}
+nav i{font-family:'Cormorant Garamond';font-size:24px;letter-spacing:0;font-weight:500}
+.hero{position:relative;padding:30px 24px 0;height:880px}
+.arch{position:absolute;left:24px;right:24px;top:110px;height:620px;border-radius:999px 999px 0 0;overflow:hidden;clip-path:inset(calc(100% - 100%*var(--intro)) 0 0 0 round 999px 999px 0 0)}
+.arch img{width:100%;height:120%;object-fit:cover;transform:scale(calc(1.2 - .2*var(--intro)))}
+.hero h1{position:absolute;left:14px;top:20px;font-family:'Cormorant Garamond';font-style:italic;font-weight:400;font-size:146px;line-height:.85;letter-spacing:-.03em;z-index:2;transform:translateY(calc(40px - 40px*var(--intro)));opacity:var(--intro)}
+.hero h1 b{font-style:normal;font-weight:500;display:block;margin-left:70px}
+.hero p{position:absolute;left:24px;right:24px;bottom:40px;display:flex;justify-content:space-between;font-size:13px;letter-spacing:.12em;opacity:var(--intro)}
+.lead{padding:30px 24px 70px;font-family:'Cormorant Garamond';font-size:36px;line-height:1.15;opacity:calc(.2 + .8*var(--k))}
+.lead em{font-style:italic;color:#9a7b5b}
+.serv{padding:0 24px}
+.s{display:grid;grid-template-columns:44px 1fr auto;align-items:baseline;padding:22px 0;border-top:1px solid var(--sand);opacity:var(--k);transform:translateY(calc(24px - 24px*var(--k)))}
+.s span{font-family:'Cormorant Garamond';font-style:italic;font-size:22px;color:#9a7b5b}.s b{font-family:'Cormorant Garamond';font-weight:500;font-size:30px}.s em{font-style:normal;font-size:14px;font-weight:600}
+.room{margin:60px 0 0;height:560px;overflow:hidden}.room img{width:100%;height:135%;object-fit:cover}
+.quote{padding:70px 24px;text-align:center;font-family:'Cormorant Garamond';font-style:italic;font-size:40px;line-height:1.1}
+.btn{display:block;margin:0 24px 80px;text-align:center;border:1px solid var(--ink);border-radius:60px;padding:24px;font-size:14px;letter-spacing:.25em;font-weight:600;background:var(--ink);color:var(--cream)}
+</style></head><body>
+<nav><span>MENU</span><i>Atelier Blond</i><span>BOEK</span></nav>
+<section class="hero"><h1 data-r="intro">Atelier<b>Blond</b></h1><div class="arch" data-r="intro"><img src="hero.jpg" alt=""></div><p data-r="intro"><span>KLEUR · KNIP · RITUEEL</span><span>RHENEN</span></p></section>
+<p class="lead" data-r>Blond is geen kleur. Het is <em>licht dat je draagt.</em> Wij mengen het voor jou, met tijd en aandacht.</p>
+<section class="serv">
+<div class="s" data-r><span>01</span><b>Balayage</b><em>v.a. €165</em></div>
+<div class="s" data-r><span>02</span><b>Glans-ritueel</b><em>€65</em></div>
+<div class="s" data-r><span>03</span><b>Knippen &amp; stylen</b><em>€58</em></div>
+<div class="s" data-r><span>04</span><b>Blond-consult</b><em>gratis</em></div></section>
+<div class="room"><img src="room.jpg" alt="" data-p="-110"></div>
+<p class="quote" data-r>"Ik zie mezelf<br>eindelijk weer."</p>
+<a class="btn">BOEK JE MOMENT</a>
+<script src="../common.js"></script></body></html>
