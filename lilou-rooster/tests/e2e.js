@@ -1393,6 +1393,13 @@ async function test(name, fn) {
       const av = [{ employee_id: 'a', date: ds, kind: 'avond' }, { employee_id: 'b', date: ds, kind: 'hele_dag' }, { employee_id: 'c', date: ds, kind: 'hele_dag' }, { employee_id: 'm', date: ds, kind: 'hele_dag' }];
       return fillPlan(open, E, shifts, [], av).map(x => x.shift.id + ':' + x.emp.id); });
     assert.deepStrictEqual(r, ['o1:a'], 'verkeerd voorstel: ' + r.join(','));
+    // contract afgelopen telt niet mee; een dienst van vandaag die al begonnen is ook niet
+    const r2 = await p.evaluate(() => { const { fillPlan } = window.__rooster; const d = new Date(); d.setDate(d.getDate() + 3); const ds = d.toLocaleDateString('sv-SE'), today = new Date().toLocaleDateString('sv-SE');
+      const E = [{ id: 'a', name: 'Anna', position: 'Bediening', contract_end: today }, { id: 'b', name: 'Bob', position: 'Bediening' }];
+      const open = [{ id: 'o1', date: ds, start_time: '17:00', end_time: '22:00', position: 'Bediening' }, { id: 'o0', date: today, start_time: '00:00', end_time: '23:30', position: 'Bediening' }];
+      const av = [{ employee_id: 'a', date: ds, kind: 'hele_dag' }, { employee_id: 'b', date: ds, kind: 'hele_dag' }, { employee_id: 'a', date: today, kind: 'hele_dag' }, { employee_id: 'b', date: today, kind: 'hele_dag' }];
+      return fillPlan(open, E, [], [], av).map(x => x.shift.id + ':' + x.emp.id); });
+    assert.deepStrictEqual(r2, ['o1:b'], 'contract/begonnen niet goed: ' + r2.join(','));
     // in de app
     await p.evaluate(() => { const k = Object.keys(localStorage).find(x => x.startsWith('lilou-rooster-demo-')); const db = JSON.parse(localStorage.getItem(k));
       const sanne = db.employees.find(e => e.name.startsWith('Sanne')); const m = new Date(); m.setDate(m.getDate() - ((m.getDay() + 6) % 7) + 9); const ds = m.toLocaleDateString('sv-SE');

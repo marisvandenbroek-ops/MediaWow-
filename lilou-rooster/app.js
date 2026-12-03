@@ -2257,7 +2257,7 @@ async function viewWeek(el, editable) {
     if (!open.length) return toast('Er staan geen open diensten in deze week');
     const pendApp = id => apps.some(a => a.shift_id === id && a.status === 'pending');
     const plan = fillPlan(open.filter(x => !pendApp(x.id)), people.filter(e => e.active !== false), shifts, leaves, avail);
-    const left = open.filter(x => x.date >= todayIso() && !plan.some(p => p.shift.id === x.id));
+    const left = open.filter(x => notBegun(x) && !plan.some(p => p.shift.id === x.id));
     const line = x => `${esc(fmtShort(x.date))} ${hm(x.start_time)}–${hm(x.end_time)}${x.position ? ' · ' + esc(x.position) : ''}${x.note ? ' · ' + esc(x.note) : ''}`;
     if (!plan.length) return openDialog('Invullen uit beschikbaarheid', `<p style="margin:0">Voor de open diensten in deze week is niemand beschikbaar die past (zelfde functie, beschikbaar voor die tijden, die dag nog vrij).</p>
       <p class="hint">Vraag het team om beschikbaarheid door te geven, of vul een dienst zelf in: tik op de dienst en kies een medewerker.</p><div class="dlg-foot"><button type="button" class="btn primary" data-close>Oké</button></div>`);
@@ -2268,10 +2268,10 @@ async function viewWeek(el, editable) {
       <p class="hint" style="margin:0">Nog niet gepubliceerde diensten blijven concept: je kijkt ze na en publiceert daarna. Een al gepubliceerde open dienst gaat direct naar de medewerker, die een melding krijgt.</p>
       <div class="dlg-foot"><button type="button" class="btn" data-close>Annuleren</button><button class="btn primary" value="save">Invullen</button></div>`, {
       async onSubmit() {
-        const conc = plan.filter(p => !p.shift.published), pub = plan.filter(p => p.shift.published);
-        if (conc.length) await store.saveShifts(conc.map(p => ({ id: p.shift.id, employee_id: p.emp.id })));
-        for (const p of pub) await store.openAssign(p.shift.id, p.emp.id);
-        toast(`${plan.length} dienst${plan.length === 1 ? '' : 'en'} ingevuld${left.length ? `, ${left.length} blijven open` : ''}`); rerender();
+        const conc = plan.filter(p => !p.shift.published), pub = plan.filter(p => p.shift.published); let ok = 0, fail = 0;
+        if (conc.length) { try { await store.saveShifts(conc.map(p => ({ id: p.shift.id, employee_id: p.emp.id }))); ok += conc.length; } catch (e) { console.warn(e); fail += conc.length; } }
+        for (const p of pub) { try { await store.openAssign(p.shift.id, p.emp.id); ok++; } catch (e) { console.warn(e); fail++; } }
+        toast(`${ok} dienst${ok === 1 ? '' : 'en'} ingevuld${fail ? `, ${fail} lukte niet (al ingevuld of geen verbinding), probeer opnieuw` : left.length ? `, ${left.length} blijven open` : ''}`); rerender();
       } });
   };
   el.onclick = async ev => {
@@ -2426,8 +2426,10 @@ function dayStatus(empId, ds, leaves = [], avail = []) {
 // Open diensten invullen uit de beschikbaarheid: per open dienst (vanaf vandaag, niet op gesloten dagen) iemand die die dag
 // beschikbaar is voor deze tijden, dezelfde functie heeft, geen verlof heeft en die dag nog niet werkt.
 // Wie de minste uren heeft t.o.v. zijn contract (of 38 uur) gaat voor. Geeft [{ shift, emp }] terug; niets wordt opgeslagen.
+// Dienst is nog niet begonnen (vandaag: begintijd ligt nog in de toekomst)
+const notBegun = sh => { const t = todayIso(); if (sh.date !== t) return sh.date > t; const n = new Date(); return mins(sh.start_time) > n.getHours() * 60 + n.getMinutes(); };
 function fillPlan(open, emps, shifts, leaves, avail) {
-  const today = todayIso(), taken = shifts.filter(x => x.employee_id).map(x => ({ ...x })), out = [];
+  const taken = shifts.filter(x => x.employee_id).map(x => ({ ...x })), out = [];
   const hoursOf = id => taken.filter(x => x.employee_id === id).reduce((t, x) => t + shiftHours(x), 0);
   const fits = (a, sh) => {
     if (!a || a.kind === 'niet') return false;
@@ -2438,10 +2440,10 @@ function fillPlan(open, emps, shifts, leaves, avail) {
   };
   const partLeave = (id, sh) => leaves.some(r => r.employee_id === id && r.status !== 'rejected' && lvPart(r) && r.start_date <= sh.date && r.end_date >= sh.date
     && (() => { const [a, b] = span(r.from_time, r.to_time), [c, d] = span(sh.start_time, sh.end_time); return a < d && c < b; })());
-  open.filter(sh => !sh.employee_id && sh.date >= today && specialDay(sh.date)?.kind !== 'gesloten')
+  open.filter(sh => !sh.employee_id && notBegun(sh) && specialDay(sh.date)?.kind !== 'gesloten')
     .sort((a, b) => a.date.localeCompare(b.date) || mins(a.start_time) - mins(b.start_time))
     .forEach(sh => {
-      const c = emps.filter(e => e.active !== false && e.role !== 'manager' && (!sh.position || e.position === sh.position)
+      const c = emps.filter(e => e.active !== false && e.role !== 'manager' && (!sh.position || e.position === sh.position) && !(e.contract_end && sh.date > e.contract_end)
         && dayStatus(e.id, sh.date, leaves, avail)?.kind === 'kan' && fits(avail.find(a => a.employee_id === e.id && a.date === sh.date), sh)
         && !partLeave(e.id, sh) && !taken.some(x => x.employee_id === e.id && x.date === sh.date));
       if (!c.length) return;
@@ -3628,19 +3630,19 @@ async function viewSettings(el) {
       <details class="card pad setsec" data-k="4"><summary><h2>Bezetting per dag</h2></summary>
         <p class="hint">Hoeveel mensen je per functie nodig hebt. De planning laat per dag zien of je genoeg mensen hebt ingepland, bijvoorbeeld <span class="covp short">Bediening 2/4</span>. Leeg of 0 betekent: geen norm.</p>
         <form data-staffform>
-          <table class="stafftable">
+          <div class="staffwrap"><table class="stafftable">
             <colgroup><col class="c-pos">${DAG.map(() => '<col>').join('')}<col class="c-ratio"></colgroup>
             <thead><tr><th></th>${DAG.map(dn => `<th>${dn}</th>`).join('')}<th class="ratio" title="Optioneel: 1 medewerker per zoveel gasten">1 per<br>gasten</th></tr></thead>
             <tbody>${pos.map(p => `<tr><th>${esc(p)}</th>${DAG.map((dn, wd) => `<td><input type="number" min="0" max="50" inputmode="numeric" aria-label="${esc(p)} ${dn}" data-staff="${wd}" data-pos="${esc(p)}" value="${(st.staffing || {})[wd]?.[p] || ''}"></td>`).join('')}<td class="ratio"><input type="number" min="0" max="500" inputmode="numeric" aria-label="${esc(p)}: 1 per zoveel gasten" data-ratio="${esc(p)}" value="${(st.guest_ratios || {})[p] || ''}" placeholder="–"></td></tr>`).join('')}</tbody>
-          </table>
+          </table></div>
           <h3 class="staffsub">Lunch <small>(optioneel)</small></h3>
           <p class="hint">Hoeveel mensen er tijdens de lunch moeten staan. Laat leeg als je geen aparte lunchbezetting wilt. Vul je bij een dag iets in, dan telt de planning die dag lunch en avond apart, bijvoorbeeld <span class="covp short">Bediening lunch 1/2</span> <span class="covp ok">Bediening avond 6/6</span>.</p>
           <div class="attimes">${[['lunch', 'Lunch telt om', 10, 16], ['avond', 'Avond telt om', 16, 23]].map(([k, l, a, b]) => { const cur = staffAt(st)[k], opts = []; for (let h = a; h <= b; h++) ['00', '30'].forEach(m => opts.push(`${String(h).padStart(2, '0')}:${m}`)); if (!opts.includes(cur)) opts.push(cur); return `<label>${l}<select class="attime" data-at="${k}">${opts.sort().map(t => `<option ${t === cur ? 'selected' : ''}>${t}</option>`).join('')}</select></label>`; }).join('')}</div>
-          <table class="stafftable">
+          <div class="staffwrap"><table class="stafftable">
             <colgroup><col class="c-pos">${DAG.map(() => '<col>').join('')}<col class="c-ratio"></colgroup>
             <thead><tr><th></th>${DAG.map(dn => `<th>${dn}</th>`).join('')}<th></th></tr></thead>
             <tbody>${pos.map(p => `<tr><th>${esc(p)}</th>${DAG.map((dn, wd) => `<td><input type="number" min="0" max="50" inputmode="numeric" aria-label="Lunch ${esc(p)} ${dn}" data-lstaff="${wd}" data-pos="${esc(p)}" value="${((st.staffing || {}).lunch || {})[wd]?.[p] || ''}"></td>`).join('')}<td></td></tr>`).join('')}</tbody>
-          </table>
+          </table></div>
           <p class="hint" style="margin-top:8px"><strong>Optioneel, de laatste kolom:</strong> vul je bijvoorbeeld 20 in bij Bediening, dan kun je in de planning per dag het aantal gasten of reserveringen invullen. De app rekent dan uit hoeveel mensen je nodig hebt: 80 gasten is 4 bediening. De norm per weekdag blijft het minimum.</p>
           <div class="actions"><button type="button" class="btn" data-ratiosuggest title="Vult alleen lege vakjes in de kolom 1 per gasten">Voorstel invullen</button><button class="btn primary">Opslaan</button></div>
           <p class="hint">Voorstel: Bediening 1 per 16, Keuken 1 per 30, Bar 1 per 60, Afwas 1 per 70 gasten. Een startpunt; pas het aan naar wat bij jullie werkt.</p>
