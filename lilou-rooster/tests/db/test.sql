@@ -794,8 +794,7 @@ select t_fails($q$select request_correction(null, '50000000-0000-0000-0000-00000
 select as_user(3);
 select t_fails($q$select request_correction('60000000-0000-0000-0000-000000000031', null, ((today_nl() - 2) + time '16:00') at time zone 'Europe/Amsterdam', ((today_nl() - 2) + time '23:00') at time zone 'Europe/Amsterdam', 0, 'niet van mij')$q$,
   'tijd van een collega doorgeven kan niet');
-select as_user(4);
-select t_fails($q$select decide_correction('60000000-0000-0000-0000-000000000031', true)$q$, 'shiftleader kan aanpassing niet goedkeuren');
+select t_fails($q$select decide_correction('60000000-0000-0000-0000-000000000031', true)$q$, 'gewone medewerker kan aanpassing van een collega niet goedkeuren');
 select as_user(1);
 select t_ok(t_count($q$select * from notifications where title = 'Werktijd doorgegeven'$q$) >= 1, 'directie krijgt melding van doorgegeven tijd');
 select decide_correction('60000000-0000-0000-0000-000000000031', true);
@@ -891,6 +890,43 @@ update time_entries set break_minutes = 0, break_set = true, corr_status = null 
 update time_entries set corr_status = 'requested', corr_in = clock_in, corr_out = clock_out, corr_break = 0, corr_reason = 'test' where id = '60000000-0000-0000-0000-000000000055';
 update time_entries set break_set = false where id = '60000000-0000-0000-0000-000000000055';
 select t_ok((select corr_status = 'closed' from time_entries where id = '60000000-0000-0000-0000-000000000055'), 'pauze terug op automatisch sluit de doorgegeven tijd');
+
+\echo '== Update 56: shiftleaders keuren uren goed'
+reset role;
+update employees set role = 'planner', active = true where id = 'a0000000-0000-0000-0000-000000000004';
+update time_entries set clock_out = clock_in + interval '1 hour' where employee_id in ('a0000000-0000-0000-0000-000000000003', 'a0000000-0000-0000-0000-000000000004') and clock_out is null;
+insert into time_entries (id, employee_id, clock_in, clock_out, status, in_lat, in_lng) values
+  ('60000000-0000-0000-0000-000000000561', 'a0000000-0000-0000-0000-000000000003', now() - interval '30 hours', now() - interval '25 hours', 'pending', 52.03, 5.66),
+  ('60000000-0000-0000-0000-000000000562', 'a0000000-0000-0000-0000-000000000004', now() - interval '50 hours', now() - interval '45 hours', 'pending', null, null),
+  ('60000000-0000-0000-0000-000000000563', 'a0000000-0000-0000-0000-000000000003', now() - interval '80 hours', now() - interval '75 hours', 'pending', null, null);
+update time_entries set overtime_status = 'requested' where id = '60000000-0000-0000-0000-000000000563';
+set role authenticated; select as_user(4);
+select t_ok(t_count($q$select * from lead_entries(today_nl() - 7, today_nl()) v where (v->>'id') = '60000000-0000-0000-0000-000000000561'$q$) = 1, 'shiftleader ziet kloktijden van collega''s');
+select t_ok(not exists (select 1 from lead_entries(today_nl() - 7, today_nl()) v where v ? 'in_lat'), 'shiftleader ziet geen locatie');
+select t_ok(t_count($q$select * from time_entries where employee_id <> my_employee_id()$q$) = 0, 'shiftleader leest de tabel zelf nog steeds niet');
+select lead_decide_entry('60000000-0000-0000-0000-000000000561', 'approved');
+select t_fails($q$select lead_decide_entry('60000000-0000-0000-0000-000000000562', 'approved')$q$, 'shiftleader keurt eigen uren niet goed');
+select t_fails($q$select lead_decide_entry('60000000-0000-0000-0000-000000000561', 'rejected')$q$, 'al beoordeelde uren kan een shiftleader niet terugdraaien');
+select t_fails($q$select lead_decide_entry('60000000-0000-0000-0000-000000000563', 'approved')$q$, 'overuren: eerst kiezen met of zonder');
+select lead_decide_entry('60000000-0000-0000-0000-000000000563', 'approved', null, 'rejected');
+reset role;
+select t_ok((select status = 'approved' from time_entries where id = '60000000-0000-0000-0000-000000000561'), 'shiftleader keurt uren van een collega goed');
+select t_ok((select status = 'pending' from time_entries where id = '60000000-0000-0000-0000-000000000562'), 'eigen uren blijven open voor de directie');
+select t_ok((select status = 'approved' and overtime_status = 'rejected' from time_entries where id = '60000000-0000-0000-0000-000000000563'), 'goedgekeurd zonder overuren');
+-- doorgegeven tijd: melding voor shiftleader, en shiftleader neemt hem over
+update time_entries set status = 'pending' where id = '60000000-0000-0000-0000-000000000561';
+update time_entries set corr_status = 'requested', corr_in = clock_in, corr_out = clock_out - interval '30 minutes', corr_break = 0, corr_reason = 'eerder weg' where id = '60000000-0000-0000-0000-000000000561';
+select t_ok(exists (select 1 from notifications where employee_id = 'a0000000-0000-0000-0000-000000000004' and title = 'Werktijd doorgegeven'), 'shiftleader krijgt melding van doorgegeven tijd');
+update time_entries set corr_status = 'requested', corr_in = clock_in, corr_out = clock_out, corr_break = 0, corr_reason = 'zelf' where id = '60000000-0000-0000-0000-000000000562';
+select t_ok(not exists (select 1 from notifications where employee_id = 'a0000000-0000-0000-0000-000000000004' and title = 'Werktijd doorgegeven' and body like 'Eva%'), 'geen melding over je eigen doorgegeven tijd');
+set role authenticated; select as_user(4);
+select decide_correction('60000000-0000-0000-0000-000000000561', true);
+select t_fails($q$select decide_correction('60000000-0000-0000-0000-000000000562', true)$q$, 'shiftleader neemt eigen doorgegeven tijd niet over');
+select as_user(3);
+select t_fails($q$select lead_decide_entry('60000000-0000-0000-0000-000000000561', 'approved')$q$, 'medewerker kan geen uren goedkeuren');
+select t_ok(t_count('select * from lead_entries(today_nl() - 7, today_nl())') = 0, 'medewerker ziet via lead_entries niets');
+reset role;
+select t_ok((select corr_status = 'approved' from time_entries where id = '60000000-0000-0000-0000-000000000561'), 'shiftleader neemt doorgegeven tijd over');
 
 \echo ''
 \echo 'ALLE DATABASETESTS GESLAAGD'

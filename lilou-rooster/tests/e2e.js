@@ -383,14 +383,14 @@ async function test(name, fn) {
     await shared.waitForSelector('[data-shift="kort1"].atw');
     assert.match(await shared.getAttribute('[data-shift="kort1"]', 'title'), /minimaal 3 uur/);
   });
-  await test('shiftleader: plant en publiceert, maar ziet geen lonen, team of uren', async () => {
+  await test('shiftleader: plant en publiceert, ziet Klokken maar geen lonen of team', async () => {
     await setDemoDb(shared, `db.employees.find(x => x.name === 'Daan Jansen').role = 'planner';`);
     const p = watch(await browser.newPage({ viewport: { width: 1360, height: 900 } }));
     await p.goto(URL + '#personeel'); await p.waitForSelector('[data-demo]');
     await p.evaluate(s => localStorage.setItem(s.k, JSON.stringify(s.db)), await demoDb(shared));
     await p.reload(); await p.waitForSelector('[data-demo]'); await login(p, 'Daan');
     const tabs = await p.$$eval('[data-tab]', a => a.map(x => x.dataset.tab));
-    assert.ok(!tabs.includes('uren') && !tabs.includes('team') && !tabs.includes('klokken'), 'shiftleader ziet directietabs: ' + tabs.join(','));
+    assert.ok(!tabs.includes('uren') && !tabs.includes('team') && tabs.includes('klokken'), 'shiftleader tabs kloppen niet: ' + tabs.join(','));
     assert.ok(!(await p.$('[data-gosettings]')), 'shiftleader ziet instellingen');
     await tab(p, 'planning'); await p.waitForSelector('[data-act=publish], .pubstate');
     assert.ok(!(await p.$('.cost')), 'shiftleader ziet loonkosten');
@@ -981,6 +981,29 @@ async function test(name, fn) {
     await shared.evaluate(() => document.querySelectorAll('dialog[open]').forEach(d => d.close())); await tab(shared, 'team'); await shared.click('[data-new]');
     await shared.fill('dialog [name=name]', 'Test'); await shared.fill('dialog [name=email]', 'sanne@voorbeeld.nl'); await shared.click('dialog button[value=save]');
     await shared.waitForSelector('dialog .dlgerr');
+  });
+
+  await test('shiftleader keurt uren goed bij Klokken (niet de eigen, niet aanpassen, geen lonen)', async () => {
+    const ctx = await browser.newContext({ viewport: { width: 1280, height: 900 }, locale: 'nl-NL', timezoneId: 'Europe/Amsterdam' }); const p = watch(await ctx.newPage());
+    await fresh(p, '#personeel'); await login(p, 'Daan');
+    await setDemoDb(p, `const d = db.employees.find(x => x.name.startsWith('Daan')); d.role = 'planner'; d.plan_mode = 'ja';
+      const sanne = db.employees.find(e => e.name.startsWith('Sanne')); const t = h => new Date(Date.now() - h * 3600e3).toISOString();
+      const base = { break_minutes: 0, break_started_at: null, flags: [], reason: null, status: 'pending', manager_note: null, edited: false };
+      db.entries = db.entries.filter(e => !(new Date(e.clock_in) > new Date(Date.now() - 4 * 3600e3)));
+      db.entries.push({ ...base, id: 'le1', employee_id: sanne.id, clock_in: t(3.9), clock_out: t(3.5), overtime_status: 'requested', overtime_reason: 'Druk', in_lat: 52.1, in_lng: 5.6 });
+      db.entries.push({ ...base, id: 'le2', employee_id: d.id, clock_in: t(3.4), clock_out: t(3) });
+      db.entries.push({ ...base, id: 'le3', employee_id: sanne.id, clock_in: t(2.9), clock_out: t(2.5), corr_status: 'requested', corr_in: t(2.9), corr_out: t(2.4), corr_break: 0, corr_reason: 'Langer gebleven' });`);
+    await p.reload(); await p.waitForSelector('#view > *', { state: 'attached' }); await p.waitForTimeout(400);
+    await tab(p, 'klokken'); await p.waitForSelector('[data-eok="le1|approved"]');
+    assert.ok(!(await p.$('[data-eedit]')) && !(await p.$('[data-newentry]')) && !(await p.$('[data-settings]')), 'shiftleader kan registraties aanpassen of instellingen openen');
+    assert.ok(!(await p.$('.entry:has-text("Daan") [data-eok]')) && !(await p.$('[data-eno="le2"]')), 'shiftleader kan eigen uren goedkeuren');
+    assert.ok(!/€/.test(await p.textContent('#view')), 'shiftleader ziet bedragen');
+    await p.click('[data-eok="le1|approved"]'); await p.waitForSelector('.toast:has-text("inclusief overuren")');
+    await p.waitForSelector('[data-corrok="le3"]'); await p.click('[data-corrok="le3"]'); await p.waitForSelector('.toast:has-text("Tijd overgenomen")');
+    const { db } = await demoDb(p); const g = id => db.entries.find(x => x.id === id);
+    assert.equal(g('le1').status, 'approved'); assert.equal(g('le1').overtime_status, 'approved');
+    assert.equal(g('le2').status, 'pending', 'eigen uren zijn goedgekeurd'); assert.equal(g('le3').corr_status, 'approved');
+    await ctx.close(); pages.splice(pages.indexOf(p), 1);
   });
 
   await test('dagrapport: shiftleader vult in, directie leest het met de cijfers', async () => {

@@ -735,11 +735,30 @@ function demoStore() {
         db.entries.push(row); audit('time_entries', row.id, 'insert', null, row);
       }
       notifyMgrs('Werktijd doorgegeven', `${fname(mem)} geeft werktijden door voor ${a.toLocaleDateString('nl-NL', { day: '2-digit', month: '2-digit' })}: ${tHM(a)}–${tHM(b)}. Bekijk het bij Klokken.`, 'klokken', mem);
+      db.employees.filter(e => e.role === 'planner' && e.active !== false && e.id !== mem).forEach(e => notify(e.id, 'Werktijd doorgegeven', `${fname(mem)} geeft werktijden door voor ${a.toLocaleDateString('nl-NL', { day: '2-digit', month: '2-digit' })}: ${tHM(a)}–${tHM(b)}. Bekijk het bij Klokken.`, 'klokken'));
       save();
     },
+    async leadEntries(from, to) {
+      if (!canPlan()) return [];
+      const a = new Date(parse(from)).toISOString(), b = addDays(parse(to), 1).toISOString();
+      return clone(db.entries.filter(e => e.clock_in >= a && e.clock_in < b)).map(e => { ['in_lat', 'in_lng', 'in_accuracy', 'out_lat', 'out_lng', 'out_accuracy'].forEach(k => delete e[k]); return e; }).sort((x, y) => x.clock_in.localeCompare(y.clock_in));
+    },
+    async leadDecide(id, status, note, ot) {
+      if (!canPlan()) throw new Error('Geen rechten.');
+      const e = db.entries.find(x => x.id === id); if (!e) throw new Error('Registratie niet gevonden.');
+      if (e.employee_id === mem && !isMgr()) throw new Error('Je eigen uren keurt de directie goed.');
+      if (!e.clock_out) throw new Error('Deze medewerker is nog ingeklokt.');
+      if (e.status !== 'pending') throw new Error('Deze registratie is al beoordeeld.');
+      if (status === 'approved' && e.corr_status === 'requested') throw new Error('Beslis eerst over de doorgegeven tijd.');
+      if (status === 'approved' && e.overtime_status === 'requested' && !ot) throw new Error('Kies met of zonder overuren.');
+      const old = { ...e }; e.status = status; if (note) e.manager_note = note; if (ot && old.overtime_status === 'requested') e.overtime_status = ot;
+      if (old.corr_status === 'requested') e.corr_status = 'closed';
+      audit('time_entries', id, 'update', old, { ...e }); save();
+    },
     async decideCorrection(id, okay, note) {
-      if (!isMgr()) throw new Error('Alleen de directie kan dit.');
+      if (!canPlan()) throw new Error('Alleen de directie of een shiftleader kan dit.');
       const e = db.entries.find(x => x.id === id); if (!e || e.corr_status !== 'requested') throw new Error('Er staat geen doorgegeven tijd open.');
+      if (e.employee_id === mem && !isMgr()) throw new Error('Je eigen uren keurt de directie goed.');
       const old = { ...e }, n = (note || '').trim() || null;
       if (okay) {
         if (e.status !== 'pending') throw new Error('Deze registratie is al beoordeeld. Pas haar aan met Aanpassen.');
@@ -752,7 +771,7 @@ function demoStore() {
         notify(e.employee_id, 'Werktijd aangepast', `Je doorgegeven tijd is overgenomen: ${tHM(e.clock_in)}–${tHM(e.clock_out)}.`, 'mijn');
       } else {
         Object.assign(e, { corr_status: 'rejected' }); if (n) e.manager_note = n;
-        notify(e.employee_id, 'Werktijd niet aangepast', n || 'De directie heeft je doorgegeven tijd niet overgenomen.', 'mijn');
+        notify(e.employee_id, 'Werktijd niet aangepast', n || 'Je doorgegeven tijd is niet overgenomen.', 'mijn');
       }
       audit('time_entries', e.id, 'update', old, { ...e }); save();
     },
@@ -1106,6 +1125,8 @@ async function supabaseStore() {
       ok(await sb.rpc('request_correction', { p_entry: entry || null, p_shift: shift || null, p_in: start, p_out: end, p_break: Math.max(0, Number(brk) || 0), p_reason: reason || '' }));
     },
     async decideCorrection(id, okay, note) { ok(await sb.rpc('decide_correction', { p_entry: id, p_ok: !!okay, p_note: note || null })); },
+    async leadEntries(from, to) { return ok(await sb.rpc('lead_entries', { p_from: from, p_to: to })) || []; },
+    async leadDecide(id, status, note, ot) { ok(await sb.rpc('lead_decide_entry', { p_entry: id, p_status: status, p_note: note || null, p_ot: ot || null })); },
     async audit(rowId) { return ok(await sb.from('audit_log').select('*').eq('row_id', rowId).order('at', { ascending: false }).limit(50)); },
     async runJobs() { return ok(await sb.rpc('run_jobs')); },
     async setEntryStatus(id, status, note, ot) {
@@ -1451,7 +1472,7 @@ function tabsFor() {
   return isMgr()
     ? [['overzicht', 'Overzicht'], ['planning', 'Planning'], ['klokken', 'Klokken'], ['aanvragen', 'Aanvragen'], ['lijsten', 'Lijsten'], ['team', 'Team'], ['uren', 'Uren & export'], ['kaarten', 'Menukaarten']]
     : canPlan()
-      ? [['mijn', 'Mijn rooster'], ['diensten', 'Diensten'], ['lijsten', 'Lijsten'], ['aanvragen', 'Verlof'], ['planning', 'Planning'], ['beschikbaar', 'Beschikbaar'], ['kaarten', 'Menukaarten']]
+      ? [['mijn', 'Mijn rooster'], ['diensten', 'Diensten'], ['lijsten', 'Lijsten'], ['aanvragen', 'Verlof'], ['planning', 'Planning'], ['klokken', 'Klokken'], ['beschikbaar', 'Beschikbaar'], ['kaarten', 'Menukaarten']]
       : [['mijn', 'Mijn rooster'], ['diensten', 'Diensten'], ['lijsten', 'Lijsten'], ['aanvragen', 'Verlof'], ['planning', 'Team'], ['beschikbaar', 'Beschikbaar'], ['kaarten', 'Menukaarten']];
 }
 
@@ -1558,7 +1579,7 @@ async function renderView(view, el) {
     else if (view === 'aanvragen') await (isMgr() ? viewRequestsMgr(el) : viewRequestsStaff(el));
     else if (view === 'team') await viewTeam(el);
     else if (view === 'uren') await viewHours(el);
-    else if (view === 'klokken') await viewClockMgr(el);
+    else if (view === 'klokken' && canPlan()) await viewClockMgr(el);
     else if (view === 'diensten') await viewDiensten(el);
     else if (view === 'beschikbaar') await viewBeschikbaar(el);
     else if (view === 'lijsten') await viewLijsten(el);
@@ -3238,7 +3259,7 @@ function corrDialog({ entry, shift, sh }) {
     <div class="row2"><label class="field">Begonnen om<input type="time" name="start" value="${esc(st0)}" required></label><label class="field">Klaar om<input type="time" name="end" value="${esc(en0)}" required></label></div>
     <label class="field">Pauze (minuten)<input type="number" name="brk" min="0" max="180" step="5" inputmode="numeric" value="${esc(String(br0))}"><small class="hint">Geen pauze gehad? Zet hier 0.</small></label>
     <label class="field">${entry ? 'Waarom klopt het niet?' : 'Waarom niet geklokt?'}<textarea name="reason" rows="2" maxlength="300" required placeholder="${entry ? 'Bijv. doorgewerkt tot 21:30, vergeten uit te klokken' : 'Bijv. telefoon was leeg'}"></textarea></label>
-    <p class="hint">De directie krijgt een melding en neemt je tijd over of niet. Eerder begonnen of langer gewerkt dan gepland? Dat telt als overuren; schrijf erbij waarom, de directie keurt het apart goed.</p>
+    <p class="hint">De directie en de shiftleaders krijgen een melding en nemen je tijd over of niet. Eerder begonnen of langer gewerkt dan gepland? Dat telt als overuren; schrijf erbij waarom, dat wordt apart goedgekeurd.</p>
     <div class="dlg-foot"><button type="button" class="btn" data-close>Annuleren</button><button class="btn primary" value="save">Doorgeven</button></div>`, {
     async onSubmit(fd) {
       const s0 = String(fd.get('start')), e0 = String(fd.get('end'));
@@ -3267,11 +3288,11 @@ async function viewMyHours(el) {
   const missed = mineS.filter(x => x.date >= wkFrom && !usedS.has(x.id) && shiftWindow(x)[1] < new Date() && !awayDuring(myReqs.filter(r => r.employee_id === S.me.id), x)
     && !mineE.some(e => new Date(e.clock_in) < shiftWindow(x)[1] && new Date(e.clock_out || Date.now()) > shiftWindow(x)[0])).sort((a, b) => b.date.localeCompare(a.date));
   const canCorr = x => x.clock_out && x.status === 'pending' && x.corr_status !== 'requested' && new Date(x.clock_in).getTime() > Date.now() - 8 * 864e5;
-  const corrLine = x => x.corr_status === 'requested' ? `<span class="corrnote wait">Doorgegeven: ${tHM(x.corr_in)}–${tHM(x.corr_out)} · wacht op de directie</span>`
+  const corrLine = x => x.corr_status === 'requested' ? `<span class="corrnote wait">Doorgegeven: ${tHM(x.corr_in)}–${tHM(x.corr_out)} · wacht op goedkeuring</span>`
     : x.corr_status === 'rejected' ? `<span class="corrnote no">Doorgegeven tijd niet overgenomen${x.manager_note ? ': ' + esc(x.manager_note) : ''}</span>`
     : x.corr_status === 'approved' ? '<span class="corrnote ok">Aangepast na jouw doorgegeven tijd</span>'
     : x.corr_status === 'closed' && x.status !== 'rejected' ? '<span class="corrnote">De directie heeft deze registratie zelf aangepast</span>' : '';
-  const otLine = r => r.x.overtime_status === 'requested' ? `<span class="corrnote wait">Overuren aangevraagd${r.p.overMin ? ': +' + fmtDiff(r.p.overMin / 60).replace(/^\+/, '') : ''} · wacht op de directie</span>`
+  const otLine = r => r.x.overtime_status === 'requested' ? `<span class="corrnote wait">Overuren aangevraagd${r.p.overMin ? ': +' + fmtDiff(r.p.overMin / 60).replace(/^\+/, '') : ''} · wacht op goedkeuring</span>`
     : r.x.overtime_status === 'approved' ? '<span class="corrnote ok">Overuren goedgekeurd</span>' : r.x.overtime_status === 'rejected' ? '<span class="corrnote no">Overuren niet goedgekeurd</span>' : '';
   const weeks = {};
   ents.forEach(x => { const sh = matchShift(x, shifts), p = paidOf(x, sh, st), wk = iso(mondayOf(new Date(x.clock_in))); (weeks[wk] ||= []).push({ x, sh, p }); });
@@ -3284,7 +3305,7 @@ async function viewMyHours(el) {
     ${corrLine(r.x) || otLine(r) || canCorr(r.x) ? `<span class="mhcorr">${corrLine(r.x)}${otLine(r)}${canCorr(r.x) ? `<button type="button" class="btn sm" data-corr="${r.x.id}">Tijd klopt niet</button>` : ''}</span>` : ''}</li>`;
   const wkeys = Object.keys(weeks).sort().reverse();
   el.innerHTML = `
-    <div class="page-head"><div><h1>Mijn uren</h1><p>Je gewerkte tijd volgens het klokken. Klopt een tijd niet, of vergat je te klokken? Geef het hier door; de directie keurt het goed.</p></div></div>
+    <div class="page-head"><div><h1>Mijn uren</h1><p>Je gewerkte tijd volgens het klokken. Klopt een tijd niet, of vergat je te klokken? Geef het hier door; de directie of een shiftleader keurt het goed.</p></div></div>
     <div class="toolbar"><div class="weeknav"><button class="btn icon" data-mm="-1" aria-label="Vorige maand">‹</button><div class="label"><strong>${esc(label)}</strong></div><button class="btn icon" data-mm="1" aria-label="Volgende maand">›</button></div></div>
     ${missed.length ? `<section class="card pad missed"><h2>Niet geklokt</h2><p class="hint" style="margin-top:0">Je stond ingeroosterd, maar er is geen kloktijd. Heb je gewerkt? Geef je tijden door.</p><ul class="loglist">${missed.map(x => `<li class="mhrow"><span><strong>${esc(fmtShort(x.date))}</strong> dienst ${hm(x.start_time)}–${hm(x.end_time)}${x.position ? ' · ' + esc(x.position) : ''}</span><button type="button" class="btn sm" data-corrshift="${x.id}">Tijden doorgeven</button></li>`).join('')}</ul></section>` : ''}
     <div class="card pad mhsum"><div><small>Gewerkt deze maand</small><b>${fmtH(tot)}</b></div><div><small>Waarvan goedgekeurd</small><b>${fmtH(ok)}</b></div>${ch ? `<div><small>Contract</small><b>${fmtH(ch)}/week</b></div>` : ''}</div>
@@ -6048,8 +6069,10 @@ async function historyHTML(rowId) {
 }
 
 async function viewClockMgr(el) {
-  const from = iso(S.week), to = iso(addDays(S.week, 6));
-  const [emps0, entries, shifts, open, st, reqsK] = await Promise.all([store.employees(), store.entries(from, to), store.shifts(iso(addDays(S.week, -1)), to), store.openEntries(), store.settings(), store.requests().catch(() => [])]);
+  const from = iso(S.week), to = iso(addDays(S.week, 6)), lead = !isMgr();   // lead = shiftleader: goedkeuren, niet aanpassen; eigen uren niet
+  const liveLead = async () => (await store.clockedToday()).filter(x => !x.clock_out).map(x => ({ id: 'c' + x.employee_id, employee_id: x.employee_id, clock_in: x.clock_in, clock_out: null, break_started_at: x.on_break ? x.clock_in : null, break_minutes: 0, flags: [] }));
+  const [emps0, entries, shifts, open, st, reqsK] = await Promise.all([store.employees(), lead ? store.leadEntries(from, to) : store.entries(from, to), store.shifts(iso(addDays(S.week, -1)), to), lead ? liveLead() : store.openEntries(), store.settings(), store.requests().catch(() => [])]);
+  const mine = x => lead && x.employee_id === S.me.id;
   const emps = sortEmps(emps0);
   const byId = Object.fromEntries(emps.map(e => [e.id, e]));
   const today = todayIso(), now = new Date(), nowM = now.getHours() * 60 + now.getMinutes();
@@ -6062,7 +6085,7 @@ async function viewClockMgr(el) {
     && !open.some(o => o.employee_id === s.employee_id) && !entries.some(x => x.employee_id === s.employee_id && tDate(x.clock_in) === today));
   const forgot = open.filter(o => (now - new Date(o.clock_in)) / 3600000 > 12);
   const pending = entries.filter(x => x.status === 'pending');
-  const isClean = x => { const sh = matchShift(x, shifts); return !x.flags?.length && x.corr_status !== 'requested' && x.overtime_status !== 'requested' && sh && Math.abs(paidOf(x, sh, st).hours - shiftHours(sh)) <= 0.25; };
+  const isClean = x => { const sh = matchShift(x, shifts); return !mine(x) && !x.flags?.length && x.corr_status !== 'requested' && x.overtime_status !== 'requested' && sh && Math.abs(paidOf(x, sh, st).hours - shiftHours(sh)) <= 0.25; };
   const list = (S.clockFilter === 'check' ? pending : entries.filter(x => x.clock_out)).slice().sort((a, b) => b.clock_in.localeCompare(a.clock_in));
 
   const entryCard = x => {
@@ -6087,19 +6110,19 @@ async function viewClockMgr(el) {
       ${otBox}
       ${flags || x.edited ? `<div class="entry-flags">${flags}${x.edited ? '<span class="pill">aangepast</span>' : ''}</div>` : ''}
       ${x.reason ? `<p class="note">“${esc(x.reason)}”</p>` : ''}${x.manager_note ? `<p class="reply"><strong>Notitie:</strong> ${esc(x.manager_note)}</p>` : ''}
-      <div class="req-actions${x.status === 'pending' && x.overtime_status === 'requested' ? ' ot' : ''}">${x.status === 'pending' && x.corr_status !== 'requested' ? (x.overtime_status === 'requested' ? `<button class="btn sm ok" data-eok="${x.id}|approved">Goedkeuren mét overuren</button><button class="btn sm" data-eok="${x.id}|rejected">Goedkeuren zonder overuren</button>` : `<button class="btn sm ok" data-eok="${x.id}">Goedkeuren</button>`) : ''}<button class="btn sm" data-eedit="${x.id}">Aanpassen</button>${x.status === 'pending' ? `<button class="btn sm danger" data-eno="${x.id}">Afkeuren</button>` : ''}</div>
+      ${mine(x) ? (x.status === 'pending' ? '<p class="hint" style="margin:8px 0 0">Je eigen uren keurt de directie goed.</p>' : '') : `<div class="req-actions${x.status === 'pending' && x.overtime_status === 'requested' ? ' ot' : ''}">${x.status === 'pending' && x.corr_status !== 'requested' ? (x.overtime_status === 'requested' ? `<button class="btn sm ok" data-eok="${x.id}|approved">Goedkeuren mét overuren</button><button class="btn sm" data-eok="${x.id}|rejected">Goedkeuren zonder overuren</button>` : `<button class="btn sm ok" data-eok="${x.id}">Goedkeuren</button>`) : ''}${lead ? '' : `<button class="btn sm" data-eedit="${x.id}">Aanpassen</button>`}${x.status === 'pending' && x.clock_out ? `<button class="btn sm danger" data-eno="${x.id}">Afkeuren</button>` : ''}</div>`}
     </article>`;
   };
 
   el.innerHTML = `
-    <div class="page-head"><div><h1>Klokken</h1><p>Wie is er aan het werk, en gewerkte uren controleren.</p></div>
-      <div class="actions"><button class="btn" data-settings>${ico('gear')}Instellingen</button><button class="btn" data-newentry>+ Registratie</button></div></div>
-    ${st.lat == null ? '<div class="warnbox" style="margin-bottom:14px">Stel eerst de <strong>werklocatie</strong> in, anders kan niemand klokken.</div>' : ''}
+    <div class="page-head"><div><h1>Klokken</h1><p>Wie is er aan het werk, en gewerkte uren controleren.${lead ? ' Je eigen uren keurt de directie goed.' : ''}</p></div>
+      ${lead ? '' : `<div class="actions"><button class="btn" data-settings>${ico('gear')}Instellingen</button><button class="btn" data-newentry>+ Registratie</button></div>`}</div>
+    ${!lead && st.lat == null ? '<div class="warnbox" style="margin-bottom:14px">Stel eerst de <strong>werklocatie</strong> in, anders kan niemand klokken.</div>' : ''}
     <div class="clock-top">
       ${await clockCard(todayShift)}
       <div class="card pad live">
         <h3>Nu aan het werk <span class="muted">(${open.length})</span></h3>
-        ${open.length ? `<ul class="livelist">${open.map(o => { const e = byId[o.employee_id] || {}; return `<li><span class="pulse ${o.break_started_at ? 'brk' : 'on'}"></span><strong>${esc(e.name || '?')}</strong><span class="muted">${o.break_started_at ? 'pauze' : 'sinds ' + tHM(o.clock_in)} · ${fmtDur(entryHours(o))}</span>${(o.flags || []).length ? '<span class="pill warn">buiten locatie</span>' : ''}<button class="linkbtn small" data-eedit="${o.id}">aanpassen</button></li>`; }).join('')}</ul>` : '<p class="hint">Niemand ingeklokt.</p>'}
+        ${open.length ? `<ul class="livelist">${open.map(o => { const e = byId[o.employee_id] || {}; return `<li><span class="pulse ${o.break_started_at ? 'brk' : 'on'}"></span><strong>${esc(e.name || '?')}</strong><span class="muted">${o.break_started_at ? 'pauze' : 'sinds ' + tHM(o.clock_in)} · ${fmtDur(entryHours(o))}</span>${(o.flags || []).length ? '<span class="pill warn">buiten locatie</span>' : ''}${lead ? '' : `<button class="linkbtn small" data-eedit="${o.id}">aanpassen</button>`}</li>`; }).join('')}</ul>` : '<p class="hint">Niemand ingeklokt.</p>'}
         ${notIn.length ? `<div class="alert"><strong>Nog niet ingeklokt:</strong> ${notIn.map(s => `${esc(byId[s.employee_id]?.name || '')} (${hm(s.start_time)})`).join(', ')}</div>` : ''}
         ${forgot.length ? `<div class="alert"><strong>Vergeten uit te klokken?</strong> ${forgot.map(o => esc(byId[o.employee_id]?.name || '')).join(', ')} — langer dan 12 uur ingeklokt.</div>` : ''}
       </div>
@@ -6124,26 +6147,27 @@ async function viewClockMgr(el) {
     const act = ev.target.closest('[data-act]')?.dataset.act;
     if (act === 'prev') { S.week = addDays(S.week, -7); return rerender(); }
     if (act === 'next') { S.week = addDays(S.week, 7); return rerender(); }
-    if (ev.target.closest('[data-settings]')) return settingsDialog(st);
-    if (ev.target.closest('[data-newentry]')) return entryDialog({}, emps.filter(e => e.active !== false), { date: today });
+    if (!lead && ev.target.closest('[data-settings]')) return settingsDialog(st);
+    if (!lead && ev.target.closest('[data-newentry]')) return entryDialog({}, emps.filter(e => e.active !== false), { date: today });
+    const decide = (id, status, note, ot) => lead ? store.leadDecide(id, status, note, ot) : store.setEntryStatus(id, status, note, ot);
     const cf = ev.target.closest('[data-cf]'); if (cf) { S.clockFilter = cf.dataset.cf; return rerender(); }
     const all = [...entries, ...open];
-    const ed = ev.target.closest('[data-eedit]'); if (ed) { const x = all.find(y => y.id === ed.dataset.eedit); return entryDialog(x, emps, { sh: x && matchShift(x, shifts) }); }
+    const ed = !lead && ev.target.closest('[data-eedit]'); if (ed) { const x = all.find(y => y.id === ed.dataset.eedit); return entryDialog(x, emps, { sh: x && matchShift(x, shifts) }); }
     const cok = ev.target.closest('[data-corrok]');
     if (cok) { try { await store.decideCorrection(cok.dataset.corrok, true); toast('Tijd overgenomen. Keur de uren daarna goed.'); } catch (x) { toast(errMsg(x), 'error'); } return rerender(); }
     const cno = ev.target.closest('[data-corrno]');
     if (cno) return openDialog('Doorgegeven tijd niet overnemen', `<label class="field">Reden (ziet de medewerker)<input name="note" maxlength="200" placeholder="Bijv. je ging om 20:00 weg"></label><div class="dlg-foot"><button type="button" class="btn" data-close>Annuleren</button><button class="btn danger" value="save">Niet overnemen</button></div>`, {
-      async onSubmit(fd) { await store.decideCorrection(cno.dataset.corrno, false, String(fd.get('note') || '').trim()); toast('Niet overgenomen'); rerender(); } });
+      async onSubmit(fd) { try { await store.decideCorrection(cno.dataset.corrno, false, String(fd.get('note') || '').trim()); toast('Niet overgenomen'); } catch (x) { toast(errMsg(x), 'error'); } rerender(); } });
     const okB = ev.target.closest('[data-eok]');
-    if (okB) { const [id, otd] = okB.dataset.eok.split('|'); await store.setEntryStatus(id, 'approved', null, otd || null); toast(otd === 'approved' ? 'Goedgekeurd, inclusief overuren' : otd === 'rejected' ? 'Goedgekeurd, zonder overuren' : 'Goedgekeurd'); return rerender(); }
+    if (okB) { const [id, otd] = okB.dataset.eok.split('|'); try { await decide(id, 'approved', null, otd || null); } catch (x) { toast(errMsg(x), 'error'); return rerender(); } toast(otd === 'approved' ? 'Goedgekeurd, inclusief overuren' : otd === 'rejected' ? 'Goedgekeurd, zonder overuren' : 'Goedgekeurd'); return rerender(); }
     const no = ev.target.closest('[data-eno]');
     if (no) return openDialog('Registratie afkeuren', `<label class="field">Reden<input name="note" placeholder="Bijv. dubbele registratie"></label><div class="dlg-foot"><button type="button" class="btn" data-close>Annuleren</button><button class="btn danger" value="save">Afkeuren</button></div>`, {
-      async onSubmit(fd) { await store.setEntryStatus(no.dataset.eno, 'rejected', fd.get('note').trim() || null); toast('Afgekeurd'); rerender(); } });
+      async onSubmit(fd) { try { await decide(no.dataset.eno, 'rejected', fd.get('note').trim() || null); toast('Afgekeurd'); } catch (x) { toast(errMsg(x), 'error'); } rerender(); } });
     if (ev.target.closest('[data-okall]')) {
       const ids = pending.filter(isClean).map(x => x.id);
       if (!await ask(`${ids.length} registratie(s) zonder afwijking goedkeuren?`)) return;
-      for (const id of ids) await store.setEntryStatus(id, 'approved');
-      toast(`${ids.length} goedgekeurd`); rerender();
+      let n = 0; for (const id of ids) { try { await decide(id, 'approved'); n++; } catch (x) { console.warn(x); } }
+      toast(`${n} goedgekeurd${n < ids.length ? `, ${ids.length - n} lukte niet` : ''}`); rerender();
     }
   };
 }
