@@ -1,0 +1,100 @@
+<!doctype html>
+<html lang="nl"><head><meta charset="utf-8">
+<title>LILOU kaasplateau, teamkaart</title>
+<!-- Briefing voor de bediening, A4 staand. Render: node render.js -->
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:ital,opsz,wght@0,9..40,400;0,9..40,500;0,9..40,600;1,9..40,400&display=block" rel="stylesheet">
+<style>
+@font-face{font-family:Vonca;src:url(../lunch-reel/fonts/Vonca-Light.woff) format('woff');font-weight:300}
+@font-face{font-family:Vonca;src:url(../lunch-reel/fonts/Vonca-Regular.woff) format('woff');font-weight:400}
+@page{size:210mm 297mm;margin:0}
+:root{--terra:#8F2509;--ivory:#FFFDF8;--ink:#17110E;--line:rgba(23,17,14,.14);--soft:rgba(23,17,14,.68)}
+*{margin:0;padding:0;box-sizing:border-box}
+html,body{width:210mm;height:297mm;background:var(--ivory);color:var(--ink);-webkit-print-color-adjust:exact;print-color-adjust:exact}
+.blad{width:210mm;height:297mm;padding:11mm 14mm 9mm;display:flex;flex-direction:column}
+.cap{font-family:'DM Sans';font-weight:600;font-size:6.6pt;letter-spacing:.32em;text-transform:uppercase;color:var(--terra)}
+.cap.grijs{color:rgba(23,17,14,.5)}
+.kop{display:flex;justify-content:space-between;align-items:baseline;border-bottom:.3mm solid var(--ink);padding-bottom:3mm}
+.intro{display:grid;grid-template-columns:1fr 58mm;gap:8mm;align-items:center;margin-top:4mm}
+h1{font-family:Vonca;font-weight:300;font-size:34pt;line-height:.98;letter-spacing:-.015em}
+h1 em{font-style:italic;color:var(--terra)}
+.lead{font-family:'DM Sans';font-size:9pt;line-height:1.55;color:var(--soft);margin-top:3mm;max-width:96mm}
+.lead b{color:var(--ink);font-weight:600}
+#bord{display:flex;justify-content:center}
+.kazen{margin-top:3mm;border-top:.25mm solid var(--line)}
+.kaas{display:grid;grid-template-columns:11mm 50mm 1fr 52mm;column-gap:5mm;padding:2.5mm 0;border-bottom:.25mm solid var(--line);align-items:start}
+.nr{width:9mm;height:9mm;border-radius:50%;display:flex;align-items:center;justify-content:center;font-family:Vonca;font-weight:300;font-size:13pt}
+.naam{font-family:Vonca;font-weight:400;font-size:13pt;line-height:1.1}
+.her{font-family:'DM Sans';font-weight:500;font-size:5.8pt;letter-spacing:.2em;text-transform:uppercase;color:rgba(23,17,14,.5);margin-top:1.3mm}
+.kr{display:flex;gap:1mm;margin-top:1.8mm}
+.kr i{display:block;width:1.9mm;height:1.9mm;border-radius:50%;border:.25mm solid}
+.label{font-family:'DM Sans';font-weight:600;font-size:5.6pt;letter-spacing:.24em;text-transform:uppercase;color:var(--terra);margin-bottom:1.2mm}
+.zeg{font-family:Vonca;font-weight:300;font-style:italic;font-size:9.8pt;line-height:1.3}
+.vraag p{font-family:'DM Sans';font-size:7.3pt;line-height:1.4;color:var(--soft)}
+.vraag p b{color:var(--ink);font-weight:600}
+.onder{display:grid;grid-template-columns:1.25fr 1fr;gap:8mm;margin-top:5mm}
+.praat{background:var(--ink);color:var(--ivory);padding:5mm 6mm}
+.praat .label{color:#E9C9B8}
+.praat q{display:block;font-family:Vonca;font-weight:300;font-size:10.6pt;line-height:1.4;quotes:"“" "”"}
+.praat .kort{margin-top:4mm;padding-top:3.4mm;border-top:.25mm solid rgba(255,253,248,.22);font-family:'DM Sans';font-size:7.6pt;line-height:1.5;color:rgba(255,253,248,.78)}
+.praat .kort b{color:var(--ivory);font-weight:600}
+ul{list-style:none}
+.tips li{font-family:'DM Sans';font-size:7.2pt;line-height:1.4;color:var(--soft);padding:1.1mm 0 1.1mm 5mm;position:relative;border-bottom:.25mm solid var(--line)}
+.tips li::before{content:'';position:absolute;left:0;top:3mm;width:2.2mm;height:.3mm;background:var(--terra)}
+.tips li b{color:var(--ink);font-weight:600}
+.blok+.blok{margin-top:3.5mm}
+.voet{margin-top:auto;display:flex;justify-content:space-between;align-items:center;padding-top:3mm}
+.voet img{height:7mm}
+</style></head><body>
+<div class="blad">
+  <div class="kop"><div class="cap">LILOU · Voor de bediening</div><div class="cap grijs">Kaasplateau · Fromages</div></div>
+
+  <div class="intro">
+    <div>
+      <h1>Vijf kazen,<br>één <em>route.</em></h1>
+      <p class="lead">Van mild naar krachtig. Leg de kazen <b>vanaf twaalf uur met de klok mee</b>, gezien vanaf de gast. Zo volgt de gast de proefvolgorde vanzelf, en vertel jij het verhaal in dezelfde volgorde.</p>
+    </div>
+    <div id="bord"></div>
+  </div>
+
+  <div class="kazen" id="kazen"></div>
+
+  <div class="onder">
+    <div class="praat">
+      <div class="label">Het praatje aan tafel · 20 seconden</div>
+      <q>Dit is onze kaasroute, van mild naar krachtig. U begint bovenaan met de Red Leicester, mild en nootachtig, en proeft dan met de klok mee. Na de Morbier met het donkere streepje volgt de Testun, gerijpt onder de druivenschillen van de Nebbiolo. We eindigen romig met de Langres en krachtig met de Époisses. Eet smakelijk.</q>
+      <div class="kort"><b>Druk aan tafel?</b> Houd het op één zin: “Van mild naar krachtig: begint u bovenaan en proef met de klok mee.” De tafelkaart vertelt de rest.</div>
+    </div>
+    <div>
+      <div class="blok">
+        <div class="label">Serveren</div>
+        <ul class="tips">
+          <li><b>Op temperatuur.</b> Haal de kazen 30 tot 45 minuten voor serveren uit de koeling.</li>
+          <li><b>Kaas 1 op twaalf uur</b>, aan de kant van het bord die van de gast af wijst.</li>
+          <li><b>Eigen mes per kaas.</b> Zo blijft de krachtige Époisses uit de mildere kazen.</li>
+          <li><b>Tafelkaart erbij</b>, rechtop naast het bord.</li>
+        </ul>
+      </div>
+      <div class="blok">
+        <div class="label">Allergenen</div>
+        <ul class="tips">
+          <li><b>Alle vijf de kazen bevatten melk</b> (lactose).</li>
+          <li><b>Morbier AOP is van rauwe melk.</b> Zwanger of twijfel? Altijd even overleggen met de keuken.</li>
+          <li><b>Vegetarisch?</b> Check het stremsel bij de keuken voordat je het plateau aanbiedt.</li>
+        </ul>
+      </div>
+    </div>
+  </div>
+
+  <div class="voet"><div class="cap grijs">Intern · niet voor gasten</div><img src="logo-o-terra.png" alt="LILOU"></div>
+</div>
+<script src="kazen.js"></script>
+<script>
+plattegrond(document.getElementById('bord'), {r: 100, size: '58mm', labels: true});
+document.getElementById('kazen').innerHTML = KAZEN.map((k, i) => `<div class="kaas">
+  <div class="nr" style="background:${TINT[i]};color:${i < 2 ? '#8F2509' : '#FFFDF8'}">${k.n}</div>
+  <div><div class="naam">${k.naam}</div><div class="her">${k.herkomst}</div><div class="kr">${kracht(k.n)}</div></div>
+  <div><div class="label">Zo vertel je hem</div><div class="zeg">${k.tafel}</div></div>
+  <div class="vraag"><div class="label">Als de gast vraagt</div><p><b>${k.vraag[0]}</b> ${k.vraag[1]}</p></div>
+</div>`).join('');
+</script>
+</body></html>

@@ -1,0 +1,53 @@
+<!doctype html>
+<html lang="nl"><head><meta charset="utf-8">
+<title>LILOU kaasplateau, tafelkaart</title>
+<!-- Tafelkaart voor gasten, A6 staand (105 x 148 mm). Render: node render.js -->
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:opsz,wght@9..40,400;9..40,500;9..40,600&display=block" rel="stylesheet">
+<style>
+@font-face{font-family:Vonca;src:url(../lunch-reel/fonts/Vonca-Light.woff) format('woff');font-weight:300}
+@font-face{font-family:Vonca;src:url(../lunch-reel/fonts/Vonca-Regular.woff) format('woff');font-weight:400}
+@page{size:105mm 148mm;margin:0}
+:root{--terra:#8F2509;--ivory:#FFFDF8;--ink:#17110E}
+*{margin:0;padding:0;box-sizing:border-box}
+html,body{width:105mm;height:148mm;background:var(--ivory);color:var(--ink);-webkit-print-color-adjust:exact;print-color-adjust:exact}
+.kaart{position:relative;width:105mm;height:148mm;padding:8mm 9mm 6.5mm;display:flex;flex-direction:column}
+.cap{font-family:'DM Sans';font-weight:600;font-size:5.6pt;letter-spacing:.34em;text-transform:uppercase;color:var(--terra)}
+.kop{display:flex;justify-content:space-between;align-items:baseline}
+h1{font-family:Vonca;font-weight:300;font-size:21pt;line-height:1;letter-spacing:-.01em;margin-top:4mm}
+h1 em{font-style:italic;color:var(--terra)}
+.sub{font-family:'DM Sans';font-size:7pt;line-height:1.45;color:rgba(23,17,14,.72);margin-top:2.4mm}
+#bord{display:flex;justify-content:center;margin:1.5mm 0 1mm}
+ol{list-style:none;border-top:.25mm solid rgba(23,17,14,.14)}
+li{display:grid;grid-template-columns:5.2mm 1fr auto;column-gap:2.2mm;align-items:baseline;padding:1.25mm 0;border-bottom:.25mm solid rgba(23,17,14,.14)}
+.nr{font-family:Vonca;font-weight:300;font-size:11pt;color:var(--terra)}
+.naam{font-family:Vonca;font-weight:400;font-size:9.4pt;line-height:1.1}
+.her{font-family:'DM Sans';font-weight:500;font-size:4.9pt;letter-spacing:.2em;text-transform:uppercase;color:rgba(23,17,14,.5);margin-left:1.4mm}
+.oms{grid-column:2/4;font-family:'DM Sans';font-size:6.5pt;line-height:1.4;color:rgba(23,17,14,.78);margin-top:.5mm}
+.kr{display:flex;gap:.8mm;align-self:center}
+.kr i{display:block;width:1.5mm;height:1.5mm;border-radius:50%;border:.2mm solid}
+.voet{margin-top:auto;display:flex;justify-content:space-between;align-items:center;padding-top:2.5mm}
+.voet .cap{color:rgba(23,17,14,.55);font-size:5pt}
+.schaal{display:flex;align-items:center;gap:1.6mm;font-family:'DM Sans';font-size:5pt;letter-spacing:.22em;text-transform:uppercase;color:rgba(23,17,14,.55)}
+.schaal b{display:block;width:16mm;height:1.2mm;border-radius:1mm;background:linear-gradient(90deg,#E9C9B8,#D59A7F,#BC6644,#A23F1D,#8F2509)}
+</style></head><body>
+<div class="kaart">
+  <div class="kop"><div class="cap">LILOU · Kaasplateau</div><div class="cap">Fromages</div></div>
+  <h1>Van mild<br>naar <em>krachtig.</em></h1>
+  <p class="sub">Begin bovenaan, bij twaalf uur, en proef met de klok mee. Elke kaas is een stap voller dan de vorige.</p>
+  <div id="bord"></div>
+  <ol id="lijst"></ol>
+  <div class="voet">
+    <div class="schaal">Mild <b></b> Krachtig</div>
+    <div class="cap">LILOU — c’est tout.</div>
+  </div>
+</div>
+<script src="kazen.js"></script>
+<script>
+plattegrond(document.getElementById('bord'), {r: 100, size: '36mm'});
+document.getElementById('lijst').innerHTML = KAZEN.map(k => `<li>
+  <span class="nr">${k.n}</span>
+  <span><span class="naam">${k.naam}</span><span class="her">${k.herkomst.split(' · ')[0]}</span></span>
+  <span class="kr">${kracht(k.n)}</span>
+  <span class="oms">${k.gast}</span></li>`).join('');
+</script>
+</body></html>
