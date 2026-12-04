@@ -14,6 +14,10 @@ NUMMER = '0318-742125'
 CLIP, END, FPS = 5.0, 10.0, 30
 RINGS = [0.15, 1.45, 2.75, 4.05]      # start van elke bel
 PICK = 5.0                             # klik + nummer
+CLIPFILE, OUT = 'foto/telefoon-ring.mp4', 'export/lilou-nieuw-nummer.mp4'
+if os.environ.get('ZAAL'):             # variant in de eigen zaal (foto Annemijn, ann-107)
+    CLIP, END, RINGS, PICK = 4.0, 9.0, [0.1, 1.35, 2.6], 4.0
+    CLIPFILE, OUT = 'foto/telefoon-lilou-ring.mp4', 'export/lilou-nieuw-nummer-zaal.mp4'
 
 
 def run(cmd):
@@ -36,6 +40,7 @@ html,body{{margin:0;width:1080px;height:1920px;background:transparent;overflow:h
   -webkit-mask:url(img/logo-o-ivory.png) center/contain no-repeat}}
 #tag{{top:1715px;color:#17110E;font-size:21px}}
 </style></head><body>
+<div style="position:absolute;left:0;right:0;top:0;height:980px;background:linear-gradient(180deg,rgba(23,17,14,.62) 0%,rgba(23,17,14,.45) 45%,rgba(23,17,14,0) 100%)"></div>
 <div class="cap sh" id="top">LILOU · Nieuw nummer</div>
 <div id="num" class="sh">{NUMMER}</div><div id="rule"></div>
 <div id="line" class="sh">Bel ons voor een tafel.</div>
@@ -55,7 +60,7 @@ await p.screenshot({{path:'{TMP}/tekst.png',omitBackground:true}});await b.close
 def main():
     os.makedirs(TMP, exist_ok=True)
     overlay_png()
-    clip = os.path.join(HERE, 'foto/telefoon-ring.mp4')
+    clip = os.path.join(HERE, CLIPFILE)
     still = os.path.join(TMP, 'laatste.png')
     run(['ffmpeg', '-v', 'error', '-y', '-sseof', '-0.05', '-i', clip, '-frames:v', '1', '-vf', 'scale=1080:1920', still])
     hold = END - CLIP
@@ -66,7 +71,7 @@ def main():
         f"[1:v]scale=2160:3840,zoompan=z='1+0.06*on/{n}':x='iw/2-(iw/zoom/2)':y='ih/2-(ih/zoom/2)':d={n}:s=1080x1920:fps={FPS}[b]",
         "[a][b]concat=n=2:v=1:a=0[v0]",
         # bovenkant iets donkerder voor de leesbaarheid, pas na het opnemen
-        f"[v0]drawbox=x=0:y=0:w=1080:h=820:color=0x17110E@0.35:t=fill:enable='gte(t,{PICK})'[v1]",
+        "[v0]null[v1]",
         f"[2:v]format=rgba,fade=t=in:st={PICK + 0.15}:d=0.6:alpha=1[t]",
         "[v1][t]overlay=0:0[v]",
     ]
@@ -86,7 +91,7 @@ def main():
                    f"afade=t=out:st={END - PICK - 1.2}:d=1.2,adelay={int((PICK + 0.25)*1000)}:all=1[muz]")
     labels = ''.join(f'[r{i}]' for i in range(3, 3 + len(RINGS))) + '[klik][muz]'
     a_parts.append(f"{labels}amix=inputs={len(RINGS) + 2}:normalize=0,atrim=0:{END},loudnorm=I=-14:TP=-1:LRA=11[aout]")
-    out = os.path.join(HERE, 'export/lilou-nieuw-nummer.mp4')
+    out = os.path.join(HERE, OUT)
     run(['ffmpeg', '-v', 'error', '-y', *ins, '-filter_complex', ';'.join(fc + a_parts), '-map', '[v]', '-map', '[aout]',
          '-t', str(END), '-ar', '48000', '-c:v', 'libx264', '-preset', 'slow', '-crf', '18', '-pix_fmt', 'yuv420p',
          '-c:a', 'aac', '-b:a', '256k', '-movflags', '+faststart', out])
