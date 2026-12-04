@@ -1,0 +1,662 @@
+{
+ "atelier-blond": {
+  "title": "Atelier Blond · Kapsalon",
+  "fonts": "https://fonts.googleapis.com/css2?family=Bodoni+Moda:ital,opsz,wght@0,6..96,600;1,6..96,400&family=JetBrains+Mono:wght@400;500&family=Inter:wght@400;500&display=swap",
+  "paper": "#f5f1ea",
+  "ink": "#1c1a17",
+  "accent": "#a8804f",
+  "bandaccent": "#e8cfa8",
+  "body": "Inter,sans-serif",
+  "W": ".W{font-family:'Bodoni Moda',serif;font-weight:600;text-transform:uppercase;letter-spacing:.02em;line-height:.98}",
+  "S": ".S{font-family:'Bodoni Moda',serif;",
+  "ann": [
+   "// Nieuw: het glans-ritueel",
+   "Gratis blond-consult",
+   "Kerst-cadeaubonnen online",
+   "Di – za geopend"
+  ],
+  "nav": [
+   [
+    "behandelingen",
+    "Behandelingen"
+   ],
+   [
+    "over",
+    "Noor"
+   ],
+   [
+    "sfeer",
+    "Atelier"
+   ],
+   [
+    "info",
+    "Info"
+   ]
+  ],
+  "logo": "Atelier Blond",
+  "cta": "Boek je moment",
+  "heroimg": "hero.jpg",
+  "heroalt": "Lange blonde golven",
+  "herotag": "Balayage · lived-in blond",
+  "h1": [
+   [
+    "Blond",
+    "als licht"
+   ],
+   [
+    "Kleur",
+    "op maat"
+   ],
+   [
+    "Tijd",
+    "voor jou"
+   ]
+  ],
+  "herop": "Een kleine salon met één stoel per kleurist. We kijken naar je huidtint, je haar en hoe je leeft, en mengen dan het blond dat bij je past.",
+  "herobtn2": "Bekijk behandelingen",
+  "shopid": "behandelingen",
+  "strip": [
+   "// Rhenen · Dorpsstraat 12",
+   "Di – za 9:00 – 18:00",
+   "Blond-consult gratis",
+   "0317 555 012"
+  ],
+  "state": [
+   "Blond is geen kleur.",
+   "Het is licht dat je draagt.",
+   "Gemengd voor jou, met tijd en aandacht.",
+   "Specialist in balayage, lived-in blond en kleurcorrectie. Met plantaardige kleuring en bond-builders, zodat je haar gezond blijft.",
+   "Ontmoet Noor"
+  ],
+  "shop": [
+   "Behandelingen",
+   "· blond"
+  ],
+  "chips": [
+   [
+    "kleur",
+    "Kleur"
+   ],
+   [
+    "zorg",
+    "Verzorging"
+   ],
+   [
+    "knip",
+    "Knippen"
+   ]
+  ],
+  "add": "+ Boek",
+  "cards": [
+   [
+    "kleur",
+    "c1.jpg",
+    "Kleur",
+    "Balayage",
+    "Handgeschilderd, zacht uitgroeiend. 3,5 uur.",
+    "v.a. € 165"
+   ],
+   [
+    "kleur",
+    "work.jpg",
+    "Kleur",
+    "Lived-in blond",
+    "Mooi voor 3 tot 4 maanden. 3 uur.",
+    "v.a. € 145"
+   ],
+   [
+    "zorg",
+    "c2.jpg",
+    "Verzorging",
+    "Glans-ritueel",
+    "Gloss, masker en hoofdmassage. 45 min.",
+    "€ 65"
+   ],
+   [
+    "knip",
+    "c3.jpg",
+    "Knippen",
+    "Knippen & stylen",
+    "Inclusief wassen en föhnen. 1 uur.",
+    "€ 58"
+   ]
+  ],
+  "meet": [
+   "Noor",
+   "Kleurist. Eigenaar. Blond-obsessed.",
+   "Noor werkte in salons in Amsterdam en Londen voordat ze terugkwam naar Rhenen.",
+   "Ze opende Atelier Blond met één doel: dat je de salon uitloopt en jezelf eindelijk weer ziet.",
+   "Boek bij Noor",
+   "owner.jpg"
+  ],
+  "look": [
+   "Het atelier",
+   "& blond"
+  ],
+  "rail": [
+   [
+    "room.jpg",
+    "Het atelier"
+   ],
+   [
+    "c1.jpg",
+    "Balayage"
+   ],
+   [
+    "work.jpg",
+    "Aan het werk"
+   ],
+   [
+    "c2.jpg",
+    "Glans-ritueel"
+   ],
+   [
+    "hero.jpg",
+    "Lived-in blond"
+   ],
+   [
+    "c3.jpg",
+    "Knippen"
+   ]
+  ],
+  "svc": [
+   [
+    "Blond",
+    "consult",
+    "15 minuten met strengtest, gratis."
+   ],
+   [
+    "Bruids",
+    "kapsel",
+    "Proefkapsel en styling op je dag."
+   ],
+   [
+    "Kleur",
+    "correctie",
+    "Van geel of grauw naar helder blond."
+   ],
+   [
+    "Cadeau",
+    "bon",
+    "Een moment voor iemand anders, vanaf € 25."
+   ]
+  ],
+  "bandimg": "room.jpg",
+  "band": [
+   [
+    "Geen blond",
+    "uit een tabel."
+   ],
+   [
+    "Geen haast",
+    "in de stoel."
+   ],
+   [
+    "Geen dag",
+    "zonder glans."
+   ]
+  ],
+  "book": [
+   "Boek je",
+   "moment",
+   "Grote kleurverandering? Plan eerst een gratis consult van 15 minuten.",
+   "Boek je moment"
+  ],
+  "form": [
+   "<div><label class=\"M\" for=\"a-b\">Behandeling</label><select id=\"a-b\"><option>Balayage</option><option>Lived-in blond</option><option>Glans-ritueel</option><option>Knippen & stylen</option><option>Blond-consult</option></select></div>",
+   "<div><label class=\"M\" for=\"a-d\">Voorkeursdatum</label><input id=\"a-d\" type=\"date\" required></div>",
+   "<div><label class=\"M\" for=\"a-n\">Naam</label><input id=\"a-n\" type=\"text\" required></div>",
+   "<div><label class=\"M\" for=\"a-e\">E-mail</label><input id=\"a-e\" type=\"email\" required></div>"
+  ],
+  "info": [
+   [
+    "Open",
+    "<div class=\"tg\"><span>Di – vr</span><span>9:00 – 18:00</span><span>Zaterdag</span><span>9:00 – 16:00</span><span>Zo – ma</span><span>gesloten</span></div>"
+   ],
+   [
+    "Adres",
+    "<p>Dorpsstraat 12<br>3911 AB Rhenen<br>Parkeren voor de deur</p>"
+   ],
+   [
+    "Contact",
+    "<p>0317 555 012<br>hallo@atelierblond-voorbeeld.nl<br>Instagram · Pinterest</p>"
+   ]
+  ]
+ },
+ "studio-moed": {
+  "title": "Studio Moed · Coaching",
+  "fonts": "https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,800;1,9..144,400&family=JetBrains+Mono:wght@400;500&family=Inter:wght@400;500&display=swap",
+  "paper": "#e9eadf",
+  "ink": "#1f2a1c",
+  "accent": "#8a6d2f",
+  "bandaccent": "#e7d6a8",
+  "body": "Inter,sans-serif",
+  "W": ".W{font-family:Fraunces,serif;font-weight:800;text-transform:uppercase;letter-spacing:-.01em;line-height:.95}",
+  "S": ".S{font-family:Fraunces,serif;",
+  "ann": [
+   "// Nieuw: groepsdag in januari",
+   "Gratis kennismaking",
+   "Vaak vergoed via je werkgever",
+   "Online of in Wageningen"
+  ],
+  "nav": [
+   [
+    "trajecten",
+    "Trajecten"
+   ],
+   [
+    "over",
+    "Ellen"
+   ],
+   [
+    "sfeer",
+    "Studio"
+   ],
+   [
+    "info",
+    "Info"
+   ]
+  ],
+  "logo": "Studio Moed",
+  "cta": "Kennismaken",
+  "heroimg": "hero.jpg",
+  "heroalt": "Vrouw loopt door de duinen",
+  "herotag": "Coaching voor vrouwen 35+",
+  "h1": [
+   [
+    "Moed",
+    "is geen gevoel"
+   ],
+   [
+    "Het",
+    "is een keuze"
+   ],
+   [
+    "Maak",
+    "hem nu"
+   ]
+  ],
+  "herop": "Voor vrouwen die vastlopen in werk of leven en een eerlijke, praktische coach zoeken. Rustig, nuchter en zonder zweverig gedoe.",
+  "herobtn2": "Bekijk trajecten",
+  "shopid": "trajecten",
+  "strip": [
+   "// Wageningen · online",
+   "340+ vrouwen begeleid",
+   "12 weken traject",
+   "06 555 012 34"
+  ],
+  "state": [
+   "Je weet allang wat je wilt.",
+   "Je durft het alleen nog niet hardop.",
+   "Daar begint het.",
+   "In twaalf weken kijken we eerlijk naar waar je staat, maak je één keuze die alles in beweging zet, en loop ik naast je bij elke stap.",
+   "Ontmoet Ellen"
+  ],
+  "shop": [
+   "Trajecten",
+   "· kies wat past"
+  ],
+  "chips": [
+   [
+    "solo",
+    "1-op-1"
+   ],
+   [
+    "groep",
+    "Groep"
+   ]
+  ],
+  "add": "+ Aanvragen",
+  "cards": [
+   [
+    "solo",
+    "s2.jpg",
+    "1-op-1",
+    "Kennismaking",
+    "45 minuten, online of in de studio.",
+    "Gratis"
+   ],
+   [
+    "solo",
+    "s1.jpg",
+    "1-op-1",
+    "Moed-traject",
+    "12 weken, 6 sessies van 90 minuten.",
+    "€ 1.450"
+   ],
+   [
+    "groep",
+    "group.jpg",
+    "Groep",
+    "Groepsdag",
+    "Een dag met maximaal 8 vrouwen.",
+    "€ 295"
+   ],
+   [
+    "solo",
+    "coach.jpg",
+    "1-op-1",
+    "Losse sessie",
+    "Eén gesprek van 90 minuten.",
+    "€ 165"
+   ]
+  ],
+  "meet": [
+   "Ellen",
+   "Loopbaancoach. ACT-trainer. Ervaringsdeskundige.",
+   "Een goede baan, een vol leven, en toch dat knagende gevoel dat er meer in zat. Ellen maakte de sprong, met vallen en opstaan.",
+   "Nu helpt ze vrouwen tussen 35 en 55 om die keuze óók te maken.",
+   "Plan een gesprek",
+   "coach.jpg"
+  ],
+  "look": [
+   "De studio",
+   "& de weg"
+  ],
+  "rail": [
+   [
+    "s2.jpg",
+    "De studio"
+   ],
+   [
+    "hero.jpg",
+    "Buiten"
+   ],
+   [
+    "s1.jpg",
+    "Werkboek"
+   ],
+   [
+    "group.jpg",
+    "Groepsdag"
+   ],
+   [
+    "coach.jpg",
+    "Ellen"
+   ]
+  ],
+  "svc": [
+   [
+    "Stil",
+    "staan",
+    "We kijken eerlijk naar waar je nu staat."
+   ],
+   [
+    "Een",
+    "keuze",
+    "Je maakt één keuze die alles in beweging zet."
+   ],
+   [
+    "In",
+    "actie",
+    "Twaalf weken lang loop ik naast je."
+   ],
+   [
+    "Voor",
+    "werkgevers",
+    "Trajecten voor teams en vergoeding via je werk."
+   ]
+  ],
+  "bandimg": "hero.jpg",
+  "band": [
+   [
+    "Geen advies",
+    "zonder luisteren."
+   ],
+   [
+    "Geen keuze",
+    "zonder twijfel."
+   ],
+   [
+    "Geen stap",
+    "zonder moed."
+   ]
+  ],
+  "book": [
+   "Plan een",
+   "kennismaking",
+   "45 minuten, gratis en zonder verplichting. Online of in de studio in Wageningen.",
+   "Plan een gratis kennismaking"
+  ],
+  "form": [
+   "<div><label class=\"M\" for=\"m-n\">Naam</label><input id=\"m-n\" type=\"text\" required></div>",
+   "<div><label class=\"M\" for=\"m-e\">E-mail</label><input id=\"m-e\" type=\"email\" required></div>",
+   "<div><label class=\"M\" for=\"m-t\">Voorkeur</label><select id=\"m-t\"><option>Online</option><option>In de studio</option></select></div>",
+   "<div><label class=\"M\" for=\"m-d\">Voorkeursdatum</label><input id=\"m-d\" type=\"date\"></div>"
+  ],
+  "info": [
+   [
+    "Studio",
+    "<p>Lawickse Allee 5<br>6707 AG Wageningen<br>Gratis parkeren</p>"
+   ],
+   [
+    "Werktijden",
+    "<div class=\"tg\"><span>Ma – do</span><span>9:00 – 17:00</span><span>Vrijdag</span><span>groepsdagen</span></div>"
+   ],
+   [
+    "Contact",
+    "<p>06 555 012 34<br>ellen@moed-voorbeeld.nl<br>LinkedIn · Instagram</p>"
+   ]
+  ]
+ },
+ "huid": {
+  "title": "Huid · Skin Clinic",
+  "fonts": "https://fonts.googleapis.com/css2?family=Inter+Tight:wght@800&family=Instrument+Serif:ital@0;1&family=JetBrains+Mono:wght@400;500&family=Inter:wght@400;500&display=swap",
+  "paper": "#f4e9e5",
+  "ink": "#3b2420",
+  "accent": "#b06d60",
+  "bandaccent": "#f2c2b6",
+  "body": "Inter,sans-serif",
+  "W": ".W{font-family:'Inter Tight',sans-serif;font-weight:800;text-transform:uppercase;letter-spacing:-.03em;line-height:.92}",
+  "S": ".S{font-family:'Instrument Serif',serif;",
+  "ann": [
+   "// Nieuw: glow-facial",
+   "Gratis huidanalyse",
+   "BIG-geregistreerd",
+   "Ma – vr geopend"
+  ],
+  "nav": [
+   [
+    "behandelingen",
+    "Behandelingen"
+   ],
+   [
+    "over",
+    "Lotte"
+   ],
+   [
+    "sfeer",
+    "Kliniek"
+   ],
+   [
+    "info",
+    "Info"
+   ]
+  ],
+  "logo": "Huid.",
+  "cta": "Huidanalyse",
+  "heroimg": "hero.jpg",
+  "heroalt": "Stralende huid",
+  "herotag": "Medische huidverzorging",
+  "h1": [
+   [
+    "Huid",
+    "die ademt"
+   ],
+   [
+    "Minder",
+    "doen"
+   ],
+   [
+    "Beter",
+    "kijken"
+   ]
+  ],
+  "herop": "Medische huidverzorging met een zachte hand. Resultaat dat je ziet, zonder dat het opvalt. Geen verkooppraatjes, alleen wat je huid echt nodig heeft.",
+  "herobtn2": "Bekijk behandelingen",
+  "shopid": "behandelingen",
+  "strip": [
+   "// Rhenen · Molenstraat 8",
+   "Ma – vr 9:00 – 17:30",
+   "Huidanalyse gratis",
+   "0317 555 089"
+  ],
+  "state": [
+   "Jouw huid vertelt",
+   "wat ze nodig heeft.",
+   "Wij luisteren.",
+   "Met een huidscanner zien we wat je met het blote oog mist. Daarna maken we een plan met behandelingen en thuisverzorging die bij jouw huid passen.",
+   "Ontmoet Lotte"
+  ],
+  "shop": [
+   "Behandelingen",
+   "· huid"
+  ],
+  "chips": [
+   [
+    "beh",
+    "Behandeling"
+   ],
+   [
+    "analyse",
+    "Analyse"
+   ]
+  ],
+  "add": "+ Boek",
+  "cards": [
+   [
+    "beh",
+    "h2.jpg",
+    "Behandeling",
+    "Glow-facial",
+    "Diepe hydratatie en massage. 75 min.",
+    "€ 120"
+   ],
+   [
+    "beh",
+    "h3.jpg",
+    "Behandeling",
+    "Peeling",
+    "Frisse, egale huid. 45 min.",
+    "€ 95"
+   ],
+   [
+    "beh",
+    "h1.jpg",
+    "Behandeling",
+    "Microneedling",
+    "Littekens, poriën, stevigheid. 60 min.",
+    "€ 180"
+   ],
+   [
+    "analyse",
+    "prod.jpg",
+    "Analyse",
+    "Huidanalyse",
+    "Meting en plan op maat. 30 min.",
+    "Gratis"
+   ]
+  ],
+  "meet": [
+   "Lotte",
+   "Huidtherapeut. BIG-geregistreerd.",
+   "Lotte werkte jaren in een dermatologische kliniek. In Huid. combineert ze die medische kennis met rust en aandacht.",
+   "Geen kast vol potjes: alleen wat je huid echt nodig heeft.",
+   "Boek bij Lotte",
+   "lotte.jpg"
+  ],
+  "look": [
+   "De kliniek",
+   "& rituelen"
+  ],
+  "rail": [
+   [
+    "room.jpg",
+    "Behandelkamer"
+   ],
+   [
+    "h2.jpg",
+    "Glow-facial"
+   ],
+   [
+    "h1.jpg",
+    "Serum"
+   ],
+   [
+    "prod.jpg",
+    "Thuisverzorging"
+   ],
+   [
+    "h3.jpg",
+    "Peeling"
+   ],
+   [
+    "lotte.jpg",
+    "Lotte"
+   ]
+  ],
+  "svc": [
+   [
+    "Huid",
+    "analyse",
+    "Meting met huidscanner, gratis."
+   ],
+   [
+    "Kuur",
+    "plan",
+    "Drie tot zes behandelingen op maat."
+   ],
+   [
+    "Thuis",
+    "zorg",
+    "Producten die passen bij je huid."
+   ],
+   [
+    "Cadeau",
+    "bon",
+    "Een behandeling cadeau, vanaf € 50."
+   ]
+  ],
+  "bandimg": "room.jpg",
+  "band": [
+   [
+    "Geen filter",
+    "nodig."
+   ],
+   [
+    "Geen haast",
+    "in de stoel."
+   ],
+   [
+    "Geen huid",
+    "hetzelfde."
+   ]
+  ],
+  "book": [
+   "Plan je",
+   "huidanalyse",
+   "30 minuten, gratis. Daarna weet je precies wat je huid nodig heeft.",
+   "Afspraak aanvragen"
+  ],
+  "form": [
+   "<div><label class=\"M\" for=\"h-n\">Naam</label><input id=\"h-n\" type=\"text\" required></div>",
+   "<div><label class=\"M\" for=\"h-e\">E-mail</label><input id=\"h-e\" type=\"email\" required></div>",
+   "<div><label class=\"M\" for=\"h-b\">Behandeling</label><select id=\"h-b\"><option>Huidanalyse (gratis)</option><option>Glow-facial</option><option>Peeling</option><option>Microneedling</option></select></div>",
+   "<div><label class=\"M\" for=\"h-d\">Voorkeursdatum</label><input id=\"h-d\" type=\"date\"></div>"
+  ],
+  "info": [
+   [
+    "Open",
+    "<div class=\"tg\"><span>Ma – vr</span><span>9:00 – 17:30</span><span>Zaterdag</span><span>op afspraak</span></div>"
+   ],
+   [
+    "Adres",
+    "<p>Molenstraat 8<br>3911 KL Rhenen<br>Rolstoeltoegankelijk</p>"
+   ],
+   [
+    "Contact",
+    "<p>0317 555 089<br>hallo@huid-voorbeeld.nl<br>Instagram</p>"
+   ]
+  ]
+ }
+}
