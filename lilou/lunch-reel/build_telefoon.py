@@ -26,7 +26,7 @@ def run(cmd):
 
 def overlay_png():
     html = f'''<!doctype html><html><head><meta charset="utf-8">
-<link href="https://fonts.googleapis.com/css2?family=DM+Sans:opsz,wght@9..40,500&display=block" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:opsz,wght@9..40,500;9..40,700&display=block" rel="stylesheet">
 <style>
 @font-face{{font-family:Vonca;src:url(fonts/Vonca-Light.woff) format('woff');font-weight:300}}
 html,body{{margin:0;width:1080px;height:1920px;background:transparent;overflow:hidden;color:#FFFDF8;text-align:center}}
@@ -38,13 +38,13 @@ html,body{{margin:0;width:1080px;height:1920px;background:transparent;overflow:h
 #line{{position:absolute;left:0;right:0;top:550px;font-family:Vonca;font-weight:300;font-style:italic;font-size:62px}}
 #logo{{position:absolute;left:480px;top:1560px;width:120px;height:120px;background:#8F2509;
   -webkit-mask:url(img/logo-o-ivory.png) center/contain no-repeat}}
-#tag{{top:1715px;color:#17110E;font-size:21px}}
+#tag{{top:665px;font-size:27px;font-weight:700;letter-spacing:.32em}}
 </style></head><body>
 <div style="position:absolute;left:0;right:0;top:0;height:980px;background:linear-gradient(180deg,rgba(23,17,14,.62) 0%,rgba(23,17,14,.45) 45%,rgba(23,17,14,0) 100%)"></div>
 <div class="cap sh" id="top">LILOU · Nieuw nummer</div>
 <div id="num" class="sh">{NUMMER}</div><div id="rule"></div>
 <div id="line" class="sh">Bel ons voor een tafel.</div>
-<div class="cap" id="tag">Of reserveer via lilou-ede.nl</div>
+<div class="cap sh" id="tag">Of reserveer via lilou-ede.nl</div>
 </body></html>'''
     f = os.path.join(HERE, '_tekst.html')
     with open(f, 'w') as h:
