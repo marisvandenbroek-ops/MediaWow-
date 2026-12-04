@@ -23,19 +23,19 @@ def text(sid, fl, fr, n, title, body, cls='', bg='', img='forest.jpg', pos='50% 
 <div class="big" style="top:740px;display:grid;grid-template-columns:150px 1fr;gap:10px"><div class="num" style="font-size:120px;line-height:.9">{n}</div><div><p class="serif" style="font-size:74px;line-height:.98">{title}</p><p class="body" style="margin-top:26px;font-size:31px">{body}</p></div></div>
 {foot('MediaWow')}</section>'''
 
-def page(sid, fl, fr, img, cap, kind='desk', bg='', ink=''):
+def page(sid, fl, fr, img, cap, kind='desk', bg='', ink='', lab='Conceptontwerp'):
     st = f' style="background:{bg};color:{ink}"' if bg else ''
     if kind == 'desk':
-        vis = f'<div class="big" style="top:200px;height:595px;overflow:hidden;box-shadow:0 30px 60px rgba(0,0,0,.18)"><img src="img/{img}"></div>'
-        capt = 900
+        vis = f'<div style="position:absolute;left:0;right:0;top:130px;height:760px;overflow:hidden;box-shadow:0 40px 80px rgba(0,0,0,.25)"><img src="img/{img}"></div>'
+        capt = 940
     else:  # twee telefoons
         a, b = img
         vis = (f'<div style="position:absolute;top:160px;left:110px;width:400px;height:866px;border-radius:44px;overflow:hidden;border:8px solid #1b1918;box-shadow:0 30px 60px rgba(0,0,0,.2)"><img src="img/{a}" style="object-position:top"></div>'
                f'<div style="position:absolute;top:240px;right:110px;width:400px;height:866px;border-radius:44px;overflow:hidden;border:8px solid #1b1918;box-shadow:0 30px 60px rgba(0,0,0,.2)"><img src="img/{b}" style="object-position:top"></div>')
         capt = None
-    c = (f'<p class="serif" style="position:absolute;left:64px;right:64px;top:{capt}px;font-size:72px;line-height:.98">{cap}</p>' if capt
-         else f'<p class="serif" style="position:absolute;left:64px;right:64px;bottom:110px;font-size:58px;line-height:1">{cap}</p>')
-    return f'<section class="t" id="{sid}"{st}>{folio(fl, fr)}{vis}{c}{foot("Conceptontwerp", "→")}</section>'
+    c = (f'<p class="serif" style="position:absolute;left:64px;right:64px;top:{capt}px;font-size:96px;line-height:.94">{cap}</p>' if capt
+         else f'<p class="serif" style="position:absolute;left:64px;right:64px;bottom:110px;font-size:66px;line-height:1">{cap}</p>')
+    return f'<section class="t" id="{sid}"{st}>{folio(fl, fr)}{vis}{c}{foot(lab, "→")}</section>'
 
 def cta(sid, line='Ook een website die <i>klopt?</i>'):
     return f'''<section class="t wine" id="{sid}"><div style="position:absolute;left:0;right:0;top:0;height:720px;overflow:hidden"><img src="img/portrait.png" style="object-position:50% 38%"></div>
@@ -52,12 +52,12 @@ S['p12'] = [page('p12-2', 'Portfolio', '04 — Studio Moed', 'moed-d.jpg', 'Een 
 # t11 Opinie
 S['p11'] = [text('p11-2', 'Opinie', '01 / 03', '01', 'Een logo herkent je klant. <i>Een homepage overtuigt haar.</i>', 'Je logo zie je drie seconden. Op je homepage beslist een klant of ze boekt, belt of wegklikt.', 'wine', img='ab-room.jpg'),
             text('p11-3', 'Opinie', '02 / 03', '02', 'Je homepage moet in vijf seconden <i>drie dingen</i> zeggen.', 'Wat je doet. Voor wie. En wat de volgende stap is. Lukt dat niet, dan helpt een nieuw logo ook niet.', 'wine', img='moed-d.jpg', pos='0% 50%'),
-            text('p11-4', 'Opinie', '03 / 03', '03', 'Eerst de homepage. <i>Dan pas het logo.</i>', 'Heb je allebei nodig? Prima. Maar begin bij de plek waar je klant écht kiest.', 'wine', img='brasa-d.jpg'),
+            text('p11-4', 'Opinie', '03 / 03', '03', 'Eerst de homepage. <i>Dan pas het logo.</i>', 'Heb je allebei nodig? Prima. Maar begin bij de plek waar je klant écht kiest.', 'wine', img='mm-d0.jpg', pos='0% 50%'),
             cta('p11-5', 'Eens of oneens? <i>Laat het weten.</i>')]
 # t10 Werkwijze
 S['p10'] = [text('p10-2', 'Werkwijze', 'Week 1', '01', 'Kennismaking <i>en moodboard.</i>', 'We drinken koffie (of bellen). Ik wil weten wie je klant is, niet alleen welke kleur je mooi vindt.', img='foto-157.jpg'),
             text('p10-3', 'Werkwijze', 'Week 2', '02', 'Ontwerp, <i>jij kijkt mee.</i>', 'Je ziet je homepage voordat er iets gebouwd wordt. Twee feedbackrondes, geen verrassingen.', img='ab-c3.jpg'),
-            text('p10-4', 'Werkwijze', 'Week 3', '03', 'Bouw, teksten <i>en koppelingen.</i>', 'Boekingssysteem, Instagram, nieuwsbrief: alles werkt samen. Teksten schrijven we samen.', img='brasa-d.jpg', pos='100% 50%'),
+            text('p10-4', 'Werkwijze', 'Week 3', '03', 'Bouw, teksten <i>en koppelingen.</i>', 'Boekingssysteem, Instagram, nieuwsbrief: alles werkt samen. Teksten schrijven we samen.', img='mm-plates.jpg'),
             text('p10-5', 'Werkwijze', 'Week 4', '04', 'Live, <i>met uitleg.</i>', 'Je krijgt een korte training, zodat je zelf dingen kunt aanpassen. En ik blijf je aanspreekpunt.', img='moed-coach.jpg', pos='50% 35%'),
             cta('p10-6', 'Klaar voor <i>week 1?</i>')]
 # t9 Moodboard Atelier Blond -> resultaat
@@ -68,7 +68,7 @@ S['p9'] = [page('p9-2', 'Van moodboard', 'naar website', 'blond-d.jpg', 'Het res
 S['p8'] = [page('p8-3', 'Mobiel', '03 — Huid', ('huid-m1.jpg', 'huid-m3.jpg'), 'Behandelingen, ritueel <i>en direct boeken.</i>', kind='phones', bg='#ECE8E0'),
            cta('p8-4')]
 # t7 Checklist
-S['p7'] = [text('p7-2', 'Checklist', '01 / 03', '01', 'Laat je me je <i>doelgroep</i> zien, of je smaak?', 'Een goede webdesigner vraagt eerst wie je klant is. Een mooi plaatje dat niet bij je klant past, verkoopt niet.', img='brasa-chef.jpg', pos='50% 30%'),
+S['p7'] = [text('p7-2', 'Checklist', '01 / 03', '01', 'Laat je me je <i>doelgroep</i> zien, of je smaak?', 'Een goede webdesigner vraagt eerst wie je klant is. Een mooi plaatje dat niet bij je klant past, verkoopt niet.', img='mm-mark.jpg', pos='50% 30%'),
            text('p7-3', 'Checklist', '02 / 03', '02', 'Wie schrijft <i>de teksten?</i>', 'Vaak het vergeten stuk. Zonder goede teksten blijft ook het mooiste ontwerp leeg. Vraag het vóóraf.', img='moed-s1.jpg'),
            text('p7-4', 'Checklist', '03 / 03', '03', 'Kan ik het daarna <i>zelf aanpassen?</i>', 'Een nieuwe prijs of foto mag nooit een factuur kosten. Vraag om uitleg en een site die jij beheert.', img='foto-083.jpg'),
            cta('p7-5', 'Drie keer ja? <i>Dan past het.</i>')]
@@ -80,7 +80,7 @@ def spec(sid, n, font, name, line, bg, ink, sw):
 <div class="big" style="top:640px"><div class="rule" style="background:currentColor;opacity:.25"></div><p class="mono" style="margin-top:24px">{name}</p>
 <p style="font:{font};font-size:84px;line-height:1.02;margin-top:30px">{line}</p>
 <div style="display:flex;gap:14px;margin-top:50px">{dots}</div></div>{foot('Geen template', '→')}</section>'''
-S['p5'] = [spec('p5-2', '01 — Brasa', "900 1px/1 Archivo;font-stretch:125%", 'Archivo Expanded · restaurant', 'KOKEN OP VUUR.', '#f3efe6', '#141210', ['#141210', '#e2572b', '#f3efe6']),
+S['p5'] = [spec('p5-2', '01 — Mark Minkman', "900 1px/1 Archivo;font-stretch:125%", 'Heavy grotesk + serif italic · chef', 'CULINARY <i style="font:italic 400 84px Instrument Serif">direction</i>', '#ffffff', '#0d0d0d', ['#0d0d0d', '#8a8a8a', '#ffffff']),
            spec('p5-3', '02 — Atelier Blond', "400 1px/1 Italiana", 'Italiana + Pinyon Script · kapsalon', 'Winter Blond.', '#151413', '#ffffff', ['#151413', '#d9c3a3', '#efe9e1']),
            spec('p5-4', '03 — Huid', "400 1px/1 Cormorant", 'Cormorant · huidkliniek', 'Zachte zorg, zichtbaar resultaat.', '#ECE8E0', '#3a2f2a', ['#3a2f2a', '#c9b8a6', '#f6efe9']),
            spec('p5-5', '04 — Studio Moed', "italic 300 1px/1 Newsreader", 'Newsreader · coaching', 'Moed is een keuze.', '#f4f3ec', '#232a20', ['#232a20', '#7b8a6a', '#faf8f2']),
@@ -89,7 +89,9 @@ S['p5'] = [spec('p5-2', '01 — Brasa', "900 1px/1 Archivo;font-stretch:125%", '
 S['p4'] = [page('p4-2', 'Portfolio', '02 — Atelier Blond', 'blond-d.jpg', 'Zwart, goud en een monogram: <i>een salon als boetiek.</i>'),
            cta('p4-3')]
 # t3 BRASA
-S['p3'] = [page('p3-2', 'Mobiel', '01 — Brasa', ('brasa-m2.jpg', 'brasa-m3.jpg'), 'De kaart als magazine, <i>reserveren in één tik.</i>', kind='phones', bg='#f3efe6'),
+S['p3'] = [page('p3-2', 'Portfolio — live', '01 — Mark Minkman', 'mm-d0.jpg', 'Culinair, krachtig <i>en met een knipoog.</i>', bg='#ffffff', ink='#0d0d0d', lab='Live · minkmanmark.com'),
+           page('p3-5', 'Statement', '01 — Mark Minkman', 'mm-noconcept.jpg', 'No concept <i>without character.</i>', bg='#ffffff', ink='#0d0d0d', lab='Live · minkmanmark.com'),
+           page('p3-4', 'Mobiel', '01 — Mark Minkman', ('mm-m000.jpg', 'mm-m030.jpg'), 'Op je telefoon <i>net zo smaakvol.</i>', kind='phones', bg='#f2f2f0', lab='Live · minkmanmark.com'),
            cta('p3-3')]
 # t2 Statement
 S['p2'] = [text('p2-2', 'Statement', '01 / 02', '01', 'Een visitekaartje <i>ligt in een la.</i>', 'Een website die alleen “bestaat” doet niks. Hij moet vragen beantwoorden, twijfel wegnemen en uitnodigen.', img='foto-067.jpg'),
@@ -100,7 +102,7 @@ S['p1'] = ['''<section class="t" id="p1-2">''' + folio('N°01', 'In dit nummer')
 <p class="serif big" style="top:170px;font-size:150px;line-height:.9">In dit <i>nummer.</i></p>
 <div class="big" style="top:520px">''' + ''.join(
     f'<div style="display:grid;grid-template-columns:120px 1fr auto;border-top:1px solid var(--line);padding:26px 0;align-items:baseline"><span class="mono">{n}</span><span class="serif" style="font-size:54px;line-height:1">{t}</span><span class="mono" style="color:var(--mute)">{p}</span></div>'
-    for n, t, p in [('01', 'Vier merken, <i>nul templates</i>', 'Reel'), ('02', 'Brasa, Atelier Blond, Huid, Studio Moed', 'Portfolio'),
+    for n, t, p in [('01', 'Vier merken, <i>nul templates</i>', 'Reel'), ('02', 'Mark Minkman, Atelier Blond, Huid, Studio Moed', 'Portfolio'),
                     ('03', 'Drie vragen vóór je kiest', 'Gids'), ('04', 'Eerst je homepage, <i>dan je logo</i>', 'Opinie'), ('05', 'Van moodboard naar launch', 'Werkwijze')]) +
     '<div class="rule"></div></div>' + foot('Scroll terug door de feed', '↓') + '</section>', cta('p1-3', 'Ook in <i>het volgende nummer?</i>')]
 
