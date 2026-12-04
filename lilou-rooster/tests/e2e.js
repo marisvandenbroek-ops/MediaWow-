@@ -1544,6 +1544,21 @@ async function test(name, fn) {
     assert.equal(sh.employee_id, sanne.id, 'open dienst niet ingevuld'); assert.equal(sh.published, false, 'dienst werd gepubliceerd');
     await ctx.close(); pages.splice(pages.indexOf(p), 1);
   });
+  await test('Engels: open diensten, aanmelden en datums vertaald', async () => {
+    const ctx = await browser.newContext({ ...require('playwright').devices['iPhone 13'], locale: 'nl-NL', timezoneId: 'Europe/Amsterdam' }); const p = watch(await ctx.newPage());
+    await fresh(p, '#diensten'); await login(p, 'Sanne');
+    await setDemoDb(p, `const s = db.employees.find(e => e.name.startsWith('Sanne')); const d = new Date(Date.now() + 8 * 864e5).toLocaleDateString('sv-SE');
+      db.shifts.push({ id: 'eo1', employee_id: null, date: d, start_time: '17:30', end_time: '22:00', break_minutes: 0, position: s.position, note: '', published: true });`);
+    await p.evaluate(() => localStorage.setItem('lilou-lang', 'en'));
+    await p.reload(); await p.waitForSelector('#view > *', { state: 'attached' }); await p.waitForTimeout(800);
+    await p.evaluate(() => document.querySelectorAll('dialog[open]').forEach(d => d.close()));
+    if (!/#diensten/.test(p.url())) { await p.goto(p.url().replace(/#.*$/, '') + '#diensten'); await p.waitForTimeout(800); }
+    const txt = await p.evaluate(() => document.body.innerText);
+    assert.ok(/Open shifts/.test(txt), 'kop open diensten niet vertaald');
+    assert.ok(!/Open diensten|Aanmelden|\b(ma|di|wo|do|vr|za|zo) \d{1,2} (jan|feb|mrt|apr|mei|jun|jul|aug|sep|okt|nov|dec)\b/.test(txt), 'nog Nederlands: ' + (txt.match(/Open diensten|Aanmelden|\b(ma|di|wo|do|vr|za|zo) \d{1,2} \w+/) || [])[0]);
+    assert.ok(!/Rooster ·/.test(txt), 'kop onder logo niet vertaald');
+    await ctx.close();
+  });
   await test('geen JavaScript-fouten', async () => assert.deepStrictEqual(errors, []));
   await browser.close(); server.close();
   console.log(`\n${passed} tests geslaagd${process.exitCode ? ', maar er zijn FOUTEN' : ''}`);
