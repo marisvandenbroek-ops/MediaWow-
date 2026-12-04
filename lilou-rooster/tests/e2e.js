@@ -1077,6 +1077,11 @@ async function test(name, fn) {
     await p.evaluate(() => document.querySelectorAll('dialog[open]').forEach(d => d.close()));
     await p.waitForSelector('.taskcard:has-text("1 werktijd wacht op goedkeuring")');
     assert.ok(/overuren/.test(await p.textContent('.taskcard')), 'overuren niet genoemd');
+    // ook in het Engels: geen Nederlands meer op de taakkaart
+    await p.evaluate(() => localStorage.setItem('lilou-lang', 'en')); await p.reload(); await p.waitForSelector('.taskcard'); await p.waitForTimeout(400);
+    { const t = await p.textContent('.taskcard'); assert.ok(!/\b(wacht|goedkeuring|werktijd|overuren|tik|controleren|keuren|weken|oudste|eerst|bekijk|tijden|doorgegeven)\b/i.test(t), 'Nederlands op taakkaart (EN): ' + t); assert.ok(/approv/i.test(t), 'EN-taakkaart onvolledig: ' + t); }
+    await p.evaluate(() => localStorage.setItem('lilou-lang', 'nl')); await p.reload(); await p.waitForSelector('.taskcard'); await p.waitForTimeout(400);
+    await p.evaluate(() => document.querySelectorAll('dialog[open]').forEach(d => d.close()));
     await p.click('.taskcard'); await p.waitForSelector('[data-eok^="lt1|"]');
     // na goedkeuren verdwijnt de taak
     await p.click('[data-eok="lt1|approved"]'); await p.waitForTimeout(300);
@@ -1570,6 +1575,11 @@ async function test(name, fn) {
     assert.ok(/Zo vertel je hem: test 2/.test(await p.$eval('dialog.menulist .ml-body', e => e.innerText)), 'tekst van de kaart ontbreekt');
     await p.click('dialog.menulist [data-mlpdf]');
     await p.waitForSelector('dialog.viewer[open]:not(.menulist) canvas.viewer-page', { timeout: 15000 });
+    // in het Engels: knop vertaald, kaarttekst zelf blijft zoals ingevoerd
+    await p.evaluate(() => localStorage.setItem('lilou-lang', 'en')); await p.reload(); await p.waitForSelector('[data-kopen]'); await p.evaluate(() => document.querySelectorAll('dialog[open]').forEach(d => d.close()));
+    await p.click('.kcard:has-text("Kaasplateau") [data-kopen]'); await p.waitForSelector('dialog.menulist[open] [data-mlpdf]'); await p.waitForTimeout(300);
+    assert.strictEqual((await p.textContent('dialog.menulist [data-mlpdf]')).trim(), 'View the PDF');
+    assert.ok(/Zo vertel je hem: test 2/.test(await p.$eval('dialog.menulist .ml-body', e => e.innerText)), 'kaarttekst is vertaald of verdwenen');
     await ctx.close();
   });
   await test('geen JavaScript-fouten', async () => assert.deepStrictEqual(errors, []));

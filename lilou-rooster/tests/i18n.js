@@ -15,5 +15,17 @@ const T = ['Open diensten beschikbaar', '18 open diensten in week 1. Meld je aan
  'Nieuw rooster', '3 nieuwe diensten in je rooster (week 46)', 'Open dienst is van jou', 'Verlof ingetrokken', 'Vakantie 17-12 t/m 31-12 is ingetrokken. De uren staan weer op je saldo.', 'Aanvraag weer in behandeling', 'Vakantie 17-12 t/m 31-12 wordt opnieuw beoordeeld.', 'Nieuwe mededeling op het prikbord',
  '7 dec · nog leeg', 'Maandag', 'Nog niet doorgegeven', 'Eva van de Berg', 'Daan Jansen', 'Sanne Bakker'];
 let bad = 0;
-for (const t of T) { const r = tr1(t); const ok = r != null && r !== t || /^[A-Z][a-zë]+ [A-Z]|van de Berg/.test(t); if (!ok) bad++; console.log(ok ? 'ok ' : 'XX ', t, '→', r); }
+// half vertaald telt als fout: in de uitkomst mogen geen gewone Nederlandse woorden meer staan
+const NLW = /\b(je|jij|niet|van|het|een|wordt|zijn|staat|nog|om|bij|uit|naar|voor|met|dienst|diensten|uren|tik|bekijken|werken|aanvraag|ingetrokken|beoordeeld|vergeet|klokken)\b/i;
+for (const t of T) { const r = tr1(t); const isName = /^(Eva van de Berg|Daan Jansen|Sanne Bakker)$/.test(t); const ok = isName ? r == null : (r != null && r !== t && !NLW.test(r.replace(/\b(Daan|Eva|Noor|Mehmet|Sanne|Test)\b/g, ''))); if (!ok) bad++; console.log(ok ? 'ok ' : 'XX ', t, '→', r); }
+// eigen tekst van medewerkers mag niet half vertaald worden
+for (const t of ['Geen ui of knoflook', 'Toch maar een fles', 'Jan wil graag werken', 'Aanvraag ingediend', 'Taart 12 u gebakken', 'Kip met Bediening saus']) {
+  const r = tr1(t); if (r != null) { bad++; console.log('XX  eigen tekst vertaald:', t, '→', r); }
+}
+// Engelse afspraken- en privacypagina lopen gelijk met de Nederlandse (zelfde onderdelen)
+for (const f of ['afspraken', 'privacy']) {
+  const nl = fs.readFileSync(__dirname + '/../' + f + '.html', 'utf8'), en = fs.readFileSync(__dirname + '/../' + f + '-en.html', 'utf8');
+  const shape = h => [(h.match(/\sid="[^"]+"/g) || []).join(','), (h.match(/<h[1-3]\b/g) || []).length, (h.match(/<li\b/g) || []).length].join(' | ');
+  if (shape(nl) !== shape(en)) { bad++; console.log('XX  ' + f + '-en.html loopt niet gelijk met ' + f + '.html (onderdelen, kopjes of punten verschillen)'); }
+}
 console.log('missing', bad); process.exit(bad ? 1 : 0);

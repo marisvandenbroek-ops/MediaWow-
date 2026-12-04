@@ -465,7 +465,7 @@ select t_ok((select not open_end and end_date = today_nl() from requests where e
 set role authenticated; select as_user(3);
 update menu_cards set items = '[{"name":"x"}]'::jsonb;
 reset role;
-select t_ok((select count(*) = 0 from menu_cards where items is not null), 'medewerker kan de gerechten niet aanpassen');
+select t_ok((select count(*) = 0 from menu_cards where items = '[{"name":"x"}]'::jsonb), 'medewerker kan de gerechten niet aanpassen');
 set role authenticated; select as_user(1);
 update menu_cards set items = '[{"group":"","section":"Hoofd","name":"Testgerecht","tag":"","lines":[],"price":"€ 28","allergens":""}]'::jsonb where title = 'Menukaart';
 reset role;
@@ -953,5 +953,6 @@ select t_ok((select name_en = 'Opening – floor' from checklists where name = '
 
 \echo '== Update 59: kaart met pdf eronder'
 select t_ok((select column_default = 'false' and is_nullable = 'NO' from information_schema.columns where table_name = 'menu_cards' and column_name = 'show_pdf'), 'kolom show_pdf ontbreekt');
+select t_ok((select count(*) = 1 and bool_and(show_pdf) and min(jsonb_array_length(items)) = 14 from menu_cards where file_path = 'static:kaarten/Lilou-kaasplateau-team.pdf'), 'kaasplateau-kaart ontbreekt of staat er dubbel');
 \echo ''
 \echo 'ALLE DATABASETESTS GESLAAGD'
