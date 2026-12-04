@@ -1,0 +1,84 @@
+<!doctype html><html lang="nl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>BRASA · Koken op vuur</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bodoni+Moda:ital,opsz,wght@0,6..96,500;1,6..96,400&family=Syne:wght@500;700;800&display=swap">
+<link rel="stylesheet" href="base.css">
+<style>
+:root{color-scheme:dark;--ink:#120d0b;--coal:#1d1512;--ember:#e8572a;--cream:#f3e7d8;--mute:#b9a796;--line:#3a2a22}
+body{background:var(--ink);color:var(--cream);font:16px/1.6 Syne,sans-serif}
+.serif{font-family:'Bodoni Moda',serif}
+header{position:fixed;top:0;left:0;right:0;z-index:45;display:flex;justify-content:space-between;align-items:center;padding:18px max(24px,5vw);mix-blend-mode:difference}
+header b{font-weight:800;letter-spacing:.3em;font-size:15px}
+.res{font-size:12px;letter-spacing:.2em;border:1px solid var(--cream);padding:9px 14px;border-radius:40px}
+.menu-panel{background:var(--ember);color:var(--ink)}.menu-panel a{font-family:'Bodoni Moda';font-style:italic}
+.hero{height:100svh;min-height:620px;position:relative;overflow:hidden}
+.hero img{position:absolute;inset:0;width:100%;height:110%;object-fit:cover;transform:scale(calc(1.25 - .25*var(--intro)));filter:brightness(.7)}
+.hero h1{position:absolute;left:0;right:0;bottom:110px;text-align:center;font-weight:800;font-size:min(19vw,250px);line-height:.8;letter-spacing:-.04em;color:rgba(243,231,216,.93);text-shadow:0 10px 60px rgba(0,0,0,.5);clip-path:inset(calc(100% - 100%*var(--intro)) 0 0 0)}
+.hero .sub{position:absolute;left:max(24px,5vw);right:max(24px,5vw);bottom:40px;display:flex;justify-content:space-between;align-items:baseline;font-size:13px;letter-spacing:.18em;opacity:var(--intro)}
+.hero .sub i{font-family:'Bodoni Moda';letter-spacing:0;font-size:22px;color:var(--ember)}
+section{padding-block:clamp(70px,9vw,140px)}
+.kicker{font-size:12px;letter-spacing:.3em;color:var(--ember);margin-bottom:22px}
+h2{font-family:'Bodoni Moda';font-weight:500;font-size:clamp(44px,6vw,84px);line-height:1;letter-spacing:-.02em}h2 i{color:var(--ember)}
+.lead{font-family:'Bodoni Moda';font-size:clamp(30px,3.6vw,52px);line-height:1.12;opacity:var(--k);transform:translateY(calc(30px - 30px*var(--k)))}.lead em{color:var(--ember)}
+.marq{white-space:nowrap;font-weight:800;font-size:clamp(60px,9vw,130px);letter-spacing:-.02em;padding:22px 0;border-block:1px solid var(--line);overflow:hidden}
+.marq div{display:inline-block}.marq span{color:transparent;-webkit-text-stroke:1.5px var(--ember)}
+.ph{overflow:hidden;border-radius:4px}.ph img{width:100%;height:125%;object-fit:cover}
+.story p{color:var(--mute);margin-top:18px;max-width:52ch}
+.chef .ph{height:560px}
+.menu-list{margin-top:40px;display:grid;gap:0 64px}
+@media(min-width:900px){.menu-list{grid-template-columns:1fr 1fr}}
+.cat{font-size:12px;letter-spacing:.3em;color:var(--ember);padding:34px 0 8px}
+.row{display:flex;justify-content:space-between;gap:16px;align-items:baseline;padding:18px 0;border-bottom:1px solid var(--line);opacity:var(--k)}
+.row b{font-weight:700;font-size:19px}.row small{display:block;font-size:14px;color:var(--mute);margin-top:4px;font-weight:500}.row em{font-family:'Bodoni Moda';font-size:22px;color:var(--ember);white-space:nowrap}
+.gal{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:40px}.gal .ph{height:300px}.gal .wide{grid-column:span 2;height:420px}
+@media(min-width:900px){.gal{grid-template-columns:2fr 1fr 1fr}.gal .wide{grid-column:auto;height:520px}.gal .ph{height:520px}}
+.info{display:grid;gap:40px}@media(min-width:900px){.info{grid-template-columns:1fr 1fr 1fr}}
+.info h3{font-size:13px;letter-spacing:.25em;color:var(--ember);margin-bottom:14px;font-weight:700}.info p{color:var(--mute)}
+.times{display:grid;grid-template-columns:auto 1fr;gap:4px 24px;color:var(--mute)}
+details{border-bottom:1px solid var(--line);padding:22px 0}details summary{font-size:19px;font-weight:700;display:flex;justify-content:space-between}details summary::after{content:'+';color:var(--ember)}details[open] summary::after{content:'–'}details p{color:var(--mute);margin-top:10px;max-width:60ch}
+.book{background:var(--ember);color:var(--ink)}
+.book h2 i{color:var(--ink)}
+.book form{display:grid;gap:0 16px;margin-top:30px}@media(min-width:700px){.book form{grid-template-columns:1fr 1fr 1fr}}
+.book input,.book select{border-color:var(--ink)}
+.book button{margin-top:22px;background:var(--ink);color:var(--cream);border:0;border-radius:60px;padding:20px 30px;font:800 16px Syne;letter-spacing:.08em;cursor:pointer}
+footer{padding-block:60px 30px;border-top:1px solid var(--line);color:var(--mute);font-size:14px}
+footer .big{font-weight:800;font-size:clamp(70px,16vw,220px);line-height:.85;color:var(--cream);letter-spacing:-.04em}
+.fgrid{display:grid;gap:24px;margin-top:40px}@media(min-width:800px){.fgrid{grid-template-columns:repeat(4,1fr)}}
+</style></head><body>
+<header><b>BRASA</b><div style="display:flex;gap:22px;align-items:center"><a class="res" href="#reserveren">RESERVEER</a><button class="menu-btn" aria-expanded="false">Menu</button></div></header>
+<nav class="menu-panel"><a href="#verhaal">Ons verhaal</a><a href="#kaart">De kaart</a><a href="#sfeer">Sfeer</a><a href="#info">Praktisch</a><a href="#reserveren">Reserveren</a></nav>
+<section class="hero" style="padding:0"><img src="hero.jpg" alt="Chef legt gloeiend hout onder de grill"><h1 data-r="intro">BRASA</h1><div class="sub" data-r="intro"><span>UTRECHT · WO T/M ZO</span><i>koken op vuur</i></div></section>
+<section id="verhaal" class="wrap"><div class="kicker">ONS VERHAAL</div><p class="lead" data-r>Geen gas. Geen inductie. <em>Alleen eikenhout, geduld</em> en wat het seizoen ons geeft.</p></section>
+<div class="marq"><div data-m=".9">HOUTVUUR · <span>SEIZOEN</span> · SAMEN · <span>HOUTVUUR</span> · SEIZOEN · SAMEN · <span>HOUTVUUR</span> · SEIZOEN ·</div></div>
+<section class="wrap chef"><div class="grid2"><div class="ph"><img src="chef.jpg" alt="Chef Daan bij het vuur" data-p="-60"></div>
+<div class="story"><div class="kicker">DE CHEF</div><h2>Daan <i>de Vries</i></h2><p>Na tien jaar in sterrenkeukens wilde Daan terug naar de basis: één vuur, eerlijke producten en een keuken zonder franje.</p><p>Elke ochtend steekt hij om zeven uur het hout aan. Pas als de kolen goed zijn, begint de dag. Groente komt van boeren uit de Kromme Rijnstreek, vlees en vis van vaste leveranciers die we bij naam kennen.</p></div></div></section>
+<section id="kaart" class="wrap"><div class="kicker">DE KAART · WINTER</div><h2>Vanavond <i>op het vuur</i></h2>
+<div class="menu-list"><div>
+<div class="cat">VOOR</div>
+<div class="row" data-r><div><b>Geblakerde prei</b><small>bruine boter · hazelnoot · kervel</small></div><em>16</em></div>
+<div class="row" data-r><div><b>Oester van de kolen</b><small>beurre blanc · zeekraal</small></div><em>6 p.st.</em></div>
+<div class="row" data-r><div><b>Zuurdesem uit de oven</b><small>gerookte boter · zout</small></div><em>8</em></div>
+<div class="cat">HOOFD</div>
+<div class="row" data-r><div><b>Dry-aged entrecote</b><small>beenmerg · sjalot · jus</small></div><em>34</em></div>
+<div class="row" data-r><div><b>Hele makreel</b><small>venkel · citroen uit de as</small></div><em>27</em></div></div><div>
+<div class="cat">GROENTE</div>
+<div class="row" data-r><div><b>Knolselderij uit de as</b><small>miso · walnoot</small></div><em>22</em></div>
+<div class="row" data-r><div><b>Pompoen van het rooster</b><small>salie · ricotta</small></div><em>12</em></div>
+<div class="cat">NA</div>
+<div class="row" data-r><div><b>Gerookte vanille</b><small>karamel · zeezout</small></div><em>11</em></div>
+<div class="row" data-r><div><b>Kazen van de plank</b><small>drie soorten · vijgenbrood</small></div><em>14</em></div>
+<div class="row" data-r><div><b>Chef's menu</b><small>vijf gangen · hele tafel</small></div><em>65 p.p.</em></div></div></div></section>
+<section id="sfeer" class="wrap"><div class="kicker">SFEER</div><h2>Kom voor het eten. <i>Blijf voor het vuur.</i></h2>
+<div class="gal"><div class="ph wide"><img src="room.jpg" alt="Restaurant bij kaarslicht" data-p="-40"></div><div class="ph"><img src="plate.jpg" alt="Geblakerde prei" data-p="-40"></div><div class="ph"><img src="hero.jpg" alt="Het vuur" style="object-position:30% 50%" data-p="-40"></div></div></section>
+<section id="info" class="wrap"><div class="info">
+<div><h3>OPEN</h3><div class="times"><span>Wo – do</span><span>17:30 – 23:00</span><span>Vr – za</span><span>17:00 – 00:00</span><span>Zondag</span><span>16:00 – 22:00</span></div></div>
+<div><h3>ADRES</h3><p>Oudegracht 123<br>3511 AB Utrecht<br>5 min lopen van Utrecht Centraal</p></div>
+<div><h3>CONTACT</h3><p>030 555 0123<br>tafel@brasa-voorbeeld.nl<br>Groepen vanaf 8 personen? Bel ons.</p></div></div>
+<div style="margin-top:60px"><div class="kicker">VRAGEN</div>
+<details><summary>Houden jullie rekening met allergieën?</summary><p>Ja. Geef het aan bij je reservering, dan past de keuken je gerechten aan.</p></details>
+<details><summary>Is er een vegetarisch menu?</summary><p>Altijd. De helft van onze kaart is groente, en het chef's menu kan volledig vegetarisch.</p></details>
+<details><summary>Kan ik een cadeaubon kopen?</summary><p>Zeker, online of aan de bar. Vanaf €25.</p></details></div></section>
+<section id="reserveren" class="book"><div class="wrap"><div class="kicker" style="color:var(--ink)">RESERVEREN</div><h2>Schuif aan <i>bij het vuur.</i></h2>
+<form data-ok="Dank je! Dit is een conceptwebsite, er is niets gereserveerd."><div><label for="b-d">Datum</label><input id="b-d" type="date" required></div><div><label for="b-t">Tijd</label><select id="b-t"><option>18:00</option><option>19:00</option><option>20:00</option><option>21:00</option></select></div><div><label for="b-p">Personen</label><select id="b-p"><option>2</option><option>3</option><option>4</option><option>5</option><option>6</option></select></div>
+<div style="grid-column:1/-1"><button>RESERVEER JE TAFEL →</button><p class="ok" hidden></p></div></form></div></section>
+<footer class="wrap"><div class="big">BRASA</div><div class="fgrid"><span>Oudegracht 123, Utrecht</span><span>030 555 0123</span><span>Instagram · Facebook</span><span>KvK 00000000</span></div><p class="concept">Conceptontwerp door MediaWow · fictief merk, voorbeeldcontent</p></footer>
+<script src="common.js"></script></body></html>

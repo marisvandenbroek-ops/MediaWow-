@@ -1,0 +1,53 @@
+<!doctype html><html lang="nl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Huid · Skin Clinic</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=DM+Sans:wght@400;500&display=swap">
+<link rel="stylesheet" href="base.css">
+<style>
+:root{color-scheme:light;--blush:#f3e4df;--brown:#4a2b26;--rose:#d9a69a;--accent:#b06d60;--card:#fbf3f0;--mute:#7c5a53}
+body{background:var(--blush);color:var(--brown);font:16px/1.65 'DM Sans',sans-serif}
+header{position:sticky;top:0;z-index:45;display:flex;justify-content:space-between;align-items:center;padding:14px max(24px,5vw);background:color-mix(in srgb,var(--blush) 88%,transparent);backdrop-filter:blur(8px)}
+header b{font-family:'Instrument Serif';font-weight:400;font-size:34px}
+.menu-panel{background:var(--brown);color:var(--blush)}.menu-panel a{font-family:'Instrument Serif'}
+.hero{position:relative;min-height:calc(100svh - 70px);display:grid;align-items:center;padding-block:30px 60px}
+.hero h1{font-family:'Instrument Serif';font-weight:400;font-size:clamp(96px,13vw,200px);line-height:.88;letter-spacing:-.02em;position:relative;z-index:2}
+.hero h1 i{color:var(--accent)}.hero h1 span{display:block;opacity:var(--intro);transform:translateX(calc(-40px + 40px*var(--intro)))}
+.circle{position:absolute;right:max(-60px,-4vw);top:50%;width:min(80vw,620px);aspect-ratio:1;border-radius:50%;overflow:hidden;transform:translateY(-35%) scale(calc(.6 + .4*var(--intro)));opacity:var(--intro)}
+.circle img{width:100%;height:125%;object-fit:cover}
+.hero .tag{max-width:30ch;margin-top:28px;position:relative;z-index:2;opacity:var(--intro)}
+.btn{display:inline-block;background:var(--brown);color:var(--blush);padding:18px 26px;border-radius:40px;font-weight:500;margin-top:24px;position:relative;z-index:2}
+@media(max-width:899px){.hero{display:block;padding-top:20px}.circle{position:relative;right:auto;margin:30px 0 0 auto;width:86vw;transform:scale(calc(.6 + .4*var(--intro)))}}
+section{padding-block:clamp(70px,9vw,140px)}
+.kicker{font-size:13px;color:var(--accent);margin-bottom:16px;font-weight:500}
+h2{font-family:'Instrument Serif';font-weight:400;font-size:clamp(48px,6vw,92px);line-height:.98}h2 i{color:var(--accent)}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:40px}@media(min-width:900px){.grid{grid-template-columns:repeat(4,1fr)}}
+.c{background:var(--card);border-radius:200px 200px 18px 18px;padding:70px 16px 26px;text-align:center;opacity:var(--k)}
+.c b{font-family:'Instrument Serif';font-weight:400;font-size:28px;display:block}.c small{font-size:14px;color:var(--mute);display:block}.c p{font-size:14px;margin-top:10px;color:var(--mute)}
+.ph{overflow:hidden;border-radius:24px}.ph img{width:100%;height:125%;object-fit:cover}
+.room{height:560px}
+.big{font-family:'Instrument Serif';font-size:clamp(40px,5vw,74px);line-height:1.04;max-width:18ch;opacity:var(--k)}.big i{color:var(--accent)}
+.team .ph{height:600px}.team p{margin-top:16px;color:var(--mute);max-width:50ch}
+.how{display:grid;gap:0;margin-top:40px}
+.h{display:grid;grid-template-columns:60px 1fr;gap:16px;padding:24px 0;border-top:1px solid var(--rose)}.h span{font-family:'Instrument Serif';font-size:40px;color:var(--accent);line-height:1}.h b{font-family:'Instrument Serif';font-size:28px;font-weight:400;display:block}.h p{color:var(--mute)}
+details{border-top:1px solid var(--rose);padding:22px 0}details summary{font-family:'Instrument Serif';font-size:28px;display:flex;justify-content:space-between}details summary::after{content:'+';color:var(--accent)}details[open] summary::after{content:'–'}details p{margin-top:8px;color:var(--mute);max-width:60ch}
+.book{background:var(--brown);color:var(--blush)}.book h2 i{color:var(--rose)}
+.book form{display:grid;gap:0 16px;margin-top:30px}@media(min-width:700px){.book form{grid-template-columns:1fr 1fr}}
+.book button{margin-top:24px;background:var(--blush);color:var(--brown);border:0;border-radius:40px;padding:20px 28px;font:500 16px 'DM Sans';cursor:pointer}
+footer{padding-block:50px 30px;font-size:14px;color:var(--mute)}footer .big2{font-family:'Instrument Serif';font-size:clamp(80px,15vw,220px);line-height:.9;color:var(--brown)}.fgrid{display:grid;gap:20px;margin-top:20px}@media(min-width:800px){.fgrid{grid-template-columns:repeat(4,1fr)}}
+</style></head><body>
+<header><b>Huid.</b><div style="display:flex;gap:20px;align-items:center"><a href="#boeken" style="font-size:14px">Huidanalyse ↗</a><button class="menu-btn" aria-expanded="false">Menu</button></div></header>
+<nav class="menu-panel"><a href="#behandelingen">Behandelingen</a><a href="#werkwijze">Werkwijze</a><a href="#team">Over Lotte</a><a href="#vragen">Vragen</a><a href="#boeken">Afspraak maken</a></nav>
+<section class="hero wrap"><div><h1 data-r="intro"><span>Huid</span><span>die <i>ademt.</i></span></h1><p class="tag" data-r="intro">Medische huidverzorging met een zachte hand. Resultaat dat je ziet, zonder dat het opvalt.</p><a class="btn" href="#boeken" data-r="intro">Gratis huidanalyse</a></div><div class="circle" data-r="intro"><img src="hero.jpg" alt="Stralende huid" data-p="-40"></div></section>
+<section id="behandelingen" class="wrap"><div class="kicker">Behandelingen</div><h2>Wat we <i>voor je doen</i></h2>
+<div class="grid"><div class="c" data-r><b>Peeling</b><small>45 min · €95</small><p>Frisse, egale huid in één behandeling.</p></div><div class="c" data-r><b>Microneedling</b><small>60 min · €180</small><p>Voor littekens, poriën en stevigheid.</p></div><div class="c" data-r><b>Glow-facial</b><small>75 min · €120</small><p>Diepe hydratatie en massage.</p></div><div class="c" data-r><b>Huidanalyse</b><small>30 min · gratis</small><p>We meten je huid en maken een plan.</p></div></div></section>
+<section class="wrap" style="padding-top:0"><div class="grid2"><div class="ph room"><img src="room.jpg" alt="Behandelkamer" data-p="-50"></div><p class="big" data-r>Minder doen. <i>Beter kijken.</i> Jouw huid vertelt ons wat ze nodig heeft.</p></div></section>
+<section id="werkwijze" class="wrap" style="padding-top:0"><div class="kicker">Werkwijze</div><h2>Zo <i>werkt het</i></h2>
+<div class="how"><div class="h"><span>1</span><div><b>Huidanalyse</b><p>Met een huidscanner zien we wat je met het blote oog mist.</p></div></div><div class="h"><span>2</span><div><b>Plan op maat</b><p>Behandelingen en thuisverzorging die bij jouw huid passen.</p></div></div><div class="h"><span>3</span><div><b>Behandelen en meten</b><p>Na elke kuur meten we opnieuw, zodat je resultaat ziet.</p></div></div></div></section>
+<section id="team" class="wrap team"><div class="grid2"><div class="ph"><img src="lotte.jpg" alt="Huidtherapeut Lotte" data-p="-60"></div><div><div class="kicker">Over Lotte</div><h2>Huidtherapeut <i>met geduld</i></h2><p>Lotte is BIG-geregistreerd huidtherapeut en werkte jaren in een dermatologische kliniek. In Huid. combineert ze die medische kennis met rust en aandacht.</p><p>Geen verkooppraatjes, geen kast vol potjes: alleen wat je huid echt nodig heeft.</p></div></div></section>
+<section id="vragen" class="wrap" style="padding-top:0"><div class="kicker">Vragen</div>
+<details><summary>Doet microneedling pijn?</summary><p>We gebruiken een verdovende crème. De meeste klanten voelen alleen wat prikken.</p></details>
+<details><summary>Wordt het vergoed?</summary><p>Sommige behandelingen deels, afhankelijk van je verzekering. We helpen je met de aanvraag.</p></details>
+<details><summary>Hoe snel zie ik resultaat?</summary><p>Na een peeling direct, bij een kuur meestal na drie behandelingen.</p></details></section>
+<section id="boeken" class="book"><div class="wrap"><h2>Plan je <i>huidanalyse</i></h2>
+<form data-ok="Dank je! Dit is een conceptwebsite, er is niets geboekt."><div><label for="h-n">Naam</label><input id="h-n" required></div><div><label for="h-e">E-mail</label><input id="h-e" type="email" required></div><div><label for="h-b">Behandeling</label><select id="h-b"><option>Huidanalyse (gratis)</option><option>Peeling</option><option>Microneedling</option><option>Glow-facial</option></select></div><div><label for="h-d">Voorkeursdatum</label><input id="h-d" type="date"></div><div style="grid-column:1/-1"><button>Afspraak aanvragen</button><p class="ok" hidden></p></div></form></div></section>
+<footer class="wrap"><div class="big2">Huid.</div><div class="fgrid"><span>Molenstraat 8, Rhenen</span><span>0317 555 089</span><span>Ma – vr · 9:00 – 17:30</span><span>KvK 00000000</span></div><p class="concept">Conceptontwerp door MediaWow · fictief merk, voorbeeldcontent</p></footer>
+<script src="common.js"></script></body></html>
