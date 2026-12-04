@@ -1,7 +1,7 @@
 // node render.js  ->  PDF (drukklaar) + PNG (voorbeeld) van beide kaarten
 const {chromium} = require('playwright');
 const path = require('path');
-const KAARTEN = [['tafelkaart', '105mm', '148mm', 397, 559], ['teamkaart', '210mm', '297mm', 794, 1123]];
+const KAARTEN = [['teamkaart-voor', '210mm', '297mm', 794, 1123], ['teamkaart', '210mm', '297mm', 794, 1123]];
 (async () => {
   const b = await chromium.launch();
   for (const [naam, w, h, pw, ph] of KAARTEN) {

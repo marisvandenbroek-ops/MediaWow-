@@ -1,0 +1,41 @@
+<!doctype html>
+<html lang="nl"><head><meta charset="utf-8"><title>LILOU kaasplateau, team voorkant</title>
+<!-- Voorkant teamkaart (A4). Achterkant: teamkaart.html. Render: node render.js -->
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:opsz,wght@9..40,400;9..40,600&display=block" rel="stylesheet">
+<style>
+@font-face{font-family:Vonca;src:url(../lunch-reel/fonts/Vonca-Light.woff) format('woff');font-weight:300}
+@font-face{font-family:Vonca;src:url(../lunch-reel/fonts/Vonca-Regular.woff) format('woff');font-weight:400}
+@page{size:210mm 297mm;margin:0}
+*{margin:0;padding:0;box-sizing:border-box;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+html,body{width:210mm;height:297mm;background:#17110E;color:#FFFDF8}
+.blad{width:210mm;height:297mm;padding:13mm 14mm 12mm;display:flex;flex-direction:column;
+  background:radial-gradient(85% 55% at 50% 47%,#2a1d17 0%,#17110E 70%)}
+.cap{font-family:'DM Sans';font-weight:600;font-size:6.6pt;letter-spacing:.32em;text-transform:uppercase;color:#E3AC90}
+.cap.zacht{color:rgba(255,253,248,.5)}
+.kop{display:flex;justify-content:space-between;border-bottom:.3mm solid rgba(255,253,248,.25);padding-bottom:3mm}
+h1{font-family:Vonca;font-weight:300;font-size:52pt;line-height:.95;letter-spacing:-.02em;margin-top:9mm}
+h1 em{font-style:italic;color:#D07B57}
+.sub{font-family:'DM Sans';font-size:9pt;line-height:1.55;color:rgba(255,253,248,.68);margin-top:4mm;max-width:120mm}
+.sub b{color:#FFFDF8;font-weight:600}
+#kaart{width:150mm;height:150mm;margin:4mm auto 0;filter:drop-shadow(0 6mm 9mm rgba(0,0,0,.55))}
+.praat{margin-top:auto;display:grid;grid-template-columns:34mm 1fr;gap:6mm;border-top:.3mm solid rgba(255,253,248,.25);padding-top:5mm}
+q{font-family:Vonca;font-weight:300;font-size:12.4pt;line-height:1.42;quotes:"“" "”"}
+.kort{font-family:'DM Sans';font-size:7.6pt;line-height:1.5;color:rgba(255,253,248,.62);margin-top:3mm}
+.kort b{color:#FFFDF8;font-weight:600}
+</style></head><body>
+<div class="blad">
+  <div class="kop"><div class="cap">LILOU · Voor de bediening</div><div class="cap zacht">Kaasplateau · Fromages</div></div>
+  <h1>Vijf kazen,<br>één <em>route.</em></h1>
+  <p class="sub">Leg de kazen <b>vanaf twaalf uur met de klok mee</b>, van mild naar krachtig. De ronde kaart ligt naast het bord en wijst de weg. Jij vertelt het verhaal in dezelfde volgorde.</p>
+  <div id="kaart"></div>
+  <div class="praat">
+    <div class="cap">Het praatje<br>aan tafel</div>
+    <div>
+      <q>Dit is onze kaasroute, van mild naar krachtig. U begint bovenaan met de Red Leicester en proeft met de klok mee. Na de Morbier met het donkere streepje volgt de Testun, gerijpt onder de schillen van de Nebbiolo. We eindigen romig met de Langres en krachtig met de Époisses.</q>
+      <p class="kort"><b>Druk aan tafel?</b> Eén zin is genoeg: “Begint u bij twaalf uur en proef met de klok mee.” De kaart vertelt de rest. Details per kaas: zie achterkant.</p>
+    </div>
+  </div>
+</div>
+<script src="rond.js"></script>
+<script>document.getElementById('kaart').innerHTML = kaart('donker', 'voor');</script>
+</body></html>
