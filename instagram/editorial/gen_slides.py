@@ -1,0 +1,110 @@
+"""Bouwt slides.html: binnenslides voor de editorial carrousels (de covers staan in tiles.html)."""
+import re, json
+head = open('tiles.html').read().split('</style>')[0] + '''
+.wine{background:#3E0F16;color:#EDEAE4}
+.big{position:absolute;left:64px;right:64px}
+.num{font:400 220px/0.8 'Instrument Serif';letter-spacing:-.04em}
+.body{font:400 34px/1.42 'Inter Tight';color:var(--mute);max-width:820px}
+.wine .body,.dark .body{color:rgba(237,234,228,.72)}
+</style></head><body>'''
+
+def folio(l, r, col=''):
+    st = f' style="color:{col}"' if col else ''
+    return f'<div class="folio mono"{st}><span>{l}</span><span>{r}</span></div>'
+
+def foot(l, r='→', col=''):
+    st = f' style="color:{col}"' if col else ''
+    return f'<div class="foot mono"{st}><span>{l}</span><span>{r}</span></div>'
+
+def text(sid, fl, fr, n, title, body, cls='', bg=''):
+    st = f' style="background:{bg}"' if bg else ''
+    return f'''<section class="t {cls}" id="{sid}"{st}>{folio(fl, fr)}
+<div class="big" style="top:200px"><div class="num">{n}</div></div>
+<div class="big" style="bottom:150px"><div class="rule" style="margin-bottom:40px"></div><p class="serif" style="font-size:100px;line-height:.95">{title}</p><p class="body" style="margin-top:36px">{body}</p></div>
+{foot('MediaWow')}</section>'''
+
+def page(sid, fl, fr, img, cap, kind='desk', bg='', ink=''):
+    st = f' style="background:{bg};color:{ink}"' if bg else ''
+    if kind == 'desk':
+        vis = f'<div class="big" style="top:200px;height:595px;overflow:hidden;box-shadow:0 30px 60px rgba(0,0,0,.18)"><img src="img/{img}"></div>'
+        capt = 900
+    else:  # twee telefoons
+        a, b = img
+        vis = (f'<div style="position:absolute;top:160px;left:110px;width:400px;height:866px;border-radius:44px;overflow:hidden;border:8px solid #1b1918;box-shadow:0 30px 60px rgba(0,0,0,.2)"><img src="img/{a}" style="object-position:top"></div>'
+               f'<div style="position:absolute;top:240px;right:110px;width:400px;height:866px;border-radius:44px;overflow:hidden;border:8px solid #1b1918;box-shadow:0 30px 60px rgba(0,0,0,.2)"><img src="img/{b}" style="object-position:top"></div>')
+        capt = None
+    c = (f'<p class="serif" style="position:absolute;left:64px;right:64px;top:{capt}px;font-size:72px;line-height:.98">{cap}</p>' if capt
+         else f'<p class="serif" style="position:absolute;left:64px;right:64px;bottom:110px;font-size:58px;line-height:1">{cap}</p>')
+    return f'<section class="t" id="{sid}"{st}>{folio(fl, fr)}{vis}{c}{foot("Conceptontwerp", "→")}</section>'
+
+def cta(sid, line='Ook een website die <i>klopt?</i>'):
+    return f'''<section class="t wine" id="{sid}">{folio('MediaWow', 'Webdesign &amp; branding')}
+<div class="big" style="top:50%;transform:translateY(-50%)"><p class="mono" style="color:var(--lime);margin-bottom:34px"><span class="dot"></span>Kennismaken</p>
+<p class="serif" style="font-size:130px;line-height:.92">{line}</p>
+<div style="margin-top:56px;border-top:1px solid rgba(237,234,228,.3);padding-top:26px;display:flex;justify-content:space-between" class="mono"><span>Plan een gesprek</span><span>mediawow.nl</span></div></div>
+<div style="position:absolute;left:64px;bottom:52px"><img src="../assets/logo-wit.png" style="width:200px;height:auto"></div></section>'''
+
+S = {}
+# t12 Studio Moed
+S['p12'] = [page('p12-2', 'Portfolio', '04 — Studio Moed', 'moed-d.jpg', 'Een cover als een tijdschrift. <i>Rust in plaats van ruis.</i>'),
+            page('p12-3', 'Mobiel', '04 — Studio Moed', ('moed-m2.jpg', 'moed-m1.jpg'), 'Hoofdstukken I tot IV: <i>je leest het als een verhaal.</i>', kind='phones', bg='#f4f3ec'),
+            cta('p12-4')]
+# t11 Opinie
+S['p11'] = [text('p11-2', 'Opinie', '01 / 03', '01', 'Een logo herkent je klant. <i>Een homepage overtuigt haar.</i>', 'Je logo zie je drie seconden. Op je homepage beslist een klant of ze boekt, belt of wegklikt.', 'wine'),
+            text('p11-3', 'Opinie', '02 / 03', '02', 'Je homepage moet in vijf seconden <i>drie dingen</i> zeggen.', 'Wat je doet. Voor wie. En wat de volgende stap is. Lukt dat niet, dan helpt een nieuw logo ook niet.', 'wine'),
+            text('p11-4', 'Opinie', '03 / 03', '03', 'Eerst de homepage. <i>Dan pas het logo.</i>', 'Heb je allebei nodig? Prima. Maar begin bij de plek waar je klant écht kiest.', 'wine'),
+            cta('p11-5', 'Eens of oneens? <i>Laat het weten.</i>')]
+# t10 Werkwijze
+S['p10'] = [text('p10-2', 'Werkwijze', 'Week 1', '01', 'Kennismaking <i>en moodboard.</i>', 'We drinken koffie (of bellen). Ik wil weten wie je klant is, niet alleen welke kleur je mooi vindt.'),
+            text('p10-3', 'Werkwijze', 'Week 2', '02', 'Ontwerp, <i>jij kijkt mee.</i>', 'Je ziet je homepage voordat er iets gebouwd wordt. Twee feedbackrondes, geen verrassingen.'),
+            text('p10-4', 'Werkwijze', 'Week 3', '03', 'Bouw, teksten <i>en koppelingen.</i>', 'Boekingssysteem, Instagram, nieuwsbrief: alles werkt samen. Teksten schrijven we samen.'),
+            text('p10-5', 'Werkwijze', 'Week 4', '04', 'Live, <i>met uitleg.</i>', 'Je krijgt een korte training, zodat je zelf dingen kunt aanpassen. En ik blijf je aanspreekpunt.'),
+            cta('p10-6', 'Klaar voor <i>week 1?</i>')]
+# t9 Moodboard Atelier Blond -> resultaat
+S['p9'] = [page('p9-2', 'Van moodboard', 'naar website', 'blond-d.jpg', 'Het resultaat: donker, warm <i>en een beetje Parijs.</i>'),
+           page('p9-3', 'Mobiel', '02 — Atelier Blond', ('blond-m0.jpg', 'blond-m3.jpg'), 'Op je telefoon <i>net zo verfijnd.</i>', kind='phones', bg='#efe9e1'),
+           cta('p9-4')]
+# t8 Huid
+S['p8'] = [page('p8-3', 'Mobiel', '03 — Huid', ('huid-m1.jpg', 'huid-m3.jpg'), 'Behandelingen, ritueel <i>en direct boeken.</i>', kind='phones', bg='#ECE8E0'),
+           cta('p8-4')]
+# t7 Checklist
+S['p7'] = [text('p7-2', 'Checklist', '01 / 03', '01', 'Laat je me je <i>doelgroep</i> zien, of je smaak?', 'Een goede webdesigner vraagt eerst wie je klant is. Een mooi plaatje dat niet bij je klant past, verkoopt niet.'),
+           text('p7-3', 'Checklist', '02 / 03', '02', 'Wie schrijft <i>de teksten?</i>', 'Vaak het vergeten stuk. Zonder goede teksten blijft ook het mooiste ontwerp leeg. Vraag het vóóraf.'),
+           text('p7-4', 'Checklist', '03 / 03', '03', 'Kan ik het daarna <i>zelf aanpassen?</i>', 'Een nieuwe prijs of foto mag nooit een factuur kosten. Vraag om uitleg en een site die jij beheert.'),
+           cta('p7-5', 'Drie keer ja? <i>Dan past het.</i>')]
+# t5 Typografie
+def spec(sid, n, font, name, line, bg, ink, sw):
+    dots = ''.join(f'<i style="width:64px;height:64px;border-radius:50%;background:{c};border:1px solid rgba(0,0,0,.12)"></i>' for c in sw)
+    return f'''<section class="t" id="{sid}" style="background:{bg};color:{ink}">{folio('Typografie', n)}
+<div class="big" style="top:170px;font:{font};font-size:420px;line-height:1">Aa</div>
+<div class="big" style="top:640px"><div class="rule" style="background:currentColor;opacity:.25"></div><p class="mono" style="margin-top:24px">{name}</p>
+<p style="font:{font};font-size:84px;line-height:1.02;margin-top:30px">{line}</p>
+<div style="display:flex;gap:14px;margin-top:50px">{dots}</div></div>{foot('Geen template', '→')}</section>'''
+S['p5'] = [spec('p5-2', '01 — Brasa', "900 1px/1 Archivo;font-stretch:125%", 'Archivo Expanded · restaurant', 'KOKEN OP VUUR.', '#f3efe6', '#141210', ['#141210', '#e2572b', '#f3efe6']),
+           spec('p5-3', '02 — Atelier Blond', "400 1px/1 Italiana", 'Italiana + Pinyon Script · kapsalon', 'Winter Blond.', '#151413', '#ffffff', ['#151413', '#d9c3a3', '#efe9e1']),
+           spec('p5-4', '03 — Huid', "400 1px/1 Cormorant", 'Cormorant · huidkliniek', 'Zachte zorg, zichtbaar resultaat.', '#ECE8E0', '#3a2f2a', ['#3a2f2a', '#c9b8a6', '#f6efe9']),
+           spec('p5-5', '04 — Studio Moed', "italic 300 1px/1 Newsreader", 'Newsreader · coaching', 'Moed is een keuze.', '#f4f3ec', '#232a20', ['#232a20', '#7b8a6a', '#faf8f2']),
+           cta('p5-6', 'Welke stem <i>past bij jou?</i>')]
+# t4 Atelier
+S['p4'] = [page('p4-2', 'Portfolio', '02 — Atelier Blond', 'blond-d.jpg', 'Zwart, goud en een monogram: <i>een salon als boetiek.</i>'),
+           cta('p4-3')]
+# t3 BRASA
+S['p3'] = [page('p3-2', 'Mobiel', '01 — Brasa', ('brasa-m2.jpg', 'brasa-m3.jpg'), 'De kaart als magazine, <i>reserveren in één tik.</i>', kind='phones', bg='#f3efe6'),
+           cta('p3-3')]
+# t2 Statement
+S['p2'] = [text('p2-2', 'Statement', '01 / 02', '01', 'Een visitekaartje <i>ligt in een la.</i>', 'Een website die alleen “bestaat” doet niks. Hij moet vragen beantwoorden, twijfel wegnemen en uitnodigen.'),
+           text('p2-3', 'Statement', '02 / 02', '02', 'Een verkoper <i>werkt ook als jij slaapt.</i>', 'Duidelijk aanbod, echte reviews, één heldere knop. Dan boekt je klant om 23:00 uur gewoon zelf.'),
+           cta('p2-4', 'Is jouw site <i>een verkoper?</i>')]
+# t1 Cover -> inhoud
+S['p1'] = ['''<section class="t" id="p1-2">''' + folio('N°01', 'In dit nummer') + '''
+<p class="serif big" style="top:170px;font-size:150px;line-height:.9">In dit <i>nummer.</i></p>
+<div class="big" style="top:520px">''' + ''.join(
+    f'<div style="display:grid;grid-template-columns:120px 1fr auto;border-top:1px solid var(--line);padding:26px 0;align-items:baseline"><span class="mono">{n}</span><span class="serif" style="font-size:54px;line-height:1">{t}</span><span class="mono" style="color:var(--mute)">{p}</span></div>'
+    for n, t, p in [('01', 'Vier merken, <i>nul templates</i>', 'Reel'), ('02', 'Brasa, Atelier Blond, Huid, Studio Moed', 'Portfolio'),
+                    ('03', 'Drie vragen vóór je kiest', 'Gids'), ('04', 'Eerst je homepage, <i>dan je logo</i>', 'Opinie'), ('05', 'Van moodboard naar launch', 'Werkwijze')]) +
+    '<div class="rule"></div></div>' + foot('Scroll terug door de feed', '↓') + '</section>', cta('p1-3', 'Ook in <i>het volgende nummer?</i>')]
+
+order = {k: [re.search(r'id="([^"]+)"', h).group(1) for h in v] for k, v in S.items()}
+open('slides.html', 'w').write(head + '\n'.join(h for v in S.values() for h in v) + '</body></html>')
+json.dump(order, open('slides.json', 'w'), indent=1)
+print(sum(len(v) for v in order.values()), 'slides')
