@@ -1,0 +1,98 @@
+<!doctype html><html><head><meta charset="utf-8">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bodoni+Moda:opsz,wght@6..96,400;6..96,500&family=Instrument+Serif:ital@0;1&family=Inter+Tight:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap">
+<style>
+:root{--paper:#EDEAE4;--ink:#0F0F0E;--mute:#77736c;--lime:#E8F27A;--line:rgba(15,15,14,.22)}
+*{margin:0;padding:0;box-sizing:border-box}
+body{background:#888;display:flex;flex-wrap:wrap;gap:20px;padding:20px}
+.t{width:1080px;height:1350px;position:relative;overflow:hidden;background:var(--paper);color:var(--ink);font-family:'Inter Tight',sans-serif}
+img{display:block;width:100%;height:100%;object-fit:cover}
+.mono{font:500 22px 'JetBrains Mono';letter-spacing:.06em;text-transform:uppercase}
+.cap{font:600 21px 'Inter Tight';letter-spacing:.24em;text-transform:uppercase}
+.serif{font-family:'Instrument Serif',serif;font-weight:400;letter-spacing:-.025em}
+.serif i{font-style:italic}
+.folio{position:absolute;left:64px;right:64px;top:56px;display:flex;justify-content:space-between;align-items:center;z-index:3}
+.foot{position:absolute;left:64px;right:64px;bottom:52px;display:flex;justify-content:space-between;align-items:center;z-index:3}
+.rule{height:1px;background:var(--line)}
+.dark{background:var(--ink);color:var(--paper)}.dark .rule{background:rgba(237,234,228,.25)}
+.on-photo{color:#fff}
+.shade::after{content:'';position:absolute;inset:0;background:linear-gradient(180deg,rgba(0,0,0,.35) 0%,rgba(0,0,0,0) 22%,rgba(0,0,0,0) 50%,rgba(0,0,0,.6) 100%);z-index:1}
+.abs{position:absolute;inset:0}
+.dot{display:inline-block;width:14px;height:14px;border-radius:50%;background:var(--lime);margin-right:12px;vertical-align:middle}
+</style></head><body>
+
+<!-- 1 COVER -->
+<section class="t shade on-photo" id="t1"><div class="abs"><img src="img/foto-bank.jpg" style="filter:grayscale(1) contrast(1.08);object-position:50% 30%"></div>
+<div style="position:absolute;top:58px;left:0;right:0;text-align:center;z-index:3"><div style="font:500 176px/0.9 'Bodoni Moda';letter-spacing:-.02em">MEDIAWOW</div>
+<div style="display:flex;justify-content:space-between;margin:18px 70px 0" class="mono"><span>N°01</span><span>The website issue</span><span>Dec 2026</span></div></div>
+<div style="position:absolute;left:70px;bottom:90px;z-index:3;max-width:560px"><p class="cap" style="margin-bottom:16px"><span class="dot"></span>Cover story</p><p class="serif" style="font-size:76px;line-height:.98">Webdesign voor vrouwen die <i>gezien</i> willen worden.</p></div>
+<div style="position:absolute;right:70px;bottom:96px;z-index:3;text-align:right" class="mono">Maris<br>Rhenen, NL</div></section>
+
+<!-- 2 STATEMENT paper -->
+<section class="t" id="t2"><div class="folio mono"><span>MediaWow</span><span>02 / Statement</span></div>
+<div style="position:absolute;left:64px;right:64px;top:300px"><div class="rule"></div>
+<p class="serif" style="font-size:132px;line-height:.92;margin-top:44px">Een website is geen visite&shy;kaartje.</p>
+<p class="serif" style="font-size:132px;line-height:.92;margin-top:22px"><i>Het is je beste verkoper.</i></p></div>
+<div class="foot"><span class="mono" style="color:var(--mute)">Webdesign &amp; branding</span><span class="mono">→</span></div></section>
+
+<!-- 3 SHOWCASE BRASA -->
+<section class="t" id="t3"><div class="folio mono"><span>Portfolio</span><span>01 — Brasa</span></div>
+<div style="position:absolute;left:64px;right:64px;top:170px;height:595px;overflow:hidden;box-shadow:0 30px 60px rgba(0,0,0,.18)"><img src="img/brasa-d.jpg"></div>
+<div style="position:absolute;left:64px;right:64px;top:830px;display:grid;grid-template-columns:1fr 1fr 1fr;gap:20px;border-top:1px solid var(--line);padding-top:22px" class="mono"><span>Restaurant</span><span>Utrecht</span><span style="text-align:right">Concept</span></div>
+<p class="serif" style="position:absolute;left:64px;bottom:70px;font-size:96px;line-height:.95">Koken op vuur, <i>ontworpen als magazine.</i></p></section>
+
+<!-- 4 SITE PAIR Atelier -->
+<section class="t" id="t4" style="background:#151413;color:#EDEAE4"><div class="folio mono"><span>Portfolio</span><span>02 — Atelier Blond</span></div>
+<div style="position:absolute;top:170px;left:90px;width:420px;height:910px;border-radius:44px;overflow:hidden;border:8px solid #2a2725"><img src="img/blond-m0.jpg" style="object-position:top"></div>
+<div style="position:absolute;top:250px;right:90px;width:420px;height:910px;border-radius:44px;overflow:hidden;border:8px solid #2a2725"><img src="img/blond-m1.jpg" style="object-position:top"></div>
+<div class="foot"><span class="serif" style="font-size:60px"><i>Kapsalon,</i> Rhenen</span><span class="mono">Concept</span></div></section>
+
+<!-- 5 PHOTO her standing -->
+<section class="t shade on-photo" id="t5"><div class="abs"><img src="img/foto-kantoor.jpg" style="object-position:50% 40%"></div>
+<div class="folio mono"><span>MediaWow</span><span>Studio</span></div>
+<div style="position:absolute;left:64px;right:64px;bottom:70px;z-index:3"><p class="serif" style="font-size:104px;line-height:.92">Strategie eerst.<br><i>Dan pas mooi.</i></p><div style="display:flex;justify-content:space-between;margin-top:30px;border-top:1px solid rgba(255,255,255,.4);padding-top:18px" class="mono"><span>Maris — webdesigner</span><span>Rhenen</span></div></div></section>
+
+<!-- 6 REEL COVER dark -->
+<section class="t dark" id="t6"><div class="folio mono"><span>Reel</span><span>16 sec</span></div>
+<div style="position:absolute;left:64px;right:64px;top:250px"><p class="mono" style="color:var(--lime)">Vier ondernemers. Vier websites.</p>
+<p class="serif" style="font-size:210px;line-height:.86;margin-top:30px">Nul<br><i>templates.</i></p></div>
+<div style="position:absolute;left:64px;right:64px;bottom:120px;display:grid;grid-template-columns:repeat(4,1fr);gap:14px;height:300px">
+<div style="overflow:hidden"><img src="img/brasa-m0.jpg" style="object-position:top"></div><div style="overflow:hidden"><img src="img/blond-m0.jpg" style="object-position:top"></div><div style="overflow:hidden"><img src="img/huid-m0.jpg" style="object-position:top"></div><div style="overflow:hidden"><img src="img/moed-m0.jpg" style="object-position:top"></div></div>
+<div class="foot mono" style="color:rgba(237,234,228,.6)"><span>01 — 04</span><span>Conceptontwerpen</span></div></section>
+
+<!-- 7 LIST paper -->
+<section class="t" id="t7"><div class="folio mono"><span>Gids</span><span>03 / Checklist</span></div>
+<p class="serif" style="position:absolute;left:64px;right:64px;top:190px;font-size:104px;line-height:.94">Drie vragen vóór je een <i>webdesigner</i> kiest.</p>
+<div style="position:absolute;left:64px;right:64px;top:640px">
+<div style="display:grid;grid-template-columns:110px 1fr;border-top:1px solid var(--line);padding:30px 0"><span class="mono">01</span><span class="serif" style="font-size:52px;line-height:1">Laat je me je doelgroep zien, of je smaak?</span></div>
+<div style="display:grid;grid-template-columns:110px 1fr;border-top:1px solid var(--line);padding:30px 0"><span class="mono">02</span><span class="serif" style="font-size:52px;line-height:1">Wie schrijft de teksten?</span></div>
+<div style="display:grid;grid-template-columns:110px 1fr;border-top:1px solid var(--line);border-bottom:1px solid var(--line);padding:30px 0"><span class="mono">03</span><span class="serif" style="font-size:52px;line-height:1">Kan ik het daarna zelf aanpassen?</span></div></div>
+<div class="foot mono"><span style="color:var(--mute)">Swipe</span><span>→</span></div></section>
+
+<!-- 8 SHOWCASE HUID -->
+<section class="t" id="t8" style="background:#efe7df"><div class="folio mono"><span>Portfolio</span><span>03 — Huid</span></div>
+<div style="position:absolute;left:0;right:0;top:140px;height:700px;overflow:hidden"><img src="img/huid-d.jpg" style="object-position:0 20%"></div>
+<div style="position:absolute;left:64px;right:64px;top:880px;display:flex;justify-content:space-between;border-top:1px solid var(--line);padding-top:22px" class="mono"><span>Huidkliniek</span><span>Concept</span></div>
+<p class="serif" style="position:absolute;left:64px;bottom:70px;font-size:96px;line-height:.95">Zacht, rustig, <i>en toch zichtbaar duur.</i></p></section>
+
+<!-- 9 PHOTO BW -->
+<section class="t shade on-photo" id="t9"><div class="abs"><img src="img/foto-laptop-zw.jpg" style="object-position:50% 30%"></div>
+<div class="folio mono"><span>MediaWow</span><span>Interview</span></div>
+<div style="position:absolute;left:64px;right:64px;bottom:76px;z-index:3"><p class="serif" style="font-size:84px;line-height:.98">“Ik ontwerp niet wat ík mooi vind. <i>Ik ontwerp wat jouw klant overtuigt.”</i></p></div></section>
+
+<!-- 10 PHOTO laptop gallery -->
+<section class="t shade on-photo" id="t10"><div class="abs"><img src="img/portrait.png" style="object-position:50% 35%"></div>
+<div class="folio mono"><span>MediaWow</span><span>Werkwijze</span></div>
+<div style="position:absolute;left:64px;right:64px;bottom:70px;z-index:3"><p class="cap" style="margin-bottom:18px"><span class="dot"></span>In vier weken live</p><p class="serif" style="font-size:100px;line-height:.92">Van moodboard<br><i>naar launch.</i></p></div></section>
+
+<!-- 11 STATEMENT black -->
+<section class="t dark" id="t11"><div class="folio mono"><span>MediaWow</span><span>04 / Opinie</span></div>
+<div style="position:absolute;left:64px;right:64px;top:50%;transform:translateY(-50%);text-align:center"><p class="mono" style="color:var(--lime);margin-bottom:40px">Unpopular opinion</p>
+<p class="serif" style="font-size:118px;line-height:.94">Je hebt geen nieuw logo nodig. <i>Je hebt een betere homepage nodig.</i></p></div>
+<div class="foot mono" style="color:rgba(237,234,228,.6)"><span>Eens?</span><span>↓</span></div></section>
+
+<!-- 12 SHOWCASE MOED -->
+<section class="t" id="t12" style="background:#f4f3ec"><div class="folio mono"><span>Portfolio</span><span>04 — Studio Moed</span></div>
+<div style="position:absolute;left:64px;right:64px;top:170px;height:595px;overflow:hidden;box-shadow:0 30px 60px rgba(0,0,0,.14)"><img src="img/moed-d.jpg"></div>
+<div style="position:absolute;right:100px;top:560px;width:250px;height:540px;border-radius:32px;box-shadow:0 30px 60px rgba(0,0,0,.25);overflow:hidden;border:7px solid #1d211b"><img src="img/moed-m0.jpg" style="object-position:top"></div>
+<p class="serif" style="position:absolute;left:64px;bottom:70px;font-size:96px;line-height:.95">Coaching, <i>geschreven als een journal.</i></p></section>
+</body></html>
