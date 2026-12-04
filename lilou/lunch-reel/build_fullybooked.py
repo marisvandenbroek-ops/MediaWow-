@@ -1,5 +1,5 @@
 """Story 'Fully booked' (1080x1920, ~9 s): snelle knippen op de beat van audio/house-groovy.mp3 (123 BPM),
-per knip een reden om bij LILOU aan tafel te zitten, daarna de eindkaart Fully booked. Alleen echte beelden (Dropbox-clips en foto ann-154).
+alleen beeld, daarna de volle zaal met 'Merci.' Alleen echte beelden (Dropbox-clips en foto ann-154).
 
 Gebruik: python3 build_fullybooked.py -> export/lilou-fully-booked-story.mp4
 """
@@ -11,14 +11,14 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 TMP = os.path.join(HERE, 'frames-fullybooked')
 BEAT = 60 / 123
 T2 = 2 * BEAT
-SHOTS = [  # (bron, start, duur, tekst)
-    ('foto/dbx-09.mp4', 8.00, T2, 'Een verjaardag.'),
-    ('../vol/_bg.jpg', 0.50, T2, 'Een eerste date.'),          # volle zaal (ann-154, linkerdeel)
-    ('foto/dbx-13.mp4', 10.0, T2, 'Een promotie.'),
-    ('foto/dbx-12.mp4', 5.00, T2, 'Vier vriendinnen.'),
-    ('foto/dbx-11.mp4', 6.00, T2, 'Gewoon,<br>omdat het kan.'),
+SHOTS = [  # (bron, start, duur, tekst): alleen beeld, geen woorden; de boodschap zit in de eindkaart
+    ('foto/dbx-09.mp4', 8.00, T2, ''),   # brigade
+    ('foto/dbx-13.mp4', 10.0, T2, ''),   # fornuis
+    ('foto/dbx-12.mp4', 5.00, T2, ''),   # handen aan de pass
+    ('foto/dbx-11.mp4', 6.00, T2, ''),   # opmaken
 ]
-CARD = 3.4
+CARD_BG = '../vol/_bg.jpg'                # volle zaal (ann-154, linkerdeel)
+CARD = 3.9
 END = round(sum(s[2] for s in SHOTS) + CARD, 3)
 
 HEAD = '''<!doctype html><html><head><meta charset="utf-8">
@@ -49,19 +49,20 @@ def main():
         clip = os.path.join(TMP, f'shot{i}.mp4')
         b.shot_clip_full(src, start, dur, clip)
         parts.append(clip)
-        png(f'''<div style="position:absolute;inset:0;background:radial-gradient(70% 40% at 50% 50%,rgba(23,17,14,.55),rgba(23,17,14,0))"></div>
-<div class="cap" style="top:250px;color:#E3AC90;text-shadow:0 2px 20px rgba(23,17,14,.8)">LILOU</div>
-<div style="position:absolute;left:60px;right:60px;top:50%;transform:translateY(-50%);font-family:Vonca;font-weight:300;
-font-size:118px;line-height:1.02;letter-spacing:-.02em;text-shadow:0 4px 40px rgba(23,17,14,.75)">{tekst}</div>''',
+        png('''<div style="position:absolute;left:0;right:0;top:0;height:520px;background:linear-gradient(180deg,rgba(23,17,14,.6),rgba(23,17,14,0))"></div>
+<div class="cap" style="top:250px;color:#E3AC90">LILOU · Vanavond &amp; morgen</div>''',
             os.path.join(TMP, f't{i}.png'))
-    png('''<div style="position:absolute;inset:0;background:#17110E"></div>
-<div class="cap" style="top:560px;color:#E3AC90">LILOU · Vanavond &amp; morgen</div>
-<div style="position:absolute;left:0;right:0;top:640px;font-family:Vonca;font-weight:300;font-size:170px;line-height:.96;letter-spacing:-.02em">Fully<br>booked.</div>
-<div style="position:absolute;left:0;right:0;top:1020px;font-family:Vonca;font-weight:300;font-size:64px">Dank jullie wel, allemaal.</div>
-<div style="position:absolute;left:510px;top:1135px;width:60px;height:2px;background:#E3AC90"></div>
-<div style="position:absolute;left:0;right:0;top:1175px;font-family:'DM Sans';font-size:34px;color:rgba(255,253,248,.8)">Een tafel voor een andere avond?</div>
-<div class="cap" style="top:1240px;font-size:26px">0318-742125 · lilou-ede.nl</div>''', os.path.join(TMP, 'card.png'))
+    png('''<div style="position:absolute;inset:0;background:linear-gradient(180deg,rgba(23,17,14,.55) 0%,rgba(23,17,14,.35) 40%,rgba(23,17,14,.75) 100%)"></div>
+<div class="cap" style="top:250px;color:#E3AC90">LILOU · Vanavond &amp; morgen</div>
+<div style="position:absolute;left:0;right:0;top:660px;font-family:Vonca;font-weight:300;font-size:250px;line-height:1;letter-spacing:-.02em;text-shadow:0 4px 50px rgba(23,17,14,.6)">Merci.</div>
+<div style="position:absolute;left:0;right:0;top:960px;font-family:Vonca;font-weight:300;font-size:56px;line-height:1.25;text-shadow:0 2px 30px rgba(23,17,14,.8)">We zitten vol. Dank je wel<br>dat je bij ons aan tafel komt.</div>
+<div style="position:absolute;left:510px;top:1440px;width:60px;height:2px;background:#E3AC90"></div>
+<div style="position:absolute;left:0;right:0;top:1475px;font-family:'DM Sans';font-size:34px;color:rgba(255,253,248,.88)">Een tafel voor een andere avond?</div>
+<div class="cap" style="top:1540px;font-size:26px">0318-742125 · lilou-ede.nl</div>''', os.path.join(TMP, 'card.png'))
 
+    slot = os.path.join(TMP, 'slot.mp4')
+    b.shot_clip_full(CARD_BG, 0.5, CARD, slot)
+    parts.append(slot)
     lst = os.path.join(TMP, 'list.txt')
     with open(lst, 'w') as f:
         f.writelines(f"file '{p}'\n" for p in parts)
@@ -72,13 +73,13 @@ font-size:118px;line-height:1.02;letter-spacing:-.02em;text-shadow:0 4px 40px rg
     for i in range(len(SHOTS)):
         ins += ['-loop', '1', '-t', str(END), '-i', os.path.join(TMP, f't{i}.png')]
     ins += ['-loop', '1', '-t', str(END), '-i', os.path.join(TMP, 'card.png'), '-i', os.path.join(HERE, 'audio/house-groovy.mp3')]
-    fc = [f"[0:v]tpad=stop_mode=clone:stop_duration={CARD},setpts=PTS-STARTPTS[v0]"]
+    fc = ["[0:v]setpts=PTS-STARTPTS[v0]"]
     t, last = 0.0, 'v0'
     for i, (_, _, dur, _) in enumerate(SHOTS):
         fc.append(f"[{last}][{i+1}:v]overlay=0:0:enable='between(t,{t:.3f},{t+dur-0.001:.3f})'[v{i+1}]")
         last, t = f'v{i+1}', t + dur
     k = len(SHOTS) + 1
-    fc.append(f"[{k}:v]format=rgba,fade=t=in:st={t:.3f}:d=0.35:alpha=1[card]")
+    fc.append(f"[{k}:v]format=rgba,fade=t=in:st={t+0.15:.3f}:d=0.5:alpha=1[card]")
     fc.append(f"[{last}][card]overlay=0:0[vout]")
     fc.append(f"[{k+1}:a]atrim=0:{END},afade=t=out:st={END-1.2}:d=1.2,loudnorm=I=-14:TP=-1:LRA=11[aout]")
     out = os.path.join(HERE, 'export', 'lilou-fully-booked-story.mp4')
