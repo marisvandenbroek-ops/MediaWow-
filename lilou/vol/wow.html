@@ -1,0 +1,34 @@
+<!doctype html><html><head><meta charset="utf-8">
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:opsz,wght@9..40,400;9..40,600&display=block" rel="stylesheet">
+<style>
+@font-face{font-family:Vonca;src:url(../lunch-reel/fonts/Vonca-Light.woff) format('woff');font-weight:300}
+@font-face{font-family:Vonca;src:url(../lunch-reel/fonts/Vonca-Medium.woff) format('woff');font-weight:500}
+*{margin:0;padding:0;box-sizing:border-box}
+html,body{width:1080px;height:1920px;overflow:hidden;background:transparent;color:#FFFDF8}
+.cap{position:absolute;left:0;right:0;text-align:center;font-family:'DM Sans';font-weight:600;font-size:27px;letter-spacing:.42em;text-transform:uppercase}
+/* A: foto in de letters */
+.A .woord{position:absolute;left:0;right:0;text-align:center;font-family:Vonca;font-weight:300;line-height:1;letter-spacing:-.05em;color:#fff}
+/* B: foto vol, enorme letters */
+.B{background:url(_bg.jpg) center/cover}
+.B .shade{position:absolute;inset:0;background:linear-gradient(180deg,rgba(23,17,14,.25),rgba(23,17,14,.15) 35%,rgba(23,17,14,.85) 100%)}
+.B .woord{position:absolute;left:60px;right:0;font-family:Vonca;font-weight:300;line-height:.86;letter-spacing:-.045em;color:#FFFDF8}
+</style></head><body class="V">
+<div id="M" hidden style="position:absolute;inset:0;background:#000"><div class="A"><div class="woord" style="top:360px;font-size:500px">Fully</div><div class="woord" style="top:760px;font-size:340px">booked.</div></div></div>
+<div id="A" hidden style="position:absolute;inset:0;background:transparent">
+  <div class="cap" style="top:200px;color:#E3AC90">LILOU · Dit weekend</div>
+  
+  <div style="position:absolute;left:510px;top:1300px;width:60px;height:2px;background:#E3AC90"></div>
+  <div style="position:absolute;left:0;right:0;top:1350px;text-align:center;font-family:Vonca;font-weight:300;font-size:64px">Merci, allemaal.</div>
+  <div style="position:absolute;left:0;right:0;top:1500px;text-align:center;font-family:'DM Sans';font-size:32px;color:rgba(255,253,248,.8)">Een tafel voor een andere dag?</div>
+  <div class="cap" style="top:1555px;font-size:25px">0318-742125 · lilou-ede.nl</div>
+</div>
+<div id="B" hidden class="B" style="position:absolute;inset:0">
+  <div class="shade"></div>
+  <div class="cap" style="top:200px;color:#FFFDF8">LILOU · Dit weekend</div>
+  <div class="woord" style="top:980px;font-size:300px">Fully</div>
+  <div class="woord" style="top:1230px;font-size:300px;color:#E3AC90">booked.</div>
+  <div style="position:absolute;left:70px;top:1560px;font-family:'DM Sans';font-size:34px">Merci. Een tafel voor een andere dag?</div>
+  <div class="cap" style="text-align:left;left:70px;top:1615px;font-size:25px">0318-742125 · lilou-ede.nl</div>
+</div>
+<script>document.getElementById(location.hash.slice(1)).hidden=false</script>
+</body></html>
