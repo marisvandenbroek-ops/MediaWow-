@@ -43,8 +43,8 @@ html,body{{margin:0;width:1080px;height:1920px;background:transparent;overflow:h
 <div style="position:absolute;left:0;right:0;top:0;height:980px;background:linear-gradient(180deg,rgba(23,17,14,.62) 0%,rgba(23,17,14,.45) 45%,rgba(23,17,14,0) 100%)"></div>
 <div class="cap sh" id="top">LILOU · Nieuw nummer</div>
 <div id="num" class="sh">{NUMMER}</div><div id="rule"></div>
-<div id="line" class="sh">Bel ons voor een tafel.</div>
-<div class="cap sh" id="tag">Of reserveer via lilou-ede.nl</div>
+<div id="line" class="sh">Bel of reserveer online.</div>
+<div class="cap sh" id="tag">lilou-ede.nl</div>
 </body></html>'''
     f = os.path.join(HERE, '_tekst.html')
     with open(f, 'w') as h:
