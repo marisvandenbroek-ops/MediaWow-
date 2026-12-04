@@ -1,0 +1,61 @@
+<!doctype html><html lang="nl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Atelier Blond · Kapsalon</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Italiana&family=Pinyon+Script&family=Jost:wght@300;400;500&display=swap">
+<style>
+:root{color-scheme:light;--black:#151413;--white:#fff;--sand:#efe9e1;--ink:#1d1b19;--mute:#6f6a63}
+*{margin:0;padding:0;box-sizing:border-box;min-width:0}html{scroll-behavior:smooth}
+body{background:var(--white);color:var(--ink);font:300 15px/1.75 Jost,sans-serif;overflow-x:clip}
+img{display:block;width:100%;height:100%;object-fit:cover}a{color:inherit;text-decoration:none}
+.cap{font:500 12px Jost;letter-spacing:.22em;text-transform:uppercase}
+.serif{font-family:Italiana,serif;font-weight:400;letter-spacing:.04em}
+.btn{display:inline-block;border:1px solid currentColor;padding:14px 26px;font:500 12px Jost;letter-spacing:.2em;text-transform:uppercase;transition:.3s;background:none;color:inherit;cursor:pointer}.btn:hover{background:currentColor}.btn:hover span{color:var(--black)}
+header{background:var(--black);color:var(--white);position:sticky;top:0;z-index:40}
+.hin{display:grid;grid-template-columns:1fr auto 1fr;align-items:center;padding:18px clamp(20px,4vw,60px)}
+.logo{display:flex;align-items:baseline;gap:4px}.logo b{font:400 34px Italiana;letter-spacing:.06em}.logo i{font:400 32px 'Pinyon Script';margin-left:-14px;transform:translateY(10px);color:#d9c3a3}
+header nav{display:flex;gap:30px}.icons{justify-self:end;display:flex;gap:20px;align-items:center}
+.mb{display:none;background:none;border:0;color:inherit;cursor:pointer}
+.panel{position:fixed;inset:0;z-index:39;background:var(--black);color:#fff;display:flex;flex-direction:column;justify-content:center;align-items:center;gap:18px;transform:translateY(-100%);transition:transform .6s cubic-bezier(.7,0,.2,1)}.panel.open{transform:none}.panel a{font:400 40px Italiana}
+.hero{position:relative;height:min(92svh,880px);color:#fff;overflow:hidden;background:#000}
+.hero img{position:absolute;inset:0;opacity:.62;transform:scale(calc(1.12 - .12*var(--intro,1)))}
+.hero .c{position:relative;z-index:2;height:100%;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:0 20px}
+.mono{width:150px;height:200px;border:1.5px solid rgba(255,255,255,.85);border-radius:999px;display:grid;place-items:center;margin-bottom:34px;position:relative}
+.mono::after{content:'';position:absolute;inset:8px;border:1px solid rgba(255,255,255,.35);border-radius:999px}
+.mono b{font:400 92px Italiana;line-height:1}.mono i{position:absolute;font:400 70px 'Pinyon Script';right:18px;bottom:30px;color:#e5cfac}
+.hero h1{font:400 clamp(30px,3.4vw,46px) Italiana;letter-spacing:.12em;text-transform:uppercase}
+.hero p{margin:14px 0 30px;font-size:16px}
+section{padding:clamp(70px,9vw,120px) clamp(20px,4vw,60px)}
+.ttl{text-align:center;font:400 clamp(26px,2.6vw,36px) Italiana;letter-spacing:.14em;text-transform:uppercase;margin-bottom:46px}
+.row{display:grid;grid-template-columns:repeat(4,1fr);gap:16px}
+.it .ph{aspect-ratio:3/4;overflow:hidden;background:var(--sand)}.it .ph img{transition:transform 1s}.it:hover .ph img{transform:scale(1.05)}
+.it h3{font:400 17px Jost;text-align:center;margin-top:16px}.it p{text-align:center;font-weight:500;font-size:14px;color:var(--mute)}
+.behind{background:var(--sand);display:grid;grid-template-columns:1fr 1fr;gap:60px;align-items:center}
+.behind .tx{text-align:center;max-width:480px;justify-self:center}.behind h2{font:400 clamp(34px,3.6vw,52px) Italiana;margin-bottom:22px}.behind .sig{font:400 44px 'Pinyon Script';margin-top:16px}
+.stack{position:relative;height:560px}.stack .a{position:absolute;left:0;top:40px;width:58%;height:480px;filter:grayscale(1);z-index:2}.stack .b{position:absolute;right:0;top:0;width:52%;height:420px;filter:grayscale(1)}
+.quote{text-align:center;max-width:900px;margin:0 auto}.quote p{font:400 clamp(28px,3vw,42px)/1.3 Italiana}.quote small{display:block;margin-top:22px}
+.mason{display:grid;grid-template-columns:2fr 1fr 1fr;grid-template-rows:280px 280px;gap:12px}.mason div{overflow:hidden}.mason .big{grid-row:span 2}
+.dark{background:var(--black);color:#fff;text-align:center}
+.dark form{max-width:760px;margin:0 auto;display:grid;grid-template-columns:1fr 1fr;gap:16px;text-align:left}
+.dark label{display:block;margin-bottom:6px;color:#bbb}.dark input,.dark select{width:100%;padding:14px;font:300 16px Jost;background:transparent;border:1px solid #555;color:#fff}.dark option{color:#000}
+.dark .full{grid-column:1/-1;text-align:center}
+footer{background:var(--black);color:#bbb;border-top:1px solid #333;padding:50px clamp(20px,4vw,60px) 26px}
+.fcols{display:grid;grid-template-columns:2fr 1fr 1fr 1fr;gap:30px}.fcols h4{color:#fff;margin-bottom:12px}
+.concept{margin-top:34px;font-size:12px;color:#888;text-align:center}
+@media(max-width:900px){header nav,.icons .cap{display:none}.mb{display:block}.hin{grid-template-columns:auto 1fr auto}.logo{justify-self:center}.row{grid-template-columns:1fr 1fr}.behind{grid-template-columns:1fr}.stack{height:440px}.stack .a{height:380px}.stack .b{height:320px}.mason{grid-template-columns:1fr 1fr;grid-template-rows:220px 220px 220px}.mason .big{grid-row:auto;grid-column:span 2}.dark form{grid-template-columns:1fr}.fcols{grid-template-columns:1fr 1fr}}
+</style></head><body>
+<header><div class="hin"><nav class="cap"><a href="#behandelingen">Behandelingen</a><a href="#salon">De salon</a><a href="#galerij">Galerij</a></nav><button class="mb cap" aria-expanded="false">Menu</button><a class="logo" href="#"><b>ATELIER</b><i>Blond</i></a><div class="icons"><a class="cap" href="#contact">Contact</a><a class="btn" href="#boeken"><span>Boek</span></a></div></div></header>
+<nav class="panel"><a href="#behandelingen">Behandelingen</a><a href="#salon">De salon</a><a href="#galerij">Galerij</a><a href="#boeken">Boek je moment</a></nav>
+<section class="hero" style="padding:0"><img src="room.jpg" alt="Het atelier"><div class="c"><div class="mono"><b>A</b><i>B</i></div><h1>Winter Blond</h1><p>Warme tinten, zachte uitgroei. Modern blond, met aandacht gemengd.</p><a class="btn" href="#boeken"><span>Boek je moment →</span></a></div></section>
+<section id="behandelingen"><h2 class="ttl">Behandelingen</h2><div class="row">
+<div class="it"><div class="ph"><img src="c1.jpg" alt="Balayage"></div><h3>Balayage</h3><p>vanaf € 165</p></div>
+<div class="it"><div class="ph"><img src="work.jpg" alt="Lived-in blond"></div><h3>Lived-in blond</h3><p>vanaf € 145</p></div>
+<div class="it"><div class="ph"><img src="c2.jpg" alt="Glans-ritueel"></div><h3>Glans-ritueel</h3><p>€ 65</p></div>
+<div class="it"><div class="ph"><img src="c3.jpg" alt="Knippen"></div><h3>Knippen &amp; stylen</h3><p>€ 58</p></div></div>
+<div style="text-align:center;margin-top:44px"><a class="btn" href="#boeken"><span>Alle behandelingen</span></a></div></section>
+<section id="salon" class="behind"><div class="tx"><p class="cap" style="color:var(--mute)">Achter de salon</p><h2>Achter Atelier Blond</h2><p>Ik ben Noor, kleurist en blond-liefhebber. Na jaren in salons in Amsterdam en Londen opende ik in Rhenen een plek waar niemand haast heeft. Eén stoel per kleurist, plantaardige kleuring en bond-builders, zodat je haar gezond blijft.</p><div class="sig">Noor</div></div>
+<div class="stack"><div class="a"><img src="owner.jpg" alt="Noor"></div><div class="b"><img src="work.jpg" alt="Aan het werk"></div></div></section>
+<section><div class="quote"><p>“Ik zie mezelf eindelijk weer. Licht, zacht, en precies wat ik bedoelde.”</p><small class="cap" style="color:var(--mute)">Voorbeeldreview</small></div></section>
+<section id="galerij" style="padding-top:0"><h2 class="ttl">Galerij</h2><div class="mason"><div class="big"><img src="hero.jpg" alt="Blond"></div><div><img src="c1.jpg" alt="Balayage"></div><div><img src="c2.jpg" alt="Olie"></div><div><img src="room.jpg" alt="Atelier"></div><div><img src="c3.jpg" alt="Schaar"></div></div></section>
+<section id="boeken" class="dark"><h2 class="ttl">Boek je moment</h2><form data-ok="Dank je! Dit is een conceptwebsite, er is niets geboekt."><div><label class="cap" for="b">Behandeling</label><select id="b"><option>Balayage</option><option>Lived-in blond</option><option>Glans-ritueel</option><option>Knippen &amp; stylen</option><option>Blond-consult (gratis)</option></select></div><div><label class="cap" for="d">Datum</label><input id="d" type="date"></div><div><label class="cap" for="n">Naam</label><input id="n" required></div><div><label class="cap" for="e">E-mail</label><input id="e" type="email" required></div><div class="full"><button class="btn" style="margin-top:12px"><span>Verstuur →</span></button><p class="ok cap" hidden style="margin-top:14px"></p></div></form></section>
+<footer id="contact"><div class="fcols"><div><a class="logo" href="#"><b style="color:#fff">ATELIER</b><i>Blond</i></a><p style="margin-top:12px;max-width:34ch">Kleur, knip en ritueel in Rhenen.</p></div><div><h4 class="cap">Bezoek</h4><p>Dorpsstraat 12<br>3911 AB Rhenen</p></div><div><h4 class="cap">Open</h4><p>Di – vr 9 – 18<br>Za 9 – 16</p></div><div><h4 class="cap">Contact</h4><p>0317 555 012<br>Instagram</p></div></div><p class="concept">Conceptontwerp door MediaWow · fictief merk, voorbeeldcontent</p></footer>
+<script>{const mb=document.querySelector('.mb'),pn=document.querySelector('.panel');mb.onclick=()=>{const o=pn.classList.toggle('open');mb.textContent=o?'Sluit':'Menu';mb.setAttribute('aria-expanded',o)};pn.querySelectorAll('a').forEach(a=>a.onclick=()=>{pn.classList.remove('open');mb.textContent='Menu'});document.querySelector('form').addEventListener('submit',e=>{e.preventDefault();const o=e.target.querySelector('.ok');o.hidden=false;o.textContent=e.target.dataset.ok});function t(){document.documentElement.style.setProperty('--intro',window.__intro!==undefined?window.__intro:1);requestAnimationFrame(t)}t()}</script>
+</body></html>
