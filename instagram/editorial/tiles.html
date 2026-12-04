@@ -18,6 +18,7 @@ img{display:block;width:100%;height:100%;object-fit:cover}
 .shade::after{content:'';position:absolute;inset:0;background:linear-gradient(180deg,rgba(0,0,0,.35) 0%,rgba(0,0,0,0) 22%,rgba(0,0,0,0) 50%,rgba(0,0,0,.6) 100%);z-index:1}
 .abs{position:absolute;inset:0}
 .dot{display:inline-block;width:14px;height:14px;border-radius:50%;background:var(--lime);margin-right:12px;vertical-align:middle}
+.dark{--line:rgba(237,234,228,.28);--mute:rgba(237,234,228,.6)}
 </style></head><body>
 <!-- 1 COVER -->
 <section class="t shade on-photo" id="t1"><div class="abs"><img src="img/foto-bank.jpg" style="filter:grayscale(1) contrast(1.08);object-position:50% 30%"></div>
@@ -26,7 +27,7 @@ img{display:block;width:100%;height:100%;object-fit:cover}
 <div style="position:absolute;left:70px;bottom:90px;z-index:3;max-width:560px"><p class="cap" style="margin-bottom:16px"><span class="dot"></span>Cover story</p><p class="serif" style="font-size:76px;line-height:.98">Webdesign voor vrouwen die <i>gezien</i> willen worden.</p></div>
 <div style="position:absolute;right:70px;bottom:96px;z-index:3;text-align:right" class="mono">Maris<br>Rhenen, NL</div></section>
 <!-- 2 STATEMENT paper -->
-<section class="t" id="t2"><div class="folio mono"><span>MediaWow</span><span>02 / Statement</span></div>
+<section class="t dark" id="t2"><div class="folio mono"><span>MediaWow</span><span>02 / Statement</span></div>
 <div style="position:absolute;left:64px;right:64px;top:300px"><div class="rule"></div>
 <p class="serif" style="font-size:132px;line-height:.92;margin-top:44px">Een website is geen visite&shy;kaartje.</p>
 <p class="serif" style="font-size:132px;line-height:.92;margin-top:22px"><i>Het is je beste verkoper.</i></p></div>
@@ -56,12 +57,12 @@ img{display:block;width:100%;height:100%;object-fit:cover}
 <div style="overflow:hidden"><img src="img/mm-m000.jpg" style="object-position:top"></div><div style="overflow:hidden"><img src="img/blond-m0.jpg" style="object-position:top"></div><div style="overflow:hidden"><img src="img/huid-prod-sand.jpg"></div><div style="overflow:hidden"><img src="img/moed-m0.jpg" style="object-position:top"></div></div>
 <div class="foot mono" style="color:rgba(237,234,228,.6)"><span>01 — 04</span><span>Conceptontwerpen</span></div></section>
 <!-- 7 LIST paper -->
-<section class="t" id="t7"><div class="folio mono"><span>Gids</span><span>03 / Checklist</span></div>
+<section class="t dark" id="t7" style="background:#3E0F16"><div class="folio mono"><span>Gids</span><span>03 / Checklist</span></div>
 <p class="serif" style="position:absolute;left:64px;right:64px;top:190px;font-size:104px;line-height:.94">Drie vragen vóór je een <i>webdesigner</i> kiest.</p>
 <div style="position:absolute;left:64px;right:64px;top:640px">
-<div style="display:grid;grid-template-columns:110px 1fr;border-top:1px solid var(--line);padding:30px 0"><span class="mono">01</span><span class="serif" style="font-size:52px;line-height:1">Laat je me je doelgroep zien, of je smaak?</span></div>
-<div style="display:grid;grid-template-columns:110px 1fr;border-top:1px solid var(--line);padding:30px 0"><span class="mono">02</span><span class="serif" style="font-size:52px;line-height:1">Wie schrijft de teksten?</span></div>
-<div style="display:grid;grid-template-columns:110px 1fr;border-top:1px solid var(--line);border-bottom:1px solid var(--line);padding:30px 0"><span class="mono">03</span><span class="serif" style="font-size:52px;line-height:1">Kan ik het daarna zelf aanpassen?</span></div></div>
+<div style="display:grid;grid-template-columns:110px 1fr;border-top:1px solid var(--line);padding:30px 0"><span class="mono" style="color:var(--lime)">01</span><span class="serif" style="font-size:52px;line-height:1">Laat je me je doelgroep zien, of je smaak?</span></div>
+<div style="display:grid;grid-template-columns:110px 1fr;border-top:1px solid var(--line);padding:30px 0"><span class="mono" style="color:var(--lime)">02</span><span class="serif" style="font-size:52px;line-height:1">Wie schrijft de teksten?</span></div>
+<div style="display:grid;grid-template-columns:110px 1fr;border-top:1px solid var(--line);border-bottom:1px solid var(--line);padding:30px 0"><span class="mono" style="color:var(--lime)">03</span><span class="serif" style="font-size:52px;line-height:1">Kan ik het daarna zelf aanpassen?</span></div></div>
 <div class="foot mono"><span style="color:var(--mute)">Swipe</span><span>→</span></div></section>
 <!-- 8 HUID still life -->
 <section class="t" id="t8"><div class="abs"><img src="img/huid-prod-sand.jpg" style="object-position:50% 60%"></div>
@@ -69,12 +70,12 @@ img{display:block;width:100%;height:100%;object-fit:cover}
 <div style="position:absolute;top:170px;left:0;right:0;text-align:center;color:#3a2f2a;z-index:3"><div style="font:400 150px/1 Cormorant;letter-spacing:.3em;padding-left:.3em">HUID</div><p style="font:italic 400 46px Cormorant;margin-top:6px">zachte zorg, zichtbaar resultaat</p></div>
 <div class="foot mono" style="color:#3a2f2a"><span>Huidkliniek</span><span>Concept</span></div></section>
 <!-- 9 MOODBOARD -->
-<section class="t" id="t9" style="background:#efe9e1"><div class="folio mono"><span>Moodboard</span><span>02 — Atelier Blond</span></div>
+<section class="t dark" id="t9" style="background:#151413"><div class="folio mono"><span>Moodboard</span><span>02 — Atelier Blond</span></div>
 <div style="position:absolute;left:64px;top:150px;width:520px;height:700px;overflow:hidden"><img src="img/ab-c1.jpg"></div>
 <div style="position:absolute;right:64px;top:150px;width:396px;height:330px;overflow:hidden"><img src="img/ab-room.jpg"></div>
 <div style="position:absolute;right:64px;top:500px;width:396px;height:350px;overflow:hidden"><img src="img/ab-c3.jpg"></div>
-<div style="position:absolute;left:64px;right:64px;top:880px;display:flex;gap:14px;align-items:center"><i style="width:70px;height:70px;border-radius:50%;background:#151413"></i><i style="width:70px;height:70px;border-radius:50%;background:#d9c3a3"></i><i style="width:70px;height:70px;border-radius:50%;background:#b8936a"></i><i style="width:70px;height:70px;border-radius:50%;background:#fff;border:1px solid var(--line)"></i><span class="mono" style="margin-left:auto;text-align:right">Warm blond<br><span style="color:var(--mute)">Italiana · Jost</span></span></div>
-<p style="position:absolute;left:64px;bottom:60px;font:400 104px/1 Italiana;letter-spacing:.04em">ATELIER<span style="font:400 92px 'Pinyon Script';color:#b8936a;margin-left:-18px">Blond</span></p></section>
+<div style="position:absolute;left:64px;right:64px;top:880px;display:flex;gap:14px;align-items:center"><i style="width:70px;height:70px;border-radius:50%;background:#151413;border:1px solid rgba(255,255,255,.35)"></i><i style="width:70px;height:70px;border-radius:50%;background:#d9c3a3"></i><i style="width:70px;height:70px;border-radius:50%;background:#b8936a"></i><i style="width:70px;height:70px;border-radius:50%;background:#fff;border:1px solid var(--line)"></i><span class="mono" style="margin-left:auto;text-align:right">Warm blond<br><span style="color:var(--mute)">Italiana · Jost</span></span></div>
+<p style="position:absolute;left:64px;bottom:60px;font:400 104px/1 Italiana;letter-spacing:.04em">ATELIER<span style="font:400 92px 'Pinyon Script';color:#d9c3a3;margin-left:-18px">Blond</span></p></section>
 <!-- 10 PHOTO laptop gallery -->
 <section class="t shade on-photo" id="t10"><div class="abs"><img src="img/portrait.png" style="object-position:50% 35%"></div>
 <div class="folio mono"><span>MediaWow</span><span>Werkwijze</span></div>
