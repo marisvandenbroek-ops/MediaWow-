@@ -1093,7 +1093,7 @@ async function test(name, fn) {
     await setDemoDb(p, `const d = db.employees.find(x => x.name.startsWith('Daan')); d.role = 'planner'; d.plan_mode = 'ja';
       const sanne = db.employees.find(e => e.name.startsWith('Sanne')); const t = h => new Date(Date.now() - h * 3600e3).toISOString();
       const base = { break_minutes: 0, break_started_at: null, flags: [], reason: null, status: 'pending', manager_note: null, edited: false };
-      db.entries = db.entries.filter(e => !(new Date(e.clock_in) > new Date(Date.now() - 4 * 3600e3)));
+      db.entries = db.entries.filter(e => !(new Date(e.clock_out || Date.now()) > new Date(Date.now() - 5 * 3600e3)));   // ook demo-diensten die nog doorlopen (anders overlap 's avonds)
       db.entries.push({ ...base, id: 'le1', employee_id: sanne.id, clock_in: t(3.9), clock_out: t(3.5), overtime_status: 'requested', overtime_reason: 'Druk', in_lat: 52.1, in_lng: 5.6 });
       db.entries.push({ ...base, id: 'le2', employee_id: d.id, clock_in: t(3.4), clock_out: t(3), corr_status: 'requested', corr_in: t(3.4), corr_out: t(2.95), corr_break: 0, corr_reason: 'Eigen' });
       db.entries.push({ ...base, id: 'le3', employee_id: sanne.id, clock_in: t(2.9), clock_out: t(2.5), corr_status: 'requested', corr_in: t(2.9), corr_out: t(2.4), corr_break: 0, corr_reason: 'Langer gebleven' });`);
@@ -1103,7 +1103,7 @@ async function test(name, fn) {
     assert.ok(!(await p.$('.entry:has-text("Daan") [data-eok]')) && !(await p.$('[data-eno="le2"]')), 'shiftleader kan eigen uren goedkeuren');
     assert.ok(!(await p.$('[data-corrok="le2"]')), 'shiftleader kan eigen doorgegeven tijd overnemen');
     assert.ok(!/€/.test(await p.textContent('#view')), 'shiftleader ziet bedragen');
-    await p.click('[data-eok="le1|approved"]'); await p.waitForSelector('.toast:has-text("inclusief overuren")');
+    await p.click('[data-eok="le1|approved"]'); await p.waitForSelector('.toast:has-text("Goedgekeurd")');   // 's avonds valt de test-uitkloktijd binnen de dienst: dan +0 min overuren
     await p.waitForSelector('[data-corrok="le3"]'); await p.click('[data-corrok="le3"]'); await p.waitForSelector('.toast:has-text("Tijd overgenomen")');
     const { db } = await demoDb(p); const g = id => db.entries.find(x => x.id === id);
     assert.equal(g('le1').status, 'approved'); assert.equal(g('le1').overtime_status, 'approved');
@@ -1557,6 +1557,19 @@ async function test(name, fn) {
     assert.ok(/Open shifts/.test(txt), 'kop open diensten niet vertaald');
     assert.ok(!/Open diensten|Aanmelden|\b(ma|di|wo|do|vr|za|zo) \d{1,2} (jan|feb|mrt|apr|mei|jun|jul|aug|sep|okt|nov|dec)\b/.test(txt), 'nog Nederlands: ' + (txt.match(/Open diensten|Aanmelden|\b(ma|di|wo|do|vr|za|zo) \d{1,2} \w+/) || [])[0]);
     assert.ok(!/Rooster ·/.test(txt), 'kop onder logo niet vertaald');
+    await ctx.close();
+  });
+  await test('kaart als tekst met de pdf eronder (alleen als dat is aangezet)', async () => {
+    const ctx = await browser.newContext({ ...require('playwright').devices['iPhone 13'], locale: 'nl-NL', timezoneId: 'Europe/Amsterdam' }); const p = watch(await ctx.newPage());
+    await fresh(p, '#kaarten'); await login(p, 'Sanne');
+    await setDemoDb(p, `db.menuCards = db.menuCards || []; db.menuCards.push({ id: 'kaas', title: 'Kaasplateau', sort: 9, file_path: 'static:kaarten/Lilou-kaasplateau-team.pdf', file_name: 'Lilou-kaasplateau-team.pdf', file_type: 'application/pdf', show_pdf: true,
+      items: [1, 2, 3].map(n => ({ group: 'Kaasplateau', section: 'De kazen', sub: '', name: n + ' Kaas ' + n, tag: '', lines: ['Zo vertel je hem: test ' + n], price: '', allergens: 'Melk' })) });`);
+    await p.reload(); await p.waitForSelector('[data-kopen]'); await p.evaluate(() => document.querySelectorAll('dialog[open]').forEach(d => d.close()));
+    await p.click('.kcard:has-text("Kaasplateau") [data-kopen]');
+    await p.waitForSelector('dialog.menulist[open] .ml-item');
+    assert.ok(/Zo vertel je hem: test 2/.test(await p.$eval('dialog.menulist .ml-body', e => e.innerText)), 'tekst van de kaart ontbreekt');
+    await p.click('dialog.menulist [data-mlpdf]');
+    await p.waitForSelector('dialog.viewer[open]:not(.menulist) canvas.viewer-page', { timeout: 15000 });
     await ctx.close();
   });
   await test('geen JavaScript-fouten', async () => assert.deepStrictEqual(errors, []));

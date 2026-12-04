@@ -2341,3 +2341,6 @@ table.grid .chip.afd.concept { background: var(--surface); border-style: dashed;
 /* Taak voor shiftleaders bovenaan het startscherm */
 .card.lhome.taskcard { background: var(--accent-soft); border: 1px solid var(--accent); }
 .card.lhome.taskcard strong { color: var(--accent); }
+
+/* Kaart als tekst: onderaan de originele pdf */
+.ml-pdf { padding: 18px 4px 8px; }

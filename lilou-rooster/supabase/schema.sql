@@ -3597,3 +3597,6 @@ update public.checklists c
                   left join tr t on t.nl = trim(a.it->>'label'))
  where jsonb_typeof(c.items) = 'array' and jsonb_array_length(c.items) > 0
    and not exists (select 1 from public.checklists x where x.name_en is not null);   -- alleen de eerste keer: later gewiste vertalingen komen niet terug
+
+-- Update 59: kaart als tekst met de originele pdf eronder
+alter table public.menu_cards add column if not exists show_pdf boolean not null default false;

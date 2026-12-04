@@ -950,5 +950,8 @@ update checklists set name_en = 'hack' where name = 'Opening bediening';
 reset role;
 select t_ok((select name_en = 'Opening – floor' from checklists where name = 'Opening bediening'), 'medewerker kan Engelse naam niet wijzigen');
 
+
+\echo '== Update 59: kaart met pdf eronder'
+select t_ok((select column_default = 'false' and is_nullable = 'NO' from information_schema.columns where table_name = 'menu_cards' and column_name = 'show_pdf'), 'kolom show_pdf ontbreekt');
 \echo ''
 \echo 'ALLE DATABASETESTS GESLAAGD'
