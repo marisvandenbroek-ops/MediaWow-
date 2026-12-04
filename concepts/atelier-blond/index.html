@@ -1,35 +1,69 @@
 <!doctype html><html lang="nl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Atelier Blond · Kapsalon</title>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,400;0,500;1,400;1,500&family=Manrope:wght@400;600&display=swap">
+<link rel="stylesheet" href="../base.css">
 <style>
-:root{--cream:#f4efe7;--ink:#2a2420;--sand:#d9c6ae}
-*{margin:0;padding:0;box-sizing:border-box}body{background:var(--cream);color:var(--ink);font-family:Manrope,sans-serif;overflow-x:hidden}
-nav{display:flex;justify-content:space-between;align-items:center;padding:24px 24px 0;font-size:12px;letter-spacing:.25em;font-weight:600}
-nav i{font-family:'Cormorant Garamond';font-size:24px;letter-spacing:0;font-weight:500}
-.hero{position:relative;padding:30px 24px 0;height:880px}
-.arch{position:absolute;left:24px;right:24px;top:110px;height:620px;border-radius:999px 999px 0 0;overflow:hidden;clip-path:inset(calc(100% - 100%*var(--intro)) 0 0 0 round 999px 999px 0 0)}
+:root{color-scheme:light;--cream:#f4efe7;--ink:#2a2420;--sand:#d9c6ae;--gold:#9a7b5b;--paper:#fbf8f3}
+body{background:var(--cream);color:var(--ink);font:16px/1.65 Manrope,sans-serif}
+.serif{font-family:'Cormorant Garamond',serif}
+header{position:sticky;top:0;z-index:30;display:flex;justify-content:space-between;align-items:center;padding:16px max(24px,5vw);background:color-mix(in srgb,var(--cream) 88%,transparent);backdrop-filter:blur(8px);font-size:12px;letter-spacing:.25em;font-weight:600}
+header i{font-family:'Cormorant Garamond';font-size:26px;letter-spacing:0;font-weight:500}
+.menu-panel{background:var(--ink);color:var(--cream)}.menu-panel a{font-family:'Cormorant Garamond';font-style:italic}
+.hero{position:relative;padding-top:10px}
+.hero-in{position:relative;height:clamp(760px,92svh,980px)}
+.arch{position:absolute;left:0;right:0;top:90px;bottom:90px;max-width:620px;margin-inline:auto;border-radius:999px 999px 0 0;overflow:hidden;clip-path:inset(calc(100% - 100%*var(--intro)) 0 0 0 round 999px 999px 0 0)}
 .arch img{width:100%;height:120%;object-fit:cover;transform:scale(calc(1.2 - .2*var(--intro)))}
-.hero h1{position:absolute;left:14px;top:20px;font-family:'Cormorant Garamond';font-style:italic;font-weight:400;font-size:146px;line-height:.85;letter-spacing:-.03em;z-index:2;transform:translateY(calc(40px - 40px*var(--intro)));opacity:var(--intro)}
-.hero h1 b{font-style:normal;font-weight:500;display:block;margin-left:70px}
-.hero p{position:absolute;left:24px;right:24px;bottom:40px;display:flex;justify-content:space-between;font-size:13px;letter-spacing:.12em;opacity:var(--intro)}
-.lead{padding:30px 24px 70px;font-family:'Cormorant Garamond';font-size:36px;line-height:1.15;opacity:calc(.2 + .8*var(--k))}
-.lead em{font-style:italic;color:#9a7b5b}
-.serv{padding:0 24px}
-.s{display:grid;grid-template-columns:44px 1fr auto;align-items:baseline;padding:22px 0;border-top:1px solid var(--sand);opacity:var(--k);transform:translateY(calc(24px - 24px*var(--k)))}
-.s span{font-family:'Cormorant Garamond';font-style:italic;font-size:22px;color:#9a7b5b}.s b{font-family:'Cormorant Garamond';font-weight:500;font-size:30px}.s em{font-style:normal;font-size:14px;font-weight:600}
-.room{margin:60px 0 0;height:560px;overflow:hidden}.room img{width:100%;height:135%;object-fit:cover}
-.quote{padding:70px 24px;text-align:center;font-family:'Cormorant Garamond';font-style:italic;font-size:40px;line-height:1.1}
-.btn{display:block;margin:0 24px 80px;text-align:center;border:1px solid var(--ink);border-radius:60px;padding:24px;font-size:14px;letter-spacing:.25em;font-weight:600;background:var(--ink);color:var(--cream)}
+.hero h1{position:absolute;left:0;right:0;top:0;font-family:'Cormorant Garamond';font-style:italic;font-weight:400;font-size:clamp(120px,15vw,230px);line-height:.85;letter-spacing:-.03em;z-index:2;opacity:var(--intro);transform:translateY(calc(40px - 40px*var(--intro)))}
+.hero h1 b{font-style:normal;font-weight:500;display:block;text-align:right}
+.hero p{position:absolute;left:0;right:0;bottom:40px;display:flex;justify-content:space-between;font-size:13px;letter-spacing:.12em;opacity:var(--intro)}
+section{padding-block:clamp(70px,9vw,140px)}
+.kicker{font-size:12px;letter-spacing:.3em;color:var(--gold);margin-bottom:20px;font-weight:600}
+h2{font-family:'Cormorant Garamond';font-weight:500;font-size:clamp(48px,6vw,90px);line-height:.98;letter-spacing:-.02em}h2 i{color:var(--gold)}
+.lead{font-family:'Cormorant Garamond';font-size:clamp(32px,3.6vw,54px);line-height:1.12;max-width:22ch;opacity:var(--k)}.lead em{font-style:italic;color:var(--gold)}
+.serv{margin-top:40px}
+.s{display:grid;grid-template-columns:48px minmax(0,1fr) auto;gap:8px;align-items:baseline;padding:24px 0;border-top:1px solid var(--sand);opacity:var(--k)}
+.s span{font-family:'Cormorant Garamond';font-style:italic;font-size:22px;color:var(--gold)}.s b{font-family:'Cormorant Garamond';font-weight:500;font-size:30px;display:block;line-height:1.1}.s small{color:#6d6158;font-size:14px}.s em{font-style:normal;font-size:15px;font-weight:600;white-space:nowrap}
+.ph{overflow:hidden}.ph img{width:100%;height:125%;object-fit:cover}
+.round{border-radius:999px 999px 18px 18px}
+.owner .ph{height:600px}
+.owner p{margin-top:18px;max-width:50ch;color:#4d433c}
+.sig{font-family:'Cormorant Garamond';font-style:italic;font-size:34px;margin-top:20px}
+.duo{display:grid;gap:14px;grid-template-columns:1fr 1fr;margin-top:40px}.duo .ph{height:460px}
+@media(min-width:900px){.duo .ph{height:640px}}
+.quote{text-align:center;font-family:'Cormorant Garamond';font-style:italic;font-size:clamp(36px,4.6vw,64px);line-height:1.08;max-width:20ch;margin:0 auto}
+.quote small{display:block;font:600 13px Manrope;letter-spacing:.2em;font-style:normal;margin-top:24px;color:var(--gold)}
+.steps{display:grid;gap:18px;margin-top:40px}@media(min-width:900px){.steps{grid-template-columns:repeat(3,1fr)}}
+.step{background:var(--paper);padding:34px 28px;border-radius:18px}.step b{font-family:'Cormorant Garamond';font-size:30px;font-weight:500;display:block;margin:6px 0}.step span{font-family:'Cormorant Garamond';font-style:italic;color:var(--gold);font-size:22px}
+details{border-top:1px solid var(--sand);padding:22px 0}details summary{font-family:'Cormorant Garamond';font-size:26px;display:flex;justify-content:space-between}details summary::after{content:'+';color:var(--gold)}details[open] summary::after{content:'–'}details p{margin-top:8px;max-width:60ch;color:#4d433c}
+.book{background:var(--ink);color:var(--cream)}.book h2 i{color:var(--sand)}
+.book form{display:grid;gap:0 16px;margin-top:30px}@media(min-width:700px){.book form{grid-template-columns:1fr 1fr}}
+.book button{margin-top:24px;background:var(--cream);color:var(--ink);border:0;border-radius:60px;padding:20px 30px;font:600 14px Manrope;letter-spacing:.25em;cursor:pointer}
+footer{padding-block:60px 30px;font-size:14px}footer .big{font-family:'Cormorant Garamond';font-style:italic;font-size:clamp(70px,13vw,190px);line-height:.9}
+.fgrid{display:grid;gap:24px;margin-top:30px;color:#4d433c}@media(min-width:800px){.fgrid{grid-template-columns:repeat(4,1fr)}}
 </style></head><body>
-<nav><span>MENU</span><i>Atelier Blond</i><span>BOEK</span></nav>
-<section class="hero"><h1 data-r="intro">Atelier<b>Blond</b></h1><div class="arch" data-r="intro"><img src="hero.jpg" alt=""></div><p data-r="intro"><span>KLEUR · KNIP · RITUEEL</span><span>RHENEN</span></p></section>
-<p class="lead" data-r>Blond is geen kleur. Het is <em>licht dat je draagt.</em> Wij mengen het voor jou, met tijd en aandacht.</p>
-<section class="serv">
-<div class="s" data-r><span>01</span><b>Balayage</b><em>v.a. €165</em></div>
-<div class="s" data-r><span>02</span><b>Glans-ritueel</b><em>€65</em></div>
-<div class="s" data-r><span>03</span><b>Knippen &amp; stylen</b><em>€58</em></div>
-<div class="s" data-r><span>04</span><b>Blond-consult</b><em>gratis</em></div></section>
-<div class="room"><img src="room.jpg" alt="" data-p="-110"></div>
-<p class="quote" data-r>"Ik zie mezelf<br>eindelijk weer."</p>
-<a class="btn">BOEK JE MOMENT</a>
+<header><button class="menu-btn" aria-expanded="false">Menu</button><i>Atelier Blond</i><a href="#boeken">BOEK</a></header>
+<nav class="menu-panel"><a href="#atelier">Het atelier</a><a href="#behandelingen">Behandelingen</a><a href="#eigenaar">Over Noor</a><a href="#vragen">Vragen</a><a href="#boeken">Boek je moment</a></nav>
+<section class="hero wrap" style="padding-bottom:0"><div class="hero-in"><h1 data-r="intro">Atelier<b>Blond</b></h1><div class="arch" data-r="intro"><img src="hero.jpg" alt="Lange blonde golven"></div><p data-r="intro"><span>KLEUR · KNIP · RITUEEL</span><span>RHENEN</span></p></div></section>
+<section id="atelier" class="wrap"><div class="grid2"><p class="lead" data-r>Blond is geen kleur. Het is <em>licht dat je draagt.</em></p><div><p style="color:#4d433c;max-width:48ch">Atelier Blond is een kleine salon met één stoel per kleurist. Geen haast, geen lopende band. We nemen de tijd om te kijken naar jouw huidtint, je haar en hoe je leeft, en mengen dan het blond dat bij je past.</p><p style="color:#4d433c;max-width:48ch;margin-top:14px">Specialist in balayage, lived-in blond en kleurcorrectie.</p></div></div></section>
+<section id="behandelingen" class="wrap" style="padding-top:0"><div class="kicker">BEHANDELINGEN</div><h2>Voor elk <i>blond</i></h2>
+<div class="serv">
+<div class="s" data-r><span>01</span><div><b>Balayage</b><small>handgeschilderd, zacht uitgroeiend · 3,5 uur</small></div><em>v.a. €165</em></div>
+<div class="s" data-r><span>02</span><div><b>Lived-in blond</b><small>natuurlijke uitgroei, 3–4 maanden mooi · 3 uur</small></div><em>v.a. €145</em></div>
+<div class="s" data-r><span>03</span><div><b>Kleurcorrectie</b><small>van geel of grauw naar helder · op afspraak</small></div><em>op aanvraag</em></div>
+<div class="s" data-r><span>04</span><div><b>Glans-ritueel</b><small>gloss, masker en hoofdmassage · 45 min</small></div><em>€65</em></div>
+<div class="s" data-r><span>05</span><div><b>Knippen &amp; stylen</b><small>inclusief wassen en föhnen · 1 uur</small></div><em>€58</em></div>
+<div class="s" data-r><span>06</span><div><b>Blond-consult</b><small>15 minuten, met strengtest</small></div><em>gratis</em></div></div>
+<div class="duo"><div class="ph round"><img src="work.jpg" alt="Balayage in uitvoering" data-p="-50"></div><div class="ph round"><img src="room.jpg" alt="Het atelier" data-p="-50"></div></div></section>
+<section id="eigenaar" class="wrap owner"><div class="grid2"><div class="ph round"><img src="owner.jpg" alt="Noor, eigenaar" data-p="-60"></div>
+<div><div class="kicker">OVER NOOR</div><h2>Twaalf jaar <i>blond</i></h2><p>Noor werkte in salons in Amsterdam en Londen voordat ze terugkwam naar Rhenen. Ze opende Atelier Blond met één doel: dat je de salon uitloopt en jezelf eindelijk weer ziet.</p><p>Ze werkt met plantaardige kleuring en bond-builders, zodat je haar gezond blijft, ook als je lichter wilt.</p><div class="sig">Noor</div></div></div></section>
+<section class="wrap"><p class="quote" data-r>“Ik zie mezelf eindelijk weer.”<small>VOORBEELDREVIEW</small></p>
+<div class="steps"><div class="step"><span>01</span><b>Consult</b><p>We bekijken je haar, je wensen en je onderhoud.</p></div><div class="step"><span>02</span><b>Mengen</b><p>Je kleur wordt voor jou gemengd, nooit uit een standaardtabel.</p></div><div class="step"><span>03</span><b>Ritueel</b><p>Gloss, verzorging en een look die je thuis zelf kunt stylen.</p></div></div></section>
+<section id="vragen" class="wrap" style="padding-top:0"><div class="kicker">VRAGEN</div>
+<details><summary>Hoe lang duurt een balayage?</summary><p>Reken op 3 tot 4 uur. Koffie, thee en wifi staan klaar.</p></details>
+<details><summary>Moet ik eerst langskomen voor een consult?</summary><p>Bij een grote kleurverandering wel. Het consult is gratis en duurt 15 minuten.</p></details>
+<details><summary>Kan ik annuleren?</summary><p>Tot 24 uur van tevoren kosteloos. Daarna rekenen we 50%.</p></details></section>
+<section id="boeken" class="book"><div class="wrap"><div class="kicker" style="color:var(--sand)">BOEKEN</div><h2>Boek je <i>moment</i></h2>
+<form data-ok="Dank je! Dit is een conceptwebsite, er is niets geboekt."><div><label for="a-n">Naam</label><input id="a-n" required></div><div><label for="a-b">Behandeling</label><select id="a-b"><option>Balayage</option><option>Lived-in blond</option><option>Glans-ritueel</option><option>Knippen &amp; stylen</option><option>Blond-consult</option></select></div><div><label for="a-d">Voorkeursdatum</label><input id="a-d" type="date"></div><div><label for="a-e">E-mail</label><input id="a-e" type="email" required></div>
+<div style="grid-column:1/-1"><button>BOEK JE MOMENT</button><p class="ok" hidden></p></div></form></div></section>
+<footer class="wrap"><div class="big">Atelier Blond</div><div class="fgrid"><span>Dorpsstraat 12, Rhenen</span><span>0317 555 012</span><span>Di – za · 9:00 – 18:00</span><span>KvK 00000000</span></div><p class="concept">Conceptontwerp door MediaWow · fictief merk, voorbeeldcontent</p></footer>
 <script src="../common.js"></script></body></html>

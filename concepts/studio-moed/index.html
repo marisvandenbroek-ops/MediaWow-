@@ -1,34 +1,63 @@
 <!doctype html><html lang="nl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Studio Moed · Coaching</title>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,400;0,9..144,600;1,9..144,400&family=Inter:wght@400;600&display=swap">
+<link rel="stylesheet" href="../base.css">
 <style>
-:root{--sage:#e3e6d6;--olive:#2f3a2a;--sand:#c9b48f}
-*{margin:0;padding:0;box-sizing:border-box}body{background:var(--sage);color:var(--olive);font-family:Inter,sans-serif;overflow-x:hidden}
-.hero{height:100vh;position:relative;overflow:hidden;color:#f6f3ea}
-.hero img{position:absolute;inset:0;width:100%;height:110%;object-fit:cover;transform:scale(calc(1.15 - .15*var(--intro)))}
-.hero::after{content:'';position:absolute;inset:0;background:linear-gradient(180deg,rgba(20,26,16,.35),rgba(20,26,16,0) 35%,rgba(20,26,16,.55))}
-nav{position:absolute;z-index:3;top:0;left:0;right:0;display:flex;justify-content:space-between;padding:24px;font-weight:600;font-size:14px;letter-spacing:.04em}
-.hero h1{position:absolute;z-index:3;left:24px;right:24px;bottom:150px;font-family:Fraunces;font-weight:400;font-size:62px;line-height:1.0;letter-spacing:-.02em}
+:root{color-scheme:light;--sage:#e3e6d6;--olive:#2f3a2a;--sand:#e7d6a8;--paper:#f6f3ea;--mute:#4b5644}
+body{background:var(--sage);color:var(--olive);font:16px/1.65 Inter,sans-serif}
+header{position:absolute;top:0;left:0;right:0;z-index:30;display:flex;justify-content:space-between;align-items:center;padding:20px max(24px,5vw);color:var(--paper);font-weight:600}
+header b{font-family:Fraunces;font-weight:600;font-size:20px}
+.menu-panel{background:var(--olive);color:var(--paper)}.menu-panel a{font-family:Fraunces}
+.hero{height:100svh;min-height:640px;position:relative;overflow:hidden;color:var(--paper)}
+.hero img{position:absolute;inset:0;width:100%;height:110%;object-fit:cover;object-position:50% 30%;transform:scale(calc(1.15 - .15*var(--intro)))}
+.hero::after{content:'';position:absolute;inset:0;background:linear-gradient(180deg,rgba(20,26,16,.4),rgba(20,26,16,0) 35%,rgba(20,26,16,.6))}
+.hero .in{position:absolute;z-index:3;left:max(24px,5vw);right:max(24px,5vw);bottom:60px}
+.hero h1{font-family:Fraunces;font-weight:400;font-size:clamp(54px,7vw,110px);line-height:1;letter-spacing:-.02em;max-width:12ch}
 .hero h1 span{display:block;overflow:hidden}.hero h1 span i{display:block;font-style:normal;transform:translateY(calc(110% - 110%*var(--intro)))}
-.hero h1 em{font-style:italic;color:#e7d6a8}
-.hero .pill{position:absolute;z-index:3;left:24px;bottom:60px;background:#f6f3ea;color:var(--olive);padding:18px 26px;border-radius:50px;font-weight:600;font-size:15px;opacity:var(--intro)}
-.num{padding:80px 24px 30px;display:flex;justify-content:space-between}
-.num div{opacity:var(--k);transform:translateY(calc(30px - 30px*var(--k)))}.num b{font-family:Fraunces;font-size:58px;font-weight:600;display:block}.num small{font-size:13px;line-height:1.3;display:block;max-width:100px}
-.steps{padding:30px 24px}
-.st{background:#f6f3ea;border-radius:22px;padding:30px 26px;margin-bottom:16px;opacity:var(--k);transform:translateX(calc(60px - 60px*var(--k)))}
-.st span{font-family:Fraunces;font-style:italic;color:#8a7a52;font-size:20px}.st h3{font-family:Fraunces;font-weight:600;font-size:30px;margin:6px 0 8px}.st p{font-size:15px;line-height:1.5;color:#4b5644}
-.big{padding:70px 24px 40px;font-family:Fraunces;font-size:44px;line-height:1.05;opacity:calc(.15 + .85*var(--k))}.big em{font-style:italic;color:#8a7a52}
-.cta{margin:20px 24px 80px;background:var(--olive);color:#f6f3ea;border-radius:22px;padding:34px 26px}
-.cta b{font-family:Fraunces;font-size:30px;font-weight:400;display:block;margin-bottom:18px}.cta span{display:inline-block;background:#e7d6a8;color:var(--olive);padding:16px 22px;border-radius:40px;font-weight:600}
+.hero h1 em{font-style:italic;color:var(--sand)}
+.pill{display:inline-block;background:var(--paper);color:var(--olive);padding:18px 26px;border-radius:50px;font-weight:600;margin-top:28px}
+.hero .pill{opacity:var(--intro)}
+section{padding-block:clamp(70px,9vw,140px)}
+.kicker{font-size:13px;font-weight:600;color:#8a7a52;margin-bottom:18px}
+h2{font-family:Fraunces;font-weight:400;font-size:clamp(42px,5.4vw,80px);line-height:1.02;letter-spacing:-.02em}h2 em{color:#8a7a52}
+.num{display:grid;grid-template-columns:repeat(3,1fr);gap:16px}
+.num div{opacity:var(--k)}.num b{font-family:Fraunces;font-size:clamp(46px,6vw,90px);font-weight:600;display:block;line-height:1}.num small{font-size:14px;color:var(--mute)}
+.big{font-family:Fraunces;font-size:clamp(34px,4.4vw,64px);line-height:1.06;max-width:20ch;opacity:var(--k)}.big em{font-style:italic;color:#8a7a52}
+.ph{overflow:hidden;border-radius:22px}.ph img{width:100%;height:125%;object-fit:cover}
+.about .ph{height:620px}.about p{margin-top:16px;max-width:52ch;color:var(--mute)}
+.steps{display:grid;gap:16px;margin-top:40px}@media(min-width:900px){.steps{grid-template-columns:repeat(3,1fr)}}
+.st{background:var(--paper);border-radius:22px;padding:32px 28px;opacity:var(--k)}
+.st span{font-family:Fraunces;font-style:italic;color:#8a7a52;font-size:20px}.st h3{font-family:Fraunces;font-weight:600;font-size:30px;margin:6px 0 8px}.st p{color:var(--mute)}
+.pk{display:grid;gap:16px;margin-top:40px}@media(min-width:900px){.pk{grid-template-columns:repeat(3,1fr)}}
+.p{border:1px solid var(--olive);border-radius:22px;padding:32px 28px;display:flex;flex-direction:column;gap:10px}
+.p.hl{background:var(--olive);color:var(--paper)}
+.p h3{font-family:Fraunces;font-size:28px;font-weight:600}.p .pr{font-family:Fraunces;font-size:44px}.p ul{list-style:none;display:grid;gap:8px;margin-top:8px}.p li::before{content:'— '}
+.wide{height:520px;margin-top:40px}
+details{border-top:1px solid #b9bfa7;padding:22px 0}details summary{font-family:Fraunces;font-size:24px;display:flex;justify-content:space-between}details summary::after{content:'+'}details[open] summary::after{content:'–'}details p{margin-top:8px;color:var(--mute);max-width:60ch}
+.cta{background:var(--olive);color:var(--paper)}.cta h2 em{color:var(--sand)}
+.cta form{display:grid;gap:0 16px;margin-top:30px}@media(min-width:700px){.cta form{grid-template-columns:1fr 1fr}}
+.cta button{margin-top:24px;background:var(--sand);color:var(--olive);border:0;border-radius:50px;padding:20px 28px;font:600 16px Inter;cursor:pointer}
+footer{padding-block:50px 30px;font-size:14px;color:var(--mute)}.fgrid{display:grid;gap:20px}@media(min-width:800px){.fgrid{grid-template-columns:2fr 1fr 1fr 1fr}}footer b{font-family:Fraunces;font-size:32px;color:var(--olive)}
 </style></head><body>
-<section class="hero"><img src="hero.jpg" alt=""><nav><span>Studio Moed</span><span>☰</span></nav>
-<h1 data-r="intro"><span><i>Moed is geen</i></span><span><i>gevoel.</i></span><span><i><em>Het is een keuze.</em></i></span></h1>
-<div class="pill" data-r="intro">Plan een kennismaking →</div></section>
-<section class="num"><div data-r><b>340+</b><small>vrouwen begeleid</small></div><div data-r><b>9,6</b><small>gemiddeld cijfer</small></div><div data-r><b>12</b><small>weken traject</small></div></section>
-<p class="big" data-r>Je weet allang wat je wilt. <em>Je durft het alleen nog niet hardop te zeggen.</em></p>
-<section class="steps">
-<div class="st" data-r><span>01</span><h3>Stilstaan</h3><p>We kijken eerlijk naar waar je nu staat, en wat je tegenhoudt.</p></div>
-<div class="st" data-r><span>02</span><h3>Kiezen</h3><p>Je maakt één keuze die alles in beweging zet.</p></div>
-<div class="st" data-r><span>03</span><h3>Doen</h3><p>Twaalf weken lang loop ik naast je. Elke stap.</p></div></section>
-<div class="cta"><b>Klaar voor jouw volgende stap?</b><span>Gratis kennismaking</span></div>
+<header><b>Studio Moed</b><button class="menu-btn" aria-expanded="false">Menu</button></header>
+<nav class="menu-panel"><a href="#over">Over Ellen</a><a href="#werkwijze">Werkwijze</a><a href="#trajecten">Trajecten</a><a href="#vragen">Vragen</a><a href="#kennismaken">Kennismaken</a></nav>
+<section class="hero" style="padding:0"><img src="hero.jpg" alt="Vrouw loopt door de duinen"><div class="in"><h1 data-r="intro"><span><i>Moed is geen</i></span><span><i>gevoel.</i></span><span><i><em>Het is een keuze.</em></i></span></h1><a class="pill" href="#kennismaken" data-r="intro">Plan een kennismaking →</a></div></section>
+<section class="wrap"><div class="num"><div data-r><b>340+</b><small>vrouwen begeleid</small></div><div data-r><b>9,6</b><small>gemiddeld cijfer</small></div><div data-r><b>12</b><small>weken traject</small></div></div><p style="font-size:13px;color:var(--mute);margin-top:14px">Voorbeeldcijfers</p></section>
+<section class="wrap" style="padding-top:0"><p class="big" data-r>Je weet allang wat je wilt. <em>Je durft het alleen nog niet hardop te zeggen.</em></p></section>
+<section id="over" class="wrap about"><div class="grid2"><div class="ph"><img src="coach.jpg" alt="Coach Ellen aan tafel" data-p="-60"></div>
+<div><div class="kicker">Over Ellen</div><h2>Ik was jij, <em>tien jaar geleden</em></h2><p>Een goede baan, een vol leven, en toch dat knagende gevoel dat er meer in zat. Ik heb de sprong gemaakt, met vallen en opstaan.</p><p>Nu help ik vrouwen tussen 35 en 55 om die keuze óók te maken. Rustig, eerlijk en zonder zweverig gedoe. Ik ben opgeleid als loopbaancoach en ACT-trainer.</p></div></div></section>
+<section id="werkwijze" class="wrap" style="padding-top:0"><div class="kicker">Werkwijze</div><h2>Drie stappen, <em>twaalf weken</em></h2>
+<div class="steps"><div class="st" data-r><span>01</span><h3>Stilstaan</h3><p>We kijken eerlijk naar waar je nu staat, en wat je tegenhoudt.</p></div><div class="st" data-r><span>02</span><h3>Kiezen</h3><p>Je maakt één keuze die alles in beweging zet.</p></div><div class="st" data-r><span>03</span><h3>Doen</h3><p>Twaalf weken lang loop ik naast je. Elke stap.</p></div></div>
+<div class="ph wide"><img src="group.jpg" alt="Groepsworkshop" data-p="-50"></div></section>
+<section id="trajecten" class="wrap" style="padding-top:0"><div class="kicker">Trajecten</div><h2>Kies wat <em>bij je past</em></h2>
+<div class="pk"><div class="p"><h3>Kennismaking</h3><div class="pr">Gratis</div><ul><li>45 minuten, online of in de studio</li><li>We kijken of het klikt</li></ul></div>
+<div class="p hl"><h3>Moed-traject</h3><div class="pr">€1.450</div><ul><li>12 weken, 6 sessies van 90 min</li><li>App-contact tussendoor</li><li>Werkboek en opdrachten</li></ul></div>
+<div class="p"><h3>Groepsdag</h3><div class="pr">€295</div><ul><li>Een dag met maximaal 8 vrouwen</li><li>Lunch en werkboek inbegrepen</li></ul></div></div></section>
+<section id="vragen" class="wrap" style="padding-top:0"><div class="kicker">Vragen</div>
+<details><summary>Voor wie is Studio Moed?</summary><p>Voor vrouwen die vastlopen in werk of leven en een eerlijke, praktische coach zoeken.</p></details>
+<details><summary>Wordt het vergoed?</summary><p>Vaak via je werkgever of loopbaanbudget. Ik help je met de aanvraag.</p></details>
+<details><summary>Online of in het echt?</summary><p>Allebei kan. De studio is in Wageningen, online werkt net zo goed.</p></details></section>
+<section id="kennismaken" class="cta"><div class="wrap"><h2>Klaar voor <em>jouw volgende stap?</em></h2>
+<form data-ok="Dank je! Dit is een conceptwebsite, er is niets verstuurd."><div><label for="m-n">Naam</label><input id="m-n" required></div><div><label for="m-e">E-mail</label><input id="m-e" type="email" required></div><div style="grid-column:1/-1"><label for="m-v">Waar loop je tegenaan?</label><textarea id="m-v" rows="3"></textarea></div><div style="grid-column:1/-1"><button>Plan een gratis kennismaking</button><p class="ok" hidden></p></div></form></div></section>
+<footer class="wrap"><div class="fgrid"><b>Studio Moed</b><span>Studio in Wageningen</span><span>ellen@moed-voorbeeld.nl<br>06 555 012 34</span><span>KvK 00000000</span></div><p class="concept">Conceptontwerp door MediaWow · fictief merk, voorbeeldcontent</p></footer>
 <script src="../common.js"></script></body></html>
