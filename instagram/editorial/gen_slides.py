@@ -2,7 +2,7 @@
 import re, json
 head = open('tiles.html').read().split('</style>')[0] + '''
 .wine{background:#3E0F16;color:#EDEAE4}
-.big{position:absolute;left:64px;right:64px}
+.big{position:absolute;left:110px;right:110px}
 .num{font:400 220px/0.8 'Instrument Serif';letter-spacing:-.04em}
 .body{font:400 34px/1.42 'Inter Tight';color:var(--mute);max-width:820px}
 .wine .body,.dark .body{color:rgba(237,234,228,.72)}
@@ -26,15 +26,15 @@ def text(sid, fl, fr, n, title, body, cls='', bg='', img='forest.jpg', pos='50% 
 def page(sid, fl, fr, img, cap, kind='desk', bg='', ink='', lab='Conceptontwerp'):
     st = f' style="background:{bg};color:{ink}"' if bg else ''
     if kind == 'desk':
-        vis = f'<div style="position:absolute;left:0;right:0;top:130px;height:760px;overflow:hidden;box-shadow:0 40px 80px rgba(0,0,0,.25)"><img src="img/{img}"></div>'
-        capt = 940
+        vis = f'<div style="position:absolute;left:110px;right:110px;top:170px;height:574px;border-radius:14px;overflow:hidden;background:#1a1a1a;box-shadow:0 40px 80px rgba(0,0,0,.22)"><div style="height:34px;display:flex;align-items:center;gap:9px;padding-left:16px"><i style="width:11px;height:11px;border-radius:50%;background:#5a5550"></i><i style="width:11px;height:11px;border-radius:50%;background:#5a5550"></i><i style="width:11px;height:11px;border-radius:50%;background:#5a5550"></i></div><div style="height:540px"><img src="img/{img}" style="object-position:top"></div></div>'
+        capt = 830
     else:  # twee telefoons
         a, b = img
         vis = (f'<div style="position:absolute;top:160px;left:110px;width:400px;height:866px;border-radius:44px;overflow:hidden;border:8px solid #1b1918;box-shadow:0 30px 60px rgba(0,0,0,.2)"><img src="img/{a}" style="object-position:top"></div>'
                f'<div style="position:absolute;top:240px;right:110px;width:400px;height:866px;border-radius:44px;overflow:hidden;border:8px solid #1b1918;box-shadow:0 30px 60px rgba(0,0,0,.2)"><img src="img/{b}" style="object-position:top"></div>')
         capt = None
-    c = (f'<p class="serif" style="position:absolute;left:64px;right:64px;top:{capt}px;font-size:96px;line-height:.94">{cap}</p>' if capt
-         else f'<p class="serif" style="position:absolute;left:64px;right:64px;bottom:110px;font-size:66px;line-height:1">{cap}</p>')
+    c = (f'<p class="serif" style="position:absolute;left:110px;right:110px;top:{capt}px;font-size:96px;line-height:.94">{cap}</p>' if capt
+         else f'<p class="serif" style="position:absolute;left:110px;right:110px;bottom:110px;font-size:66px;line-height:1">{cap}</p>')
     return f'<section class="t" id="{sid}"{st}>{folio(fl, fr)}{vis}{c}{foot(lab, "→")}</section>'
 
 def cta(sid, line='Ook een website die <i>klopt?</i>'):
@@ -47,12 +47,12 @@ def cta(sid, line='Ook een website die <i>klopt?</i>'):
 S = {}
 # t12 House of Brave Leaders (echte klant)
 L='Live · houseofbraveleaders.nl'
-S['p12'] = [page('p12-2', 'Portfolio — live', '04 — House of Brave Leaders', 'hb-d0.jpg', 'Groot, zwart-wit <i>en met lef.</i>', bg='#fdf9f4', ink='#1a1a1a', lab=L),
+S['p12'] = [page('p12-2', 'Portfolio — live', '04 — House of Brave Leaders', 'hb-d0t.jpg', 'Groot, zwart-wit <i>en met lef.</i>', bg='#fdf9f4', ink='#1a1a1a', lab=L),
             page('p12-3', 'Aanbod', '04 — House of Brave Leaders', 'hb-d3.jpg', '01, 02, 03: <i>drie routes, helder genummerd.</i>', bg='#d4c3b0', ink='#1a1a1a', lab=L),
             page('p12-4', 'Mobiel', '04 — House of Brave Leaders', ('hb-m0.jpg', 'hb-m3.jpg'), 'Op je telefoon <i>net zo krachtig.</i>', kind='phones', bg='#fdf9f4', ink='#1a1a1a', lab=L),
             cta('p12-5')]
 S['p11'] = [text('p11-2', 'Opinie', '01 / 03', '01', 'Een logo herkent je klant. <i>Een homepage overtuigt haar.</i>', 'Je logo zie je drie seconden. Op je homepage beslist een klant of ze boekt, belt of wegklikt.', 'wine', img='ab-room.jpg'),
-            text('p11-3', 'Opinie', '02 / 03', '02', 'Je homepage moet in vijf seconden <i>drie dingen</i> zeggen.', 'Wat je doet. Voor wie. En wat de volgende stap is. Lukt dat niet, dan helpt een nieuw logo ook niet.', 'wine', img='hb-d0c.jpg', pos='50% 40%'),
+            text('p11-3', 'Opinie', '02 / 03', '02', 'Je homepage moet in vijf seconden <i>drie dingen</i> zeggen.', 'Wat je doet. Voor wie. En wat de volgende stap is. Lukt dat niet, dan helpt een nieuw logo ook niet.', 'wine', img='mm-dish.jpg', pos='50% 50%'),
             text('p11-4', 'Opinie', '03 / 03', '03', 'Eerst de homepage. <i>Dan pas het logo.</i>', 'Heb je allebei nodig? Prima. Maar begin bij de plek waar je klant écht kiest.', 'wine', img='mm-d0.jpg', pos='0% 50%'),
             cta('p11-5', 'Eens of oneens? <i>Laat het weten.</i>')]
 # t10 Werkwijze
