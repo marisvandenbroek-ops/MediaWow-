@@ -6402,7 +6402,10 @@ function tr1(t) {
   if (DATE_RX.test(k)) return enDate(k);
   for (const [r, s] of EN_RX) if (r.test(k)) return k.replace(r, s);
   // Nederlandse datum midden in een tekst ("za 12 dec · 17:30–22:00"): datum vertalen en de rest opnieuw proberen
-  const k2 = k.replace(DATE_IN_RX, d => enDate(d));
+  if (/^(ma|di|wo|do|vr|za|zo)$/i.test(k)) return EN_DAY[k.toLowerCase()];
+  // losse Nederlandse stukjes in een samengestelde tekst: datum, "u" voor uren, functienamen
+  const k2 = k.replace(DATE_IN_RX, d => enDate(d)).replace(/(\d)[\s ]u\b/g, '$1 h').replace(/\b(Bediening|Keuken|Afwas)\b/g, w => EN[w] || w)
+    .replace(/\bweek totaal\b/g, 'week total').replace(/\bt\.o\.v\. planning\b/g, 'vs. schedule');
   if (k2 !== k) return tr1(k2) ?? k2;
   return null;
 }
