@@ -1065,6 +1065,28 @@ async function test(name, fn) {
     await ctx.close(); pages.splice(pages.indexOf(p), 1);
   });
 
+  await test('shiftleader ziet bovenaan een taak als er uren op goedkeuring wachten', async () => {
+    const ctx = await browser.newContext({ viewport: { width: 390, height: 844 }, locale: 'nl-NL', timezoneId: 'Europe/Amsterdam' }); const p = watch(await ctx.newPage());
+    await fresh(p, '#personeel'); await login(p, 'Daan');
+    await setDemoDb(p, `const d = db.employees.find(x => x.name.startsWith('Daan')); d.role = 'planner'; d.plan_mode = 'ja';
+      const sanne = db.employees.find(e => e.name.startsWith('Sanne')); const t = h => new Date(Date.now() - h * 3600e3).toISOString();
+      db.entries.forEach(e => { if (e.status === 'pending') e.status = 'approved'; });
+      db.entries.push({ id: 'lt1', employee_id: sanne.id, clock_in: t(30), clock_out: t(26), break_minutes: 0, break_started_at: null, flags: [], status: 'pending', overtime_status: 'requested', overtime_reason: 'Druk' });
+      db.entries.push({ id: 'lt2', employee_id: d.id, clock_in: t(50), clock_out: t(46), break_minutes: 0, break_started_at: null, flags: [], status: 'pending' });`);
+    await p.reload(); await p.waitForSelector('#view > *', { state: 'attached' }); await p.waitForTimeout(500);
+    await p.evaluate(() => document.querySelectorAll('dialog[open]').forEach(d => d.close()));
+    await p.waitForSelector('.taskcard:has-text("1 werktijd wacht op goedkeuring")');
+    assert.ok(/overuren/.test(await p.textContent('.taskcard')), 'overuren niet genoemd');
+    await p.click('.taskcard'); await p.waitForSelector('[data-eok^="lt1|"]');
+    // na goedkeuren verdwijnt de taak
+    await p.click('[data-eok="lt1|approved"]'); await p.waitForTimeout(300);
+    if (await p.$('dialog[open]')) { const b = await p.$('dialog[open] button[value=save], dialog[open] .btn.primary'); if (b) await b.click(); await p.waitForTimeout(300); }
+    const { db } = await demoDb(p); assert.ok(db.entries.find(x => x.id === 'lt1').status === 'approved', 'niet goedgekeurd');
+    await tab(p, 'mijn'); await p.waitForTimeout(500);
+    assert.ok(!(await p.$('.taskcard')), 'taak blijft staan na goedkeuren');
+    await ctx.close(); pages.splice(pages.indexOf(p), 1);
+  });
+
   await test('shiftleader keurt uren goed bij Klokken (niet de eigen, niet aanpassen, geen lonen)', async () => {
     const ctx = await browser.newContext({ viewport: { width: 1280, height: 900 }, locale: 'nl-NL', timezoneId: 'Europe/Amsterdam' }); const p = watch(await ctx.newPage());
     await fresh(p, '#personeel'); await login(p, 'Daan');

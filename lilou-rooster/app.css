@@ -2337,3 +2337,7 @@ table.grid .chip.afd.concept { background: var(--surface); border-style: dashed;
 .lenblock { border: 1px dashed var(--line-strong); border-radius: 12px; padding: 10px 12px; display: grid; gap: 10px; }
 .lenblock > summary { cursor: pointer; font-weight: 600; color: var(--accent); }
 .lenblock[open] > summary { margin-bottom: 4px; }
+
+/* Taak voor shiftleaders bovenaan het startscherm */
+.card.lhome.taskcard { background: var(--accent-soft); border: 1px solid var(--accent); }
+.card.lhome.taskcard strong { color: var(--accent); }
