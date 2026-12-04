@@ -8,7 +8,7 @@ const {chromium} = require('playwright'); const path = require('path'); const fs
     await p.evaluate(() => document.fonts.ready); await p.waitForTimeout(500);
     await p.screenshot({path: `export/lilou-kaasplateau-rond-${t}.png`}); await p.close();
     const html = `<!doctype html><html><head><meta charset="utf-8">
-<link href="https://fonts.googleapis.com/css2?family=DM+Sans:opsz,wght@9..40,400;9..40,600&display=block" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:opsz,wght@9..40,300;9..40,400;9..40,500;9..40,600&display=block" rel="stylesheet">
 <style>@font-face{font-family:Vonca;src:url(../lunch-reel/fonts/Vonca-Light.woff) format('woff');font-weight:300}
 @font-face{font-family:Vonca;src:url(../lunch-reel/fonts/Vonca-Regular.woff) format('woff');font-weight:400}
 @page{size:130mm 130mm;margin:0}html,body{margin:0}.pg{width:130mm;height:130mm;page-break-after:always;background:#fff}

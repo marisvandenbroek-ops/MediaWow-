@@ -42,14 +42,14 @@ function voorkant(T, logo) {
   const defs = '';
   KAAS.forEach((k, i) => {
     const d = -90 + i * 72, [x, y] = P(388, d);
-    s += `<text x="${x}" y="${y + 10}" text-anchor="middle" font-family="Vonca" font-weight="300" font-size="140" fill="${T.ramp[i]}">${k.n}</text>`;
-    s += `<text x="${x}" y="${y + 66}" text-anchor="middle" font-family="Vonca" font-weight="400" font-size="36" fill="${T.ink}">${k.naam}</text>`;
+    s += `<text x="${x}" y="${y + 10}" text-anchor="middle" font-family="DM Sans" font-weight="300" font-size="124" letter-spacing="-4" fill="${T.ramp[i]}">${k.n}</text>`;
+    s += `<text x="${x}" y="${y + 66}" text-anchor="middle" font-family="DM Sans" font-weight="500" font-size="31" fill="${T.ink}">${k.naam}</text>`;
     s += `<text x="${x}" y="${y + 100}" text-anchor="middle" font-family="DM Sans" font-weight="600" font-size="15" letter-spacing="4" fill="${T.zacht}">${k.kort.toUpperCase()}</text>`;
   });
   // midden
   s += `<image href="${logo}" x="-36" y="-205" width="72" height="69"/>`;
   s += `<text x="0" y="-52" text-anchor="middle" font-family="Vonca" font-weight="300" font-size="64" fill="${T.ink}">Van mild</text>`;
-  s += `<text x="0" y="28" text-anchor="middle" font-family="Vonca" font-weight="300" font-size="64" fill="${T.ink}">naar <tspan font-style="italic" fill="${T.ramp[3]}">krachtig.</tspan></text>`;
+  s += `<text x="0" y="28" text-anchor="middle" font-family="Vonca" font-weight="300" font-size="64" fill="${T.ink}">naar <tspan fill="${T.ramp[3]}">krachtig.</tspan></text>`;
   s += `<line x1="-30" x2="30" y1="78" y2="78" stroke="${T.ramp[2]}" stroke-width="2"/>`;
   s += `<text x="0" y="122" text-anchor="middle" font-family="DM Sans" font-weight="600" font-size="15.5" letter-spacing="4.5" fill="${T.zacht}">BEGIN BIJ TWAALF UUR</text>`;
   s += `<text x="0" y="150" text-anchor="middle" font-family="DM Sans" font-weight="600" font-size="15.5" letter-spacing="4.5" fill="${T.zacht}">PROEF MET DE KLOK MEE</text>`;
@@ -59,13 +59,13 @@ function voorkant(T, logo) {
 function achterkant(T, logo) {
   let s = `<circle r="600" fill="${T.bg}"/><circle r="574" fill="none" stroke="${T.lijn}" stroke-width="1.6"/>`;
   s += `<text x="0" y="-418" text-anchor="middle" font-family="DM Sans" font-weight="600" font-size="15.5" letter-spacing="5.5" fill="${T.ramp[2]}">LILOU · FROMAGES</text>`;
-  s += `<text x="0" y="-350" text-anchor="middle" font-family="Vonca" font-weight="300" font-size="58" fill="${T.ink}">Vijf kazen, <tspan font-style="italic" fill="${T.ramp[3]}">één route.</tspan></text>`;
+  s += `<text x="0" y="-350" text-anchor="middle" font-family="Vonca" font-weight="300" font-size="58" fill="${T.ink}">Vijf kazen, <tspan fill="${T.ramp[3]}">één route.</tspan></text>`;
   const top = -280, stap = 128;
   KAAS.forEach((k, i) => {
     const y = top + i * stap;
     s += `<line x1="-400" x2="400" y1="${y}" y2="${y}" stroke="${T.lijn}" stroke-width="1.6"/>`;
-    s += `<text x="-400" y="${y + 66}" font-family="Vonca" font-weight="300" font-size="64" fill="${T.ramp[i]}">${k.n}</text>`;
-    s += `<text x="-342" y="${y + 44}" font-family="Vonca" font-weight="400" font-size="31" fill="${T.ink}">${k.naam}</text>`;
+    s += `<text x="-400" y="${y + 66}" font-family="DM Sans" font-weight="300" font-size="58" fill="${T.ramp[i]}">${k.n}</text>`;
+    s += `<text x="-342" y="${y + 44}" font-family="DM Sans" font-weight="500" font-size="27" fill="${T.ink}">${k.naam}</text>`;
     // verhaal over twee regels
     const w = k.verhaal.split(' '); let r1 = '', r2 = '';
     for (const x of w) { if ((r1 + ' ' + x).length < 58 && !r2) r1 = (r1 ? r1 + ' ' : '') + x; else r2 = (r2 ? r2 + ' ' : '') + x; }
