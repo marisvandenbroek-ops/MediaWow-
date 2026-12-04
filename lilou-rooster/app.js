@@ -3463,7 +3463,7 @@ async function fillLeadPanels(el, byId, fn) {
   op.innerHTML = open.length ? `<h2>Openstaande meldingen <span class="muted">(${open.length})</span></h2><ul class="card loglist">${open.map(x => `<li class="logrow flag"><strong>${LOGK[x.kind]}</strong> · ${esc(fmtShort(iso(new Date(x.at))))} ${tTime(x.at)} · ${esc(fn(x.employee_id))}<br>${logText(x)} <button type="button" class="btn sm" data-resolve="${x.id}">Afhandelen</button></li>`).join('')}</ul>` : '';
   const lById = Object.fromEntries(lists.map(l => [l.id, l])), wk = iso(addDays(new Date(), -7));
   const flags = [
-    ...recent.filter(t => t.flagged && t.at.slice(0, 10) >= wk).map(t => ({ at: t.at, who: t.employee_id, html: `<strong>${ico('therm')}${esc((lById[t.checklist_id]?.items || []).find(i => i.id === t.item_id)?.label || 'Temperatuur')}</strong>: ${String(t.value).replace('.', ',')} °C${t.note ? `<br><span class="tnote">Actie: ${esc(t.note)}</span>` : ' <b class="bad">geen actie ingevuld</b>'}` })),
+    ...recent.filter(t => t.flagged && t.at.slice(0, 10) >= wk).map(t => ({ at: t.at, who: t.employee_id, html: `<strong>${ico('therm')}<span data-noi18n>${esc(clLab((lById[t.checklist_id]?.items || []).find(i => i.id === t.item_id)) || 'Temperatuur')}</span></strong>: ${String(t.value).replace('.', ',')} °C${t.note ? `<br><span class="tnote">Actie: ${esc(t.note)}</span>` : ' <b class="bad">geen actie ingevuld</b>'}` })),
     ...flagLogs.filter(x => x.flagged && x.kind !== 'melding').map(x => ({ at: x.at, who: x.employee_id, html: `<strong>${LOGK[x.kind]}</strong>: ${logText(x)}` })),
   ].sort((a, b) => b.at.localeCompare(a.at));
   op.insertAdjacentHTML('beforeend', flags.length ? `<h2 style="margin-top:16px">Buiten de norm <span class="muted">(laatste 7 dagen)</span></h2><ul class="card loglist">${flags.map(x => `<li class="logrow flag">${esc(fmtShort(iso(new Date(x.at))))} ${tTime(x.at)} · ${esc(fn(x.who))}<br>${x.html}</li>`).join('')}</ul>` : '');
@@ -3567,7 +3567,7 @@ async function listsManageDialog() {
   let all; try { all = await store.checklists(); } catch (x) { return toast(errMsg(x), 'error'); }
   const MOM = { opening: 'bij opening', sluiting: 'bij sluiting', dag: 'elke dag', week: 'elke week', maand: 'elke maand' };
   openDialog('Lijsten aanpassen', `<p class="hint" style="margin:0">Kies een lijst om onderdelen toe te voegen, te wijzigen of weg te halen. Wat al is afgevinkt blijft bewaard.</p>
-    <div class="lsetlist">${all.map(l => `<button type="button" class="lsetrow ${l.active === false ? 'off' : ''}" data-lpick="${l.id}"><span><strong>${esc(l.name)}</strong><small>${esc(l.department || 'Iedereen')} · ${esc(MOM[l.moment] || '')} · ${(l.items || []).length} onderdelen${l.active === false ? ' · niet actief' : ''}</small></span><span class="chev">›</span></button>`).join('')}</div>
+    <div class="lsetlist">${all.map(l => `<button type="button" class="lsetrow ${l.active === false ? 'off' : ''}" data-lpick="${l.id}"><span><strong data-noi18n>${esc(l.name)}</strong><small>${esc(l.department || 'Iedereen')} · ${esc(MOM[l.moment] || '')} · ${(l.items || []).length} onderdelen${l.active === false ? ' · niet actief' : ''}</small></span><span class="chev">›</span></button>`).join('')}</div>
     <div class="dlg-foot"><button type="button" class="btn" data-lpicknew>+ Nieuwe lijst</button><button type="button" class="btn primary" data-close>Sluiten</button></div>`,
   { onReady: dlg => {
     dlg.addEventListener('click', ev => {
@@ -3595,7 +3595,8 @@ function listDialog(l = {}) {
     <details class="lenblock" ${l.name_en || linesEn ? 'open' : ''}><summary>English (optional)</summary>
       <p class="hint" style="margin:0">Voor collega's die de app in het Engels gebruiken. Zet de onderdelen in dezelfde volgorde als hierboven, één per regel. Laat je een regel leeg, dan zien ze het Nederlands.</p>
       <label class="field">Name in English<input name="name_en" maxlength="80" value="${esc(l.name_en || '')}" placeholder="e.g. Opening – floor"></label>
-      <label class="field">Items in English<textarea name="items_en" rows="8" placeholder="One per line, same order as above">${esc(linesEn)}</textarea></label>
+      <label class="field">Items in English<textarea name="items_en" rows="8" placeholder="One per line, same order as above">
+${esc(linesEn)}</textarea></label>
     </details>
     <label class="check"><input type="checkbox" name="active" ${l.active !== false ? 'checked' : ''}> Actief (uitzetten in plaats van verwijderen: de geschiedenis blijft bewaard)</label>
     <div class="dlg-foot"><span class="spacer"></span><button type="button" class="btn" data-close>Annuleren</button><button class="btn primary" value="save">Opslaan</button></div>`, {
@@ -3623,10 +3624,14 @@ function listDialog(l = {}) {
         if (!it) { const pos = items[i]; it = pos && !used.has(pos.id) && free.includes(pos) ? take(pos) : null; }
         const base = it ? { ...it, label: r.label } : { id: 'i' + uid().replace(/-/g, '').slice(0, 10), label: r.label, from: today };
         if (kind === 'temp') { base.max = r.max; } else { delete base.max; delete base.min; }
-        if (enTouched) { if (enRows[i]) base.label_en = enRows[i]; else delete base.label_en; }
-        else if (!it || it.label !== r.label) delete base.label_en;   // nieuw of andere Nederlandse tekst: dan liever Nederlands dan een oude vertaling
+        if (!enTouched && (!it || it.label !== r.label)) delete base.label_en;   // nieuw of andere Nederlandse tekst: dan liever Nederlands dan een oude vertaling
         return base;
       });
+      if (enTouched) {
+        const sameShape = parsed.slice(0, items.length).every((x, i) => x.id === items[i].id);   // alleen onderaan toevoegen/weghalen of tekst verbeteren
+        if (!sameShape && items.length) throw new Error('Je hebt Nederlandse onderdelen toegevoegd, weggehaald of verschoven én het Engels aangepast. Sla eerst de Nederlandse wijziging op en pas daarna het Engels aan, dan komt elke vertaling bij het juiste onderdeel.');
+        parsed.forEach((x, i) => { if (enRows[i]) x.label_en = enRows[i]; else delete x.label_en; });
+      }
       // weggehaalde onderdelen blijven bewaard voor de geschiedenis (tot vandaag zichtbaar)
       const gone = [...free.map(it => ({ ...it, removed: today })), ...all.filter(it => it.removed)];
       await store.saveChecklist({ ...(l.id ? { id: l.id } : { sort: 999 }), name: fd.get('name').trim(), name_en: String(fd.get('name_en') || '').trim().slice(0, 80) || null, department: fd.get('department'), moment: fd.get('moment'), kind, items: [...parsed, ...gone], active: fd.get('active') === 'on' });
@@ -3662,7 +3667,7 @@ async function viewSettings(el) {
 
       <details class="card pad setsec" data-k="2"><summary><h2>Lijsten</h2></summary>
         <p class="hint">Opening- en sluitlijsten, temperaturen en schoonmaak. Medewerkers zien de lijsten van hun eigen functie; elk vinkje bewaart naam en tijd.</p>
-        <div class="lsetlist">${(await store.checklists()).map(l => `<button type="button" class="lsetrow ${l.active === false ? 'off' : ''}" data-ledit="${l.id}"><span><strong>${esc(l.name)}</strong><small>${esc(l.department || 'Iedereen')} · ${esc({ opening: 'bij opening', sluiting: 'bij sluiting', dag: 'elke dag', week: 'elke week', maand: 'elke maand' }[l.moment])} · ${(l.items || []).length} onderdelen${l.active === false ? ' · niet actief' : ''}</small></span><span class="chev">›</span></button>`).join('')}</div>
+        <div class="lsetlist">${(await store.checklists()).map(l => `<button type="button" class="lsetrow ${l.active === false ? 'off' : ''}" data-ledit="${l.id}"><span><strong data-noi18n>${esc(l.name)}</strong><small>${esc(l.department || 'Iedereen')} · ${esc({ opening: 'bij opening', sluiting: 'bij sluiting', dag: 'elke dag', week: 'elke week', maand: 'elke maand' }[l.moment])} · ${(l.items || []).length} onderdelen${l.active === false ? ' · niet actief' : ''}</small></span><span class="chev">›</span></button>`).join('')}</div>
         <div class="actions" style="margin-top:10px"><button type="button" class="btn" data-lnew>+ Nieuwe lijst</button></div>
       </details>
 

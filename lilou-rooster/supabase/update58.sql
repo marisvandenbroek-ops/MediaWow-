@@ -8,7 +8,7 @@ do $$ begin
   end if;
 end $$;
 
--- Vertaling van de standaardlijsten (alleen waar nog geen Engelse tekst staat; eigen aanpassingen blijven staan)
+-- Vertaling van de standaardlijsten, eenmalig (alleen waar nog geen Engelse tekst staat; eigen aanpassingen blijven staan)
 with names(nl, en) as (values
   ('Opening bediening', 'Opening – floor'),
   ('Sluiting bediening', 'Closing – floor'),
@@ -147,4 +147,5 @@ update public.checklists c
        items = (select jsonb_agg(case when a.it ? 'label_en' or t.en is null then a.it else a.it || jsonb_build_object('label_en', t.en) end order by a.o)
                   from jsonb_array_elements(c.items) with ordinality a(it, o)
                   left join tr t on t.nl = trim(a.it->>'label'))
- where jsonb_typeof(c.items) = 'array' and jsonb_array_length(c.items) > 0;
+ where jsonb_typeof(c.items) = 'array' and jsonb_array_length(c.items) > 0
+   and not exists (select 1 from public.checklists x where x.name_en is not null);   -- alleen de eerste keer: later gewiste vertalingen komen niet terug

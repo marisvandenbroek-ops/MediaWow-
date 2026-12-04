@@ -678,6 +678,21 @@ async function test(name, fn) {
     const l2 = (await demoDb(p)).db.checklists.find(x => x.name === 'Opening bar');
     assert.ok(!l2.items.find(it => it.label === 'Bar lampjes aan').label_en, 'nieuw onderdeel kreeg een verkeerde Engelse tekst');
     assert.strictEqual(l2.items.find(it => it.id === 'i1').label_en, 'Fridges restocked (FIFO)', 'Engelse teksten verschoven');
+    // nu staat bovenaan een onderdeel zonder Engels: de Engelse regels moeten op hun plek blijven
+    await p.click('[data-ledit]:has-text("Opening bar")'); await p.waitForSelector('dialog [name=items_en]');
+    const ve2 = await p.inputValue('dialog [name=items_en]');
+    assert.ok(ve2.startsWith('\nFridges restocked'), 'eerste lege Engelse regel ging verloren: ' + JSON.stringify(ve2.slice(0, 30)));
+    await p.fill('dialog [name=items_en]', ve2.replace('Mint leaves ready', 'Mint leaves ready!'));
+    await p.click('dialog button[value=save]'); await p.waitForTimeout(400);
+    const l3 = (await demoDb(p)).db.checklists.find(x => x.name === 'Opening bar');
+    assert.strictEqual(l3.items.find(it => it.id === 'i1').label_en, 'Fridges restocked (FIFO)', 'Engelse teksten verschoven na aanpassen');
+    assert.strictEqual(l3.items.find(it => it.label === 'Muntblaadjes klaar').label_en, 'Mint leaves ready!');
+    // Nederlands verschoven én Engels aangepast: weigeren in plaats van verkeerd koppelen
+    await p.click('[data-ledit]:has-text("Opening bar")'); await p.waitForSelector('dialog [name=items_en]');
+    await p.fill('dialog [name=items]', 'Nieuw bovenaan\n' + await p.inputValue('dialog [name=items]'));
+    await p.fill('dialog [name=items_en]', 'New on top\n' + await p.inputValue('dialog [name=items_en]'));
+    await p.click('dialog button[value=save]'); await p.waitForSelector('dialog[open] :text("Sla eerst de Nederlandse wijziging op")');
+    await p.click('dialog[open] [data-close]');
     assert.strictEqual(l.items[0].id, 'i1', 'bestaande onderdelen kregen een nieuw id (vinkjes zouden verdwijnen)');
     await ctx.close(); pages.splice(pages.indexOf(p), 1);
   });
