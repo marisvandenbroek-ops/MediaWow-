@@ -26,8 +26,8 @@ def text(sid, fl, fr, n, title, body, cls='', bg='', img='forest.jpg', pos='50% 
 def page(sid, fl, fr, img, cap, kind='desk', bg='', ink='', lab='Conceptontwerp'):
     st = f' style="background:{bg};color:{ink}"' if bg else ''
     if kind == 'desk':
-        vis = f'<div style="position:absolute;left:110px;right:110px;top:170px;height:574px;border-radius:14px;overflow:hidden;background:#1a1a1a;box-shadow:0 40px 80px rgba(0,0,0,.22)"><div style="height:34px;display:flex;align-items:center;gap:9px;padding-left:16px"><i style="width:11px;height:11px;border-radius:50%;background:#5a5550"></i><i style="width:11px;height:11px;border-radius:50%;background:#5a5550"></i><i style="width:11px;height:11px;border-radius:50%;background:#5a5550"></i></div><div style="height:540px"><img src="img/{img}" style="object-position:top"></div></div>'
-        capt = 830
+        vis = f'<div style="position:absolute;left:0;right:0;top:130px;height:760px;overflow:hidden;box-shadow:0 40px 80px rgba(0,0,0,.25)"><img src="img/{img}"></div>'
+        capt = 940
     else:  # twee telefoons
         a, b = img
         vis = (f'<div style="position:absolute;top:160px;left:110px;width:400px;height:866px;border-radius:44px;overflow:hidden;border:8px solid #1b1918;box-shadow:0 30px 60px rgba(0,0,0,.2)"><img src="img/{a}" style="object-position:top"></div>'
@@ -45,11 +45,11 @@ def cta(sid, line='Ook een website die <i>klopt?</i>'):
 <div style="margin-top:40px;border-top:1px solid rgba(237,234,228,.3);padding-top:22px;display:flex;justify-content:space-between" class="mono"><span>Plan een gesprek</span><span>mediawow.nl</span></div></div></section>'''
 
 S = {}
-# t12 House of Brave Leaders (echte klant)
-L='Live · houseofbraveleaders.nl'
-S['p12'] = [page('p12-2', 'Portfolio — live', '04 — House of Brave Leaders', 'hb-d0t.jpg', 'Groot, zwart-wit <i>en met lef.</i>', bg='#fdf9f4', ink='#1a1a1a', lab=L),
-            page('p12-3', 'Aanbod', '04 — House of Brave Leaders', 'hb-d3.jpg', '01, 02, 03: <i>drie routes, helder genummerd.</i>', bg='#d4c3b0', ink='#1a1a1a', lab=L),
-            page('p12-4', 'Mobiel', '04 — House of Brave Leaders', ('hb-m0.jpg', 'hb-m3.jpg'), 'Op je telefoon <i>net zo krachtig.</i>', kind='phones', bg='#fdf9f4', ink='#1a1a1a', lab=L),
+# t12 Lilou (echte klant)
+L='Live · lilou-ede.nl'
+S['p12'] = [page('p12-2', 'Portfolio — live', '04 — Lilou', 'li-d0.jpg', 'Franse finesse <i>in het Pomphuis.</i>', bg='#fefdf8', ink='#1a1a1a', lab=L),
+            page('p12-3', 'Private dining', '04 — Lilou', 'li-d3.jpg', 'Roest, crème <i>en warm licht.</i>', bg='#efebe0', ink='#1a1a1a', lab=L),
+            page('p12-4', 'Mobiel', '04 — Lilou', ('li-m0.jpg', 'li-m3.jpg'), 'Reserveren <i>met één duim.</i>', kind='phones', bg='#fefdf8', ink='#1a1a1a', lab=L),
             cta('p12-5')]
 S['p11'] = [text('p11-2', 'Opinie', '01 / 03', '01', 'Een logo herkent je klant. <i>Een homepage overtuigt haar.</i>', 'Je logo zie je drie seconden. Op je homepage beslist een klant of ze boekt, belt of wegklikt.', 'wine', img='ab-room.jpg'),
             text('p11-3', 'Opinie', '02 / 03', '02', 'Je homepage moet in vijf seconden <i>drie dingen</i> zeggen.', 'Wat je doet. Voor wie. En wat de volgende stap is. Lukt dat niet, dan helpt een nieuw logo ook niet.', 'wine', img='mm-dish.jpg', pos='50% 50%'),
@@ -84,7 +84,7 @@ def spec(sid, n, font, name, line, bg, ink, sw):
 S['p5'] = [spec('p5-2', '01 — Mark Minkman', "900 1px/1 Archivo;font-stretch:125%", 'Heavy grotesk + serif italic · chef', 'CULINARY <i style="font:italic 400 84px Instrument Serif">direction</i>', '#ffffff', '#0d0d0d', ['#0d0d0d', '#8a8a8a', '#ffffff']),
            spec('p5-3', '02 — Atelier Blond', "400 1px/1 Italiana", 'Italiana + Pinyon Script · kapsalon', 'Winter Blond.', '#151413', '#ffffff', ['#151413', '#d9c3a3', '#efe9e1']),
            spec('p5-4', '03 — Huid', "400 1px/1 Cormorant", 'Cormorant · huidkliniek', 'Zachte zorg, zichtbaar resultaat.', '#ECE8E0', '#3a2f2a', ['#3a2f2a', '#c9b8a6', '#f6efe9']),
-           spec('p5-5', '04 — House of Brave Leaders', "400 1px/1 'Bodoni Moda'", 'Hoog-contrast serif · leiderschap', 'Lead boldly.', '#1a1a1a', '#fdf9f4', ['#1a1a1a', '#d4c3b0', '#fdf9f4']),
+           spec('p5-5', '04 — Lilou', "400 1px/1 'Bodoni Moda'", 'Display serif + DM Sans · restaurant', 'C’est tout.', '#912508', '#fefdf8', ['#912508', '#efebe0', '#fefdf8']),
            cta('p5-6', 'Welke stem <i>past bij jou?</i>')]
 # t4 Atelier
 S['p4'] = [page('p4-2', 'Portfolio', '02 — Atelier Blond', 'blond-d.jpg', 'Zwart, goud en een monogram: <i>een salon als boetiek.</i>'),
@@ -103,7 +103,7 @@ S['p1'] = ['''<section class="t" id="p1-2">''' + folio('N°01', 'In dit nummer')
 <p class="serif big" style="top:170px;font-size:150px;line-height:.9">In dit <i>nummer.</i></p>
 <div class="big" style="top:520px">''' + ''.join(
     f'<div style="display:grid;grid-template-columns:120px 1fr auto;border-top:1px solid var(--line);padding:26px 0;align-items:baseline"><span class="mono">{n}</span><span class="serif" style="font-size:54px;line-height:1">{t}</span><span class="mono" style="color:var(--mute)">{p}</span></div>'
-    for n, t, p in [('01', 'Vier merken, <i>nul templates</i>', 'Reel'), ('02', 'Mark Minkman, Atelier Blond, Huid, House of Brave Leaders', 'Portfolio'),
+    for n, t, p in [('01', 'Vier merken, <i>nul templates</i>', 'Reel'), ('02', 'Mark Minkman, Atelier Blond, Huid, Lilou', 'Portfolio'),
                     ('03', 'Drie vragen vóór je kiest', 'Gids'), ('04', 'Eerst je homepage, <i>dan je logo</i>', 'Opinie'), ('05', 'Van moodboard naar launch', 'Werkwijze')]) +
     '<div class="rule"></div></div>' + foot('Scroll terug door de feed', '↓') + '</section>', cta('p1-3', 'Ook in <i>het volgende nummer?</i>')]
 
