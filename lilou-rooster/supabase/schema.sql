@@ -3670,7 +3670,7 @@ begin
       ((ent.sh).date + (ent.sh).end_time + case when (ent.sh).end_time <= (ent.sh).start_time then interval '1 day' else interval '0' end) at time zone tz pe
     from ent
   ), ent3 as (
-    select ent2.*, case when lead and cin < ps and not coalesce(ot, false) then ps else cin end s1,
+    select ent2.*, case when lead and cin < ps then ps else cin end s1,
       case when lead and cout > pe and not coalesce(ot, false) then pe else cout end e1 from ent2
   ), ent4 as (
     select ent3.*, greatest(s1, e1) e2 from ent3

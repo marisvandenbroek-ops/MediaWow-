@@ -2,7 +2,7 @@
 -- team_costs() rekent op de server de personeelskosten uit, per dag en per functie, gepland en gewerkt.
 -- Uurlonen verlaten de database niet; alleen totalen. Zelfde regels als de app (costOf, loonkosten, paidSpan):
 -- standaardpauze, avond/nacht/zondag/feestdag-toeslag (hoogste telt), vakantiegeld, werkgeverslasten,
--- planning is leidend (vroeg in- of laat uitklokken telt niet, tenzij overuren goedgekeurd).
+-- planning is leidend (vroeg inklokken telt nooit, laat uitklokken alleen met goedgekeurde overuren).
 -- Shiftleaders mogen ook de omzet zien en invullen.
 
 drop function if exists public.plan_labor_pct(date, date);
@@ -61,7 +61,7 @@ begin
       ((ent.sh).date + (ent.sh).end_time + case when (ent.sh).end_time <= (ent.sh).start_time then interval '1 day' else interval '0' end) at time zone tz pe
     from ent
   ), ent3 as (
-    select ent2.*, case when lead and cin < ps and not coalesce(ot, false) then ps else cin end s1,
+    select ent2.*, case when lead and cin < ps then ps else cin end s1,
       case when lead and cout > pe and not coalesce(ot, false) then pe else cout end e1 from ent2
   ), ent4 as (
     select ent3.*, greatest(s1, e1) e2 from ent3
