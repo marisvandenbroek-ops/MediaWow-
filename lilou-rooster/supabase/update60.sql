@@ -1,7 +1,11 @@
--- Update 60: shiftleader ziet per dag het percentage personeelskosten van de verwachte omzet.
--- De server rekent het uit; lonen en bedragen verlaten de database niet. Afgerond op hele procenten.
--- Rekent hetzelfde als de app (costOf + loonkosten): standaardpauze, avond/nacht/zondag/feestdag-toeslag
--- (hoogste telt), vakantiegeld en werkgeverslasten. Diensten zonder uurloon tellen niet mee.
+-- Update 60: shiftleaders zien dezelfde cijfers als de directie, maar geen lonen.
+-- team_costs() rekent op de server de personeelskosten uit, per dag en per functie, gepland en gewerkt.
+-- Uurlonen verlaten de database niet; alleen totalen. Zelfde regels als de app (costOf, loonkosten, paidSpan):
+-- standaardpauze, avond/nacht/zondag/feestdag-toeslag (hoogste telt), vakantiegeld, werkgeverslasten,
+-- planning is leidend (vroeg in- of laat uitklokken telt niet, tenzij overuren goedgekeurd).
+-- Shiftleaders mogen ook de omzet zien en invullen.
+
+drop function if exists public.plan_labor_pct(date, date);
 
 create or replace function public.nl_feestdag(d date)
 returns boolean language plpgsql immutable as $$
@@ -15,54 +19,101 @@ begin
   return d in (make_date(y, 1, 1), ea, ea + 1, kd, make_date(y, 5, 5), ea + 39, ea + 49, ea + 50, make_date(y, 12, 25), make_date(y, 12, 26));
 end $$;
 
-create or replace function public.plan_labor_pct(p_from date, p_to date)
-returns table(date date, pct int, goal numeric)
+create or replace function public.hm_min(t text)
+returns int language sql immutable as $$
+  select case when t = '24:00' then 1440 else split_part(t, ':', 1)::int * 60 + split_part(t, ':', 2)::int end
+$$;
+
+drop function if exists public.team_costs(date, date);
+-- kind: 'plan' (geplande diensten) of 'work' (geklokte tijd, niet afgekeurd)
+create or replace function public.team_costs(p_from date, p_to date)
+returns table(date date, kind text, pos text, hours numeric, cost numeric, cost_hours numeric, no_wage int)
 language plpgsql stable security definer set search_path = public as $$
-declare st public.settings%rowtype; tw jsonb; a1 int; a2 int; n1 int; n2 int;
+declare st public.settings%rowtype; tw jsonb; a1 int; a2 int; n1 int; n2 int; tz text := 'Europe/Amsterdam';
 begin
   if not public.is_planner() then raise exception 'Alleen voor directie en shiftleaders'; end if;
   if p_to < p_from or p_to - p_from > 62 then raise exception 'Periode te lang'; end if;
   select * into st from public.settings where id = 1;
   tw := coalesce(st.toeslag_windows, '{}'::jsonb);
-  a1 := (select case when v = '24:00' then 1440 else extract(epoch from v::time)::int / 60 end from (select coalesce(tw->>'avondVan', '20:00') v) x);
-  a2 := (select case when v = '24:00' then 1440 else extract(epoch from v::time)::int / 60 end from (select coalesce(tw->>'avondTot', '24:00') v) x);
-  n1 := (select case when v = '24:00' then 1440 else extract(epoch from v::time)::int / 60 end from (select coalesce(tw->>'nachtVan', '00:00') v) x);
-  n2 := (select case when v = '24:00' then 1440 else extract(epoch from v::time)::int / 60 end from (select coalesce(tw->>'nachtTot', '06:00') v) x);
+  a1 := hm_min(coalesce(tw->>'avondVan', '20:00')); a2 := hm_min(coalesce(tw->>'avondTot', '24:00'));
+  n1 := hm_min(coalesce(tw->>'nachtVan', '00:00')); n2 := hm_min(coalesce(tw->>'nachtTot', '06:00'));
   return query
-  with sh as (
-    select s.id, s.date d, ep.hourly_wage w, extract(epoch from s.start_time)::int / 60 st0,
-      case when (extract(epoch from s.end_time)::int - extract(epoch from s.start_time)::int) / 60 <= 0
-           then (extract(epoch from s.end_time)::int - extract(epoch from s.start_time)::int) / 60 + 1440
-           else (extract(epoch from s.end_time)::int - extract(epoch from s.start_time)::int) / 60 end len
-    from public.shifts s join public.employee_private ep on ep.employee_id = s.employee_id
-    where s.date between p_from and p_to and ep.hourly_wage > 0
+  with sh0 as (   -- geplande diensten in 'dienst-vorm'
+    select 'plan'::text k, s.id::text sid, s.employee_id emp, s.date d, coalesce(nullif(s.position, ''), e.position, 'Overig') p,
+      extract(epoch from s.start_time)::int / 60 st0, extract(epoch from s.end_time)::int / 60 en0, null::int brk, false fe
+    from public.shifts s join public.employees e on e.id = s.employee_id
+    where s.date between p_from and p_to
+  ), ent as (     -- geklokte tijd: betaalde periode volgens de planning
+    select t.id, t.employee_id emp, t.clock_in cin, t.clock_out cout, t.overtime_status = 'approved' ot,
+      case when t.break_set or t.break_minutes > 0 then t.break_minutes end brk_given,
+      (select s from public.shifts s
+        where s.employee_id = t.employee_id and s.published
+          and s.date in ((t.clock_in at time zone tz)::date, (t.clock_in at time zone tz)::date - 1)
+          and t.clock_in >= ((s.date + s.start_time) at time zone tz) - interval '3 hours'
+          and t.clock_in <= ((s.date + s.end_time + case when s.end_time <= s.start_time then interval '1 day' else interval '0' end) at time zone tz)
+        order by abs(extract(epoch from t.clock_in - ((s.date + s.start_time) at time zone tz))) limit 1) sh
+    from public.time_entries t
+    where t.clock_out is not null and t.status <> 'rejected'
+      and (t.clock_in at time zone tz)::date between p_from and p_to
+  ), ent2 as (
+    select ent.*, coalesce(st.plan_leading, true) and (ent.sh).id is not null lead,
+      ((ent.sh).date + (ent.sh).start_time) at time zone tz ps,
+      ((ent.sh).date + (ent.sh).end_time + case when (ent.sh).end_time <= (ent.sh).start_time then interval '1 day' else interval '0' end) at time zone tz pe
+    from ent
+  ), ent3 as (
+    select ent2.*, case when lead and cin < ps and not coalesce(ot, false) then ps else cin end s1,
+      case when lead and cout > pe and not coalesce(ot, false) then pe else cout end e1 from ent2
+  ), ent4 as (
+    select ent3.*, greatest(s1, e1) e2 from ent3
+  ), sh1 as (
+    select k, sid, emp, d, p, st0, en0, brk, fe from sh0
+    union all
+    select 'work', e.id::text, e.emp, (e.cin at time zone tz)::date,
+      coalesce(nullif((e.sh).position, ''), em.position, 'Overig'),
+      hm_min(to_char(e.s1 at time zone tz, 'HH24:MI')), hm_min(to_char(e.e2 at time zone tz, 'HH24:MI')),
+      coalesce(e.brk_given, case when extract(epoch from e.e2 - e.s1) / 3600 > 10 then 45 when extract(epoch from e.e2 - e.s1) / 3600 > 5.5 then 30 else 0 end),
+      true
+    from ent4 e join public.employees em on em.id = e.emp
   ), sh2 as (
-    select sh.*, greatest(0, len - case when len / 60.0 > 10 then 45 when len / 60.0 > 5.5 then 30 else 0 end) net from sh
+    select sh1.*, ep.hourly_wage w,
+      case when en0 - st0 < 0 or (en0 - st0 = 0 and not fe) then en0 - st0 + 1440 else en0 - st0 end len
+    from sh1 left join public.employee_private ep on ep.employee_id = sh1.emp
+  ), sh3 as (
+    select sh2.*, coalesce(brk, case when len / 60.0 > 10 then 45 when len / 60.0 > 5.5 then 30 else 0 end) b from sh2
   ), fd as (
     select x.dd, (extract(dow from x.dd) = 0) sun,
       (public.nl_feestdag(x.dd) or exists (select 1 from jsonb_array_elements(coalesce(st.special_days, '[]'::jsonb)) j
         where j->>'kind' = 'feestdag' and j->>'date' = to_char(x.dd, 'YYYY-MM-DD'))) fd
-    from generate_series(p_from, p_to + 1, interval '1 day') g(t), lateral (select g.t::date dd) x
+    from generate_series(p_from - 1, p_to + 1, interval '1 day') g(t), lateral (select g.t::date dd) x
   ), mins as (
-    select sh2.id, sum(greatest(
-      case when (case when a1 <= a2 then mm >= a1 and mm < a2 else mm >= a1 or mm < a2 end) then coalesce(st.pct_avond, 0) else 0 end,
-      case when (case when n1 <= n2 then mm >= n1 and mm < n2 else mm >= n1 or mm < n2 end) then coalesce(st.pct_nacht, 0) else 0 end,
+    select sh3.k, sh3.sid, sum(greatest(
+      case when (case when a1 <= a2 then z.mm >= a1 and z.mm < a2 else z.mm >= a1 or z.mm < a2 end) then coalesce(st.pct_avond, 0) else 0 end,
+      case when (case when n1 <= n2 then z.mm >= n1 and z.mm < n2 else z.mm >= n1 or z.mm < n2 end) then coalesce(st.pct_nacht, 0) else 0 end,
       case when f.sun then coalesce(st.pct_zondag, 0) else 0 end,
       case when f.fd then coalesce(st.pct_feestdag, 0) else 0 end)) pctsum
-    from sh2, generate_series(0, sh2.len - 1) i,
-      lateral (select (sh2.st0 + i) % 1440 mm, sh2.d + ((sh2.st0 + i) / 1440) dday) z
+    from sh3, generate_series(0, sh3.len - 1) i,
+      lateral (select (sh3.st0 + i) % 1440 mm, sh3.d + ((sh3.st0 + i) / 1440) dday) z
       join fd f on f.dd = z.dday
-    group by sh2.id
-  ), cost as (
-    select sh2.d, sum(
-      (sh2.w * sh2.net / 60.0 + case when sh2.len > 0 then sh2.w * (coalesce(m.pctsum, 0) / 100.0) / 60.0 * (sh2.net::numeric / sh2.len) else 0 end)
-      * (1 + coalesce(st.pct_vakantiegeld, 8) / 100.0) * (1 + coalesce(st.pct_werkgever, 25) / 100.0)) k
-    from sh2 left join mins m on m.id = sh2.id group by sh2.d
+    where sh3.w > 0
+    group by sh3.k, sh3.sid
   )
-  select r.date, case when r.forecast > 0 then round(coalesce(c.k, 0) / r.forecast * 100)::int end, st.goal_labor_pct
-  from public.revenue r left join cost c on c.d = r.date
-  where r.date between p_from and p_to and r.forecast > 0;
+  select sh3.d, sh3.k, sh3.p,
+    round(sum(greatest(0, sh3.len - sh3.b)) / 60.0, 2),
+    round(sum(case when sh3.w > 0 then
+      (sh3.w * greatest(0, sh3.len - sh3.b) / 60.0
+       + case when sh3.len > 0 then sh3.w * (coalesce(m.pctsum, 0) / 100.0) / 60.0 * (greatest(0, sh3.len - sh3.b)::numeric / sh3.len) else 0 end)
+      * (1 + coalesce(st.pct_vakantiegeld, 8) / 100.0) * (1 + coalesce(st.pct_werkgever, 25) / 100.0) else 0 end), 2),
+    round(sum(case when sh3.w > 0 then greatest(0, sh3.len - sh3.b) else 0 end) / 60.0, 2),
+    count(*) filter (where not coalesce(sh3.w > 0, false))::int
+  from sh3 left join mins m on m.k = sh3.k and m.sid = sh3.sid
+  group by sh3.d, sh3.k, sh3.p;
 end $$;
 
-revoke all on function public.plan_labor_pct(date, date) from public, anon;
-grant execute on function public.plan_labor_pct(date, date) to authenticated;
+revoke all on function public.team_costs(date, date) from public, anon;
+grant execute on function public.team_costs(date, date) to authenticated;
+
+-- omzet: directie en shiftleaders
+drop policy if exists revenue_mgr on public.revenue;
+drop policy if exists revenue_plan on public.revenue;
+create policy revenue_plan on public.revenue for all to authenticated
+  using (public.is_planner()) with check (public.is_planner());

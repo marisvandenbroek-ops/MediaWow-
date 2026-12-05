@@ -395,7 +395,7 @@ async function test(name, fn) {
     assert.ok(!tabs.includes('uren') && !tabs.includes('team') && tabs.includes('klokken'), 'shiftleader tabs kloppen niet: ' + tabs.join(','));
     assert.ok(!(await p.$('[data-gosettings]')), 'shiftleader ziet instellingen');
     await tab(p, 'planning'); await p.waitForSelector('[data-act=publish], .pubstate');
-    assert.ok(!(await p.$('.cost')), 'shiftleader ziet loonkosten');
+    assert.ok(!/€/.test(await p.$$eval('tr.afdrow-p', r => r.map(x => x.innerText).join(' '))), 'shiftleader ziet kosten per medewerker');
     await p.close(); pages.splice(pages.indexOf(p), 1);
   });
   await test('lijstweergave en meerdere diensten tegelijk verwijderen', async () => {
@@ -485,28 +485,41 @@ async function test(name, fn) {
     const cls = await shared.$eval(`[data-revf="${first}"]`, i => i.closest('tr').querySelector('.kp').className);
     assert.ok(cls.includes('bad'), 'kosten ver boven doel horen rood te zijn: ' + cls);
   });
-  await test('planning: omzetregel alleen voor de directie', async () => {
+  await test('shiftleader ziet hetzelfde overzicht en dezelfde kosten als de directie, maar geen lonen', async () => {
     await tab(shared, 'planning'); await shared.click('[data-act=today]'); await shared.click('[data-pv=grid]').catch(() => {});
     await shared.waitForSelector('tr.moneyrow [data-rev]');
+    const mgrRow = (await shared.textContent('tr.moneyrow')).replace(/\s+/g, ' ');
+    const mgrFoot = (await shared.textContent('tfoot')).replace(/\s+/g, ' ');
     await setDemoDb(shared, `const d = db.employees.find(x => x.name === 'Daan Jansen'); d.role = 'planner'; d.plan_mode = 'ja'; d.active = true;`);
     const p = watch(await browser.newPage({ viewport: { width: 1360, height: 900 } }));
     await p.goto(URL + '#personeel'); await p.waitForSelector('[data-demo]');
     await p.evaluate(s => localStorage.setItem(s.k, JSON.stringify(s.db)), await demoDb(shared));
-    await p.reload(); await p.waitForSelector('[data-demo]'); await login(p, 'Daan');   // shiftleader (eerder ingesteld)
-    await tab(p, 'planning'); await p.waitForSelector('table.grid');
-    // shiftleader ziet alleen het percentage personeelskosten, geen bedragen of omzet
-    assert.ok(!(await p.$('tr.moneyrow [data-rev]')), 'shiftleader kan omzet zien of invullen');
-    await p.waitForSelector('tr.moneyrow .lpct', { timeout: 5000 }).catch(async () => { throw new Error('geen kostenrij; ' + (await p.$$eval('tr', t => t.map(x => x.className).join(',')))); });
-    await p.click('[data-act=today]').catch(() => {}); await p.waitForSelector('tr.moneyrow .lpct .kp');
-    const mrow = await p.textContent('tr.moneyrow');
-    assert.ok(/\d+%/.test(mrow) && !/€/.test(mrow), 'shiftleader ziet geen percentage of wel bedragen: ' + mrow);
-    const pctDemo = await p.evaluate(() => [...document.querySelectorAll('tr.moneyrow .lpct .kp')].map(b => b.textContent));
-    assert.ok(pctDemo.length > 0, 'geen percentages');
-    await p.evaluate(() => localStorage.setItem('lilou-lang', 'en')); await p.reload(); await p.waitForSelector('#view > *', { state: 'attached' }); await p.evaluate(() => document.querySelectorAll('dialog[open]').forEach(d => d.close())); await tab(p, 'planning'); await p.waitForSelector('tr.moneyrow .lpct .kp'); await p.waitForTimeout(400);
+    await p.reload(); await p.waitForSelector('[data-demo]'); await login(p, 'Daan');
+    // start op het overzicht, met dezelfde tabbladen als de directie behalve Team en Uren
+    await p.waitForSelector('.dhome'); await p.evaluate(() => document.querySelectorAll('dialog[open]').forEach(d => d.close()));
+    const tabs = await p.$$eval('[data-tab]', a => a.map(x => x.dataset.tab));
+    assert.ok(tabs[0] === 'overzicht' && tabs.includes('planning') && tabs.includes('klokken') && tabs.includes('mijn') && !tabs.includes('team') && !tabs.includes('uren'), 'tabs: ' + tabs.join(','));
+    assert.ok(!(await p.$('[data-annnew]')) && !(await p.$('[data-rulesmgr]')), 'directie-knoppen op het overzicht van de shiftleader');
+    assert.ok(!/uurloon/.test(await p.textContent('.dhome')), 'shiftleader krijgt de taak uurloon invullen');
+    // planning: zelfde kostenrij en dagtotalen als de directie (server-totalen, demo rekent hetzelfde)
+    await tab(p, 'planning'); await p.click('[data-act=today]'); await p.click('[data-pv=grid]').catch(() => {});
+    await p.waitForSelector('tr.moneyrow [data-rev]');
+    assert.strictEqual((await p.textContent('tr.moneyrow')).replace(/\s+/g, ' '), mgrRow, 'kostenrij wijkt af van de directie');
+    assert.strictEqual((await p.textContent('tfoot')).replace(/\s+/g, ' '), mgrFoot, 'dagtotalen wijken af van de directie');
+    // geen kosten per medewerker
+    const perPerson = await p.$$eval('tr.afdrow-p', r => r.map(x => x.innerText).join(' '));
+    assert.ok(!/€/.test(perPerson), 'shiftleader ziet kosten per medewerker');
+    assert.ok(!(await p.evaluate(() => JSON.stringify(window.__rooster?.S || {}))).includes('hourly_wage'), 'uurloon in de browser van de shiftleader');
+    // cijfers: per functie alleen uren
+    await tab(p, 'overzicht'); await p.click('[data-dcijfers]'); await p.waitForSelector('.kpis .kpi');
+    const perFn = await p.$eval('.dsect:last-of-type', e => e.innerText);
+    assert.ok(!/€/.test(perFn), 'bedragen per functie zichtbaar: ' + perFn);
+    // Engels: geen Nederlands in de kostenrij
+    await p.evaluate(() => localStorage.setItem('lilou-lang', 'en')); await p.reload(); await p.waitForSelector('#view > *', { state: 'attached' }); await p.evaluate(() => document.querySelectorAll('dialog[open]').forEach(d => d.close()));
+    await tab(p, 'planning'); await p.waitForSelector('tr.moneyrow [data-rev]'); await p.waitForTimeout(400);
     const enRow = await p.textContent('tr.moneyrow');
-    assert.ok(/Staff costs/.test(enRow) && !/Personeelskosten|omzet|doel|geen/.test(enRow), 'Nederlands in de kostenrij (EN): ' + enRow);
+    assert.ok(!/Personeelskosten|Kosten|omzet|doel /.test(enRow), 'Nederlands in de kostenrij (EN): ' + enRow);
     await p.evaluate(() => localStorage.setItem('lilou-lang', 'nl'));
-    assert.ok(!(await p.$('[data-tab=overzicht]')), 'shiftleader ziet het overzicht');
     await p.close(); pages.splice(pages.indexOf(p), 1);
   });
   await test('inplannen: je ziet direct wat de dienst kost', async () => {

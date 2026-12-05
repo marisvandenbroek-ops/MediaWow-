@@ -2344,6 +2344,3 @@ table.grid .chip.afd.concept { background: var(--surface); border-style: dashed;
 
 /* Kaart als tekst: onderaan de originele pdf */
 .ml-pdf { padding: 18px 4px 8px; }
-.money.lpct small { color: var(--muted); font-size: 11.5px; }
-.money.lpct .mk.muted { color: var(--muted); font-weight: 600; }
-.money.lpct:not(.big) .kp { font-size: 14.5px; padding: 3px 8px; display: block; }
