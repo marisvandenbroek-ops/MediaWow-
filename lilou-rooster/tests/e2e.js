@@ -1607,7 +1607,7 @@ async function test(name, fn) {
     assert.ok(/Zo vertel je hem: test 2/.test(await p.$eval('dialog.menulist .ml-body', e => e.innerText)), 'kaarttekst is vertaald of verdwenen');
     await ctx.close();
   });
-  await test('overuren goedgekeurd: te vroeg inklokken telt toch niet mee', async () => {
+  await test('overuren goedgekeurd: te vroeg inklokken telt niet, laat uitklokken naar beneden op het halve uur', async () => {
     const ctx = await browser.newContext({ viewport: { width: 1360, height: 900 }, locale: 'nl-NL', timezoneId: 'Europe/Amsterdam' }); const p = watch(await ctx.newPage());
     await fresh(p, '#klokken'); await login(p, 'Mark');
     await setDemoDb(p, `const t = new Date(); t.setDate(t.getDate() - 1); const ds = t.toISOString().slice(0, 10);
@@ -1615,7 +1615,7 @@ async function test(name, fn) {
       db.shifts.push({ id: 'otsh', employee_id: sanne.id, date: ds, start_time: '14:00', end_time: '22:00', break_minutes: 0, position: 'Bediening', published: true });
       const at = hm => new Date(ds + 'T' + hm + ':00').toISOString();
       db.entries = db.entries.filter(e => !(e.employee_id === sanne.id && e.clock_in.slice(0, 10) === ds));
-      db.entries.push({ id: 'ot1', employee_id: sanne.id, clock_in: at('13:48'), clock_out: at('23:30'), break_minutes: 0, break_started_at: null, flags: [], status: 'approved', overtime_status: 'approved', overtime_reason: 'Tot sluit' });`);
+      db.entries.push({ id: 'ot1', employee_id: sanne.id, clock_in: at('13:48'), clock_out: at('23:40'), break_minutes: 0, break_started_at: null, flags: [], status: 'approved', overtime_status: 'approved', overtime_reason: 'Tot sluit' });`);
     await p.reload(); await p.waitForSelector('#view > *', { state: 'attached' }); await p.evaluate(() => document.querySelectorAll('dialog[open]').forEach(d => d.close()));
     await tab(p, 'klokken'); await p.click('[data-clockfilter=alle], button:has-text("Alles")').catch(() => {});
     await p.waitForSelector('[data-eedit="ot1"]');

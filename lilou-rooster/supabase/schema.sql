@@ -3616,6 +3616,12 @@ where not exists (select 1 from public.menu_cards where file_path = 'static:kaar
 
 drop function if exists public.plan_labor_pct(date, date);
 
+-- goedgekeurde overuren naar beneden afronden op hele blokken (0 = niet afronden)
+alter table public.settings add column if not exists overtime_round int not null default 30;
+alter table public.settings drop constraint if exists settings_overtime_round_check;
+alter table public.settings add constraint settings_overtime_round_check check (overtime_round in (0, 15, 30));
+
+
 create or replace function public.nl_feestdag(d date)
 returns boolean language plpgsql immutable as $$
 declare y int := extract(year from d); a int; b int; c int; dd int; e int; f int; g int; h int; i int; k int; l int; m int; n int; ea date; kd date;
@@ -3671,7 +3677,10 @@ begin
     from ent
   ), ent3 as (
     select ent2.*, case when lead and cin < ps then ps else cin end s1,
-      case when lead and cout > pe and not coalesce(ot, false) then pe else cout end e1 from ent2
+      case when lead and cout > pe and not coalesce(ot, false) then pe
+           when lead and cout > pe and coalesce(st.overtime_round, 30) > 0
+             then pe + (floor(extract(epoch from cout - pe) / 60 / coalesce(st.overtime_round, 30)) * coalesce(st.overtime_round, 30)) * interval '1 minute'
+           else cout end e1 from ent2
   ), ent4 as (
     select ent3.*, greatest(s1, e1) e2 from ent3
   ), sh1 as (

@@ -980,10 +980,20 @@ select t_ok(not exists (select 1 from team_costs('2027-03-01', '2027-03-07') whe
 reset role;
 insert into shifts (employee_id, date, start_time, end_time, position, published) values ('a0000000-0000-0000-0000-000000000003', '2027-03-10', '14:00', '22:00', 'Bediening', true);
 insert into time_entries (employee_id, clock_in, clock_out, status, overtime_status) values
-  ('a0000000-0000-0000-0000-000000000003', timestamptz '2027-03-10 13:48 Europe/Amsterdam', timestamptz '2027-03-10 23:30 Europe/Amsterdam', 'approved', 'approved');
+  ('a0000000-0000-0000-0000-000000000003', timestamptz '2027-03-10 13:48 Europe/Amsterdam', timestamptz '2027-03-10 23:40 Europe/Amsterdam', 'approved', 'approved');
 set role authenticated; select as_user(4);
 -- overuren goedgekeurd: te vroeg inklokken telt toch niet → 14:00–23:30 = 9,5 u − 30 min = 9 u × 20 × 1,35 = 243
-select t_ok((select hours = 9 and cost = 243.00 from team_costs('2027-03-08', '2027-03-14') where date = '2027-03-10' and kind = 'work'), 'te vroeg inklokken telt niet, ook niet met overuren');
+select t_ok((select hours = 9 and cost = 243.00 from team_costs('2027-03-08', '2027-03-14') where date = '2027-03-10' and kind = 'work'), 'te vroeg inklokken telt niet, uitklokken 23:40 telt als 23:30');
+reset role; update settings set overtime_round = 15 where id = 1; set role authenticated; select as_user(4);
+select t_ok((select hours = 9 from team_costs('2027-03-08', '2027-03-14') where date = '2027-03-10' and kind = 'work'), 'per kwartier: 23:40 telt als 23:30');
+reset role; update settings set overtime_round = 0 where id = 1; set role authenticated; select as_user(4);
+select t_ok((select hours = 9.17 from team_costs('2027-03-08', '2027-03-14') where date = '2027-03-10' and kind = 'work'), 'niet afronden: 23:40 telt mee');
+reset role; update settings set overtime_round = 30 where id = 1; set role authenticated; select as_user(4);
+update settings set overtime_round = 15 where id = 1;
+reset role;
+select t_ok((select overtime_round = 30 from settings where id = 1), 'shiftleader wijzigt de afronding niet');
+select t_fails($q$update settings set overtime_round = 7 where id = 1$q$, 'alleen 0, 15 of 30 minuten');
+set role authenticated; select as_user(4);
 select t_fails($q$select * from team_costs('2027-01-01', '2027-12-31')$q$, 'periode van een jaar wordt geweigerd');
 select t_ok((select count(*) = 0 from employee_private where employee_id <> 'a0000000-0000-0000-0000-000000000004'), 'shiftleader ziet geen lonen van anderen');
 insert into revenue (date, forecast) values ('2027-03-03', 500) on conflict (date) do update set forecast = excluded.forecast;

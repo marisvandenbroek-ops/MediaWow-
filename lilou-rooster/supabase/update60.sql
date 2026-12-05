@@ -2,10 +2,17 @@
 -- team_costs() rekent op de server de personeelskosten uit, per dag en per functie, gepland en gewerkt.
 -- Uurlonen verlaten de database niet; alleen totalen. Zelfde regels als de app (costOf, loonkosten, paidSpan):
 -- standaardpauze, avond/nacht/zondag/feestdag-toeslag (hoogste telt), vakantiegeld, werkgeverslasten,
--- planning is leidend (vroeg inklokken telt nooit, laat uitklokken alleen met goedgekeurde overuren).
+-- planning is leidend (vroeg inklokken telt nooit, laat uitklokken alleen met goedgekeurde overuren,
+-- naar beneden afgerond op hele halve uren of kwartieren).
 -- Shiftleaders mogen ook de omzet zien en invullen.
 
 drop function if exists public.plan_labor_pct(date, date);
+
+-- goedgekeurde overuren naar beneden afronden op hele blokken (0 = niet afronden)
+alter table public.settings add column if not exists overtime_round int not null default 30;
+alter table public.settings drop constraint if exists settings_overtime_round_check;
+alter table public.settings add constraint settings_overtime_round_check check (overtime_round in (0, 15, 30));
+
 
 create or replace function public.nl_feestdag(d date)
 returns boolean language plpgsql immutable as $$
@@ -62,7 +69,10 @@ begin
     from ent
   ), ent3 as (
     select ent2.*, case when lead and cin < ps then ps else cin end s1,
-      case when lead and cout > pe and not coalesce(ot, false) then pe else cout end e1 from ent2
+      case when lead and cout > pe and not coalesce(ot, false) then pe
+           when lead and cout > pe and coalesce(st.overtime_round, 30) > 0
+             then pe + (floor(extract(epoch from cout - pe) / 60 / coalesce(st.overtime_round, 30)) * coalesce(st.overtime_round, 30)) * interval '1 minute'
+           else cout end e1 from ent2
   ), ent4 as (
     select ent3.*, greatest(s1, e1) e2 from ent3
   ), sh1 as (
