@@ -1,0 +1,67 @@
+<!doctype html><html><head><meta charset="utf-8">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bodoni+Moda:opsz,wght@6..96,400;6..96,500&family=Instrument+Serif:ital@0;1&family=JetBrains+Mono:wght@500&display=swap">
+<style>
+*{margin:0;padding:0;box-sizing:border-box}
+html,body{width:1080px;height:1920px;overflow:hidden;background:#2a0a0f}
+#stage{position:absolute;inset:0;transform-origin:50% 50%}
+.card{position:absolute;inset:0;background:#F1EBDF;color:#3E0F16}
+.frame{position:absolute;left:190px;top:450px;width:700px;height:1020px}
+.card::before{content:'';position:absolute;inset:0;background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='300' height='300'%3E%3Cfilter id='n'%3E%3CfeTurbulence baseFrequency='.9' numOctaves='2'/%3E%3CfeColorMatrix values='0 0 0 0 .3 0 0 0 0 .2 0 0 0 0 .1 0 0 0 .08 0'/%3E%3C/filter%3E%3Crect width='300' height='300' filter='url(%23n)'/%3E%3C/svg%3E")}
+.lace{position:absolute;inset:34px;border:2px solid #3E0F16}
+.lace2{position:absolute;inset:44px;border:1px solid rgba(62,15,22,.5)}
+.dots{position:absolute;inset:18px;border:5px dotted #3E0F16}
+.in{position:absolute;inset:70px 60px;display:flex;flex-direction:column;align-items:center;text-align:center}
+.mast{font:500 70px/1 'Bodoni Moda';letter-spacing:.06em;margin-top:40px}
+.mono{font:500 21px 'JetBrains Mono';letter-spacing:.18em;text-transform:uppercase}
+.big{font:italic 400 136px/.88 'Instrument Serif';letter-spacing:-.03em;margin-top:70px}
+.rule{width:120px;height:1px;background:#3E0F16;margin:50px 0 30px}
+.sub{font:400 40px/1.15 'Instrument Serif';max-width:520px}
+.foot{position:absolute;bottom:20px;left:0;right:0}
+svg#paper{position:absolute;inset:0}
+.ptext{position:absolute;left:0;right:0;top:860px;text-align:center;color:#EDEAE4;font:italic 400 92px/1 'Instrument Serif'}
+.ptop{position:absolute;left:0;right:0;top:120px;text-align:center;color:rgba(237,234,228,.75)}
+</style></head><body><div id="stage">
+<div class="card"><div class="frame"><div class="dots"></div><div class="lace"></div><div class="lace2"></div>
+<div class="in"><p class="mono">N°01 · The website issue</p><p class="mast">MEDIAWOW</p>
+<p class="big">Pak je<br>nieuwe<br>website uit.</p><div class="rule"></div>
+<p class="sub">Webdesign &amp; branding voor ondernemers die gezien willen worden.</p>
+<p class="mono foot">Start januari 2027 · mediawow.nl</p></div></div></div>
+<svg id="paper" width="1080" height="1920" viewBox="0 0 1080 1920">
+<defs>
+<filter id="tex"><feTurbulence type="fractalNoise" baseFrequency=".75" numOctaves="3" seed="4"/><feColorMatrix values="0 0 0 0 1 0 0 0 0 1 0 0 0 0 1 0 0 0 .07 0"/><feComposite in2="SourceGraphic" operator="in"/><feBlend in="SourceGraphic" mode="screen"/></filter>
+<filter id="fib"><feTurbulence type="fractalNoise" baseFrequency=".09" numOctaves="2" seed="9"/><feDisplacementMap in="SourceGraphic" scale="10"/></filter>
+<filter id="sh" x="-10%" y="-10%" width="120%" height="120%"><feDropShadow dx="0" dy="10" stdDeviation="14" flood-color="#000" flood-opacity=".55"/></filter>
+<radialGradient id="lit" cx="40%" cy="30%" r="90%"><stop offset="0" stop-color="#7a2331"/><stop offset=".55" stop-color="#4a121b"/><stop offset="1" stop-color="#25080c"/></radialGradient>
+<mask id="mA"><rect width="1080" height="1920" fill="#fff"/><path id="hA" fill="#000"/></mask>
+<mask id="mB"><rect width="1080" height="1920" fill="#fff"/><path id="hB" fill="#000"/></mask>
+</defs>
+<g filter="url(#sh)">
+<rect width="1080" height="1920" fill="#e9d9cf" mask="url(#mB)" filter="url(#fib)"/>
+<rect width="1080" height="1920" fill="url(#lit)" mask="url(#mA)" filter="url(#tex)"/>
+</g></svg>
+<p class="ptop mono" id="pt">MediaWow · N°01</p>
+<p class="ptext" id="px">Er zit iets<br>moois in.</p>
+</div>
+<script>
+function rng(s){return()=>{s=(s*16807)%2147483647;return s/2147483647}}
+const N=220,r1=rng(7),r2=rng(13),j1=[],j2=[];
+for(let i=0;i<N;i++){j1.push(r1());j2.push(r2())}
+function sm(a){const o=[];for(let i=0;i<N;i++){o.push((a[(i-1+N)%N]+2*a[i]+a[(i+1)%N])/4)}return o}
+const s1=sm(j1),s2=sm(j2);
+const cx=540,cy=960;
+function path(rx,ry,arr,k,seed){let d='';for(let i=0;i<N;i++){const th=i/N*2*Math.PI;
+const low=Math.sin(th*3+seed)*.05+Math.sin(th*5+seed*2)*.03;const hf=(arr[i]-.5)*Math.min(26,6+rx*.05)+(j2[(i*13+seed*7|0)%N]-.5)*8;
+const x=cx+Math.cos(th)*(rx*(1+low)*k+hf),y=cy+Math.sin(th)*(ry*(1+low)*k+hf);d+=(i?'L':'M')+x.toFixed(1)+' '+y.toFixed(1)}return d+'Z'}
+const E=t=>1-Math.pow(1-Math.min(Math.max(t,0),1),3);
+// tear stages: [start,end,rx,ry]
+const S=[[0,0,0,0],[1.0,1.25,14,150],[1.9,2.2,170,400],[2.9,3.3,480,760]];
+function size(t){let rx=0,ry=0;for(let i=1;i<S.length;i++){const[a,b,x,y]=S[i];const[,,px,py]=S[i-1];if(t>=a){const e=E((t-a)/(b-a));rx=px+(x-px)*e;ry=py+(y-py)*e}}return[rx,ry]}
+window.render=function(t){const[rx,ry]=size(t);
+if(rx<=0){hA.setAttribute('d','');hB.setAttribute('d','')}else{
+hA.setAttribute('d',path(rx,ry,j1,1.0,1));hB.setAttribute('d',path(rx,ry,s2,0.965,2))}
+let shake=0;for(const[a]of S.slice(1)){const d=t-a;if(d>0&&d<.25)shake+=Math.sin(d*90)*6*(1-d/.25)}
+const z=1+0.06*E((t-3.2)/7)+ (t<1?0.02*t:0.02);
+stage.style.transform=`translate(${shake}px,${shake*.4}px) scale(${z})`;
+const f=Math.max(0,1-(t-1.9)/0.4);px.style.opacity=f;pt.style.opacity=f;px.style.transform=`translateY(${(1-f)*-30}px)`}
+render(0)
+</script></body></html>
