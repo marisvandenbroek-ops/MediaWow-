@@ -989,6 +989,14 @@ select t_ok((select hours = 9 from team_costs('2027-03-08', '2027-03-14') where 
 reset role; update settings set overtime_round = 0 where id = 1; set role authenticated; select as_user(4);
 select t_ok((select hours = 9.17 from team_costs('2027-03-08', '2027-03-14') where date = '2027-03-10' and kind = 'work'), 'niet afronden: 23:40 telt mee');
 reset role; update settings set overtime_round = 30 where id = 1; set role authenticated; select as_user(4);
+reset role;
+insert into shifts (employee_id, date, start_time, end_time, position, published) values ('a0000000-0000-0000-0000-000000000003', '2027-03-12', '00:00', '06:00', 'Keuken', true);
+insert into time_entries (employee_id, clock_in, clock_out, status) values
+  ('a0000000-0000-0000-0000-000000000003', timestamptz '2027-03-11 23:50 Europe/Amsterdam', timestamptz '2027-03-12 06:00 Europe/Amsterdam', 'approved');
+set role authenticated; select as_user(4);
+-- dienst begint om 00:00, ingeklokt 23:50 de avond ervoor → 00:00–06:00 = 6 u − 30 min, op de dag van de dienst
+select t_ok((select hours = 5.5 from team_costs('2027-03-08', '2027-03-14') where date = '2027-03-12' and kind = 'work' and pos = 'Keuken'), 'dienst na middernacht: te vroeg inklokken telt niet');
+select t_ok(not exists (select 1 from team_costs('2027-03-08', '2027-03-14') where date = '2027-03-11' and kind = 'work'), 'dienst na middernacht: niets op de dag ervoor');
 update settings set overtime_round = 15 where id = 1;
 reset role;
 select t_ok((select overtime_round = 30 from settings where id = 1), 'shiftleader wijzigt de afronding niet');

@@ -55,7 +55,7 @@ begin
       case when t.break_set or t.break_minutes > 0 then t.break_minutes end brk_given,
       (select s from public.shifts s
         where s.employee_id = t.employee_id and s.published
-          and s.date in ((t.clock_in at time zone tz)::date, (t.clock_in at time zone tz)::date - 1)
+          and s.date in ((t.clock_in at time zone tz)::date, (t.clock_in at time zone tz)::date - 1, (t.clock_in at time zone tz)::date + 1)
           and t.clock_in >= ((s.date + s.start_time) at time zone tz) - interval '3 hours'
           and t.clock_in <= ((s.date + s.end_time + case when s.end_time <= s.start_time then interval '1 day' else interval '0' end) at time zone tz)
         order by abs(extract(epoch from t.clock_in - ((s.date + s.start_time) at time zone tz))) limit 1) sh
@@ -78,7 +78,7 @@ begin
   ), sh1 as (
     select k, sid, emp, d, p, st0, en0, brk, fe from sh0
     union all
-    select 'work', e.id::text, e.emp, (e.cin at time zone tz)::date,
+    select 'work', e.id::text, e.emp, (e.s1 at time zone tz)::date,
       coalesce(nullif((e.sh).position, ''), em.position, 'Overig'),
       hm_min(to_char(e.s1 at time zone tz, 'HH24:MI')), hm_min(to_char(e.e2 at time zone tz, 'HH24:MI')),
       coalesce(e.brk_given, case when extract(epoch from e.e2 - e.s1) / 3600 > 10 then 45 when extract(epoch from e.e2 - e.s1) / 3600 > 5.5 then 30 else 0 end),
@@ -121,6 +121,17 @@ end $$;
 
 revoke all on function public.team_costs(date, date) from public, anon;
 grant execute on function public.team_costs(date, date) to authenticated;
+
+-- koppeling aan de dienst: ook een dienst die net na middernacht begint (ingeklokt vóór 0:00)
+create or replace function public.entry_shift(e public.time_entries) returns public.shifts
+language sql stable security definer set search_path = public as $$
+  select x.* from public.shifts x
+   where x.employee_id = e.employee_id and x.published
+     and x.date between (e.clock_in at time zone 'Europe/Amsterdam')::date - 1 and (e.clock_in at time zone 'Europe/Amsterdam')::date + 1
+     and e.clock_in between public.shift_start_ts(x) - interval '3 hours' and public.shift_end_ts(x)
+   order by abs(extract(epoch from (public.shift_start_ts(x) - e.clock_in))) limit 1
+$$;
+revoke execute on function public.entry_shift(public.time_entries) from public, anon, authenticated;
 
 -- omzet: directie en shiftleaders
 drop policy if exists revenue_mgr on public.revenue;
