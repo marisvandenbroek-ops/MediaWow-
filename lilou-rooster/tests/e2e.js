@@ -488,12 +488,24 @@ async function test(name, fn) {
   await test('planning: omzetregel alleen voor de directie', async () => {
     await tab(shared, 'planning'); await shared.click('[data-act=today]'); await shared.click('[data-pv=grid]').catch(() => {});
     await shared.waitForSelector('tr.moneyrow [data-rev]');
+    await setDemoDb(shared, `const d = db.employees.find(x => x.name === 'Daan Jansen'); d.role = 'planner'; d.plan_mode = 'ja'; d.active = true;`);
     const p = watch(await browser.newPage({ viewport: { width: 1360, height: 900 } }));
     await p.goto(URL + '#personeel'); await p.waitForSelector('[data-demo]');
     await p.evaluate(s => localStorage.setItem(s.k, JSON.stringify(s.db)), await demoDb(shared));
     await p.reload(); await p.waitForSelector('[data-demo]'); await login(p, 'Daan');   // shiftleader (eerder ingesteld)
     await tab(p, 'planning'); await p.waitForSelector('table.grid');
-    assert.ok(!(await p.$('tr.moneyrow')), 'shiftleader ziet omzet');
+    // shiftleader ziet alleen het percentage personeelskosten, geen bedragen of omzet
+    assert.ok(!(await p.$('tr.moneyrow [data-rev]')), 'shiftleader kan omzet zien of invullen');
+    await p.waitForSelector('tr.moneyrow .lpct', { timeout: 5000 }).catch(async () => { throw new Error('geen kostenrij; ' + (await p.$$eval('tr', t => t.map(x => x.className).join(',')))); });
+    await p.click('[data-act=today]').catch(() => {}); await p.waitForSelector('tr.moneyrow .lpct .kp');
+    const mrow = await p.textContent('tr.moneyrow');
+    assert.ok(/\d+%/.test(mrow) && !/€/.test(mrow), 'shiftleader ziet geen percentage of wel bedragen: ' + mrow);
+    const pctDemo = await p.evaluate(() => [...document.querySelectorAll('tr.moneyrow .lpct .kp')].map(b => b.textContent));
+    assert.ok(pctDemo.length > 0, 'geen percentages');
+    await p.evaluate(() => localStorage.setItem('lilou-lang', 'en')); await p.reload(); await p.waitForSelector('#view > *', { state: 'attached' }); await p.evaluate(() => document.querySelectorAll('dialog[open]').forEach(d => d.close())); await tab(p, 'planning'); await p.waitForSelector('tr.moneyrow .lpct .kp'); await p.waitForTimeout(400);
+    const enRow = await p.textContent('tr.moneyrow');
+    assert.ok(/Staff costs/.test(enRow) && !/Personeelskosten|omzet|doel|geen/.test(enRow), 'Nederlands in de kostenrij (EN): ' + enRow);
+    await p.evaluate(() => localStorage.setItem('lilou-lang', 'nl'));
     assert.ok(!(await p.$('[data-tab=overzicht]')), 'shiftleader ziet het overzicht');
     await p.close(); pages.splice(pages.indexOf(p), 1);
   });

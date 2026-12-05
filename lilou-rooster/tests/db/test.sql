@@ -954,5 +954,28 @@ select t_ok((select name_en = 'Opening – floor' from checklists where name = '
 \echo '== Update 59: kaart met pdf eronder'
 select t_ok((select column_default = 'false' and is_nullable = 'NO' from information_schema.columns where table_name = 'menu_cards' and column_name = 'show_pdf'), 'kolom show_pdf ontbreekt');
 select t_ok((select count(*) = 1 and bool_and(show_pdf) and min(jsonb_array_length(items)) = 14 from menu_cards where file_path = 'static:kaarten/Lilou-kaasplateau-team.pdf'), 'kaasplateau-kaart ontbreekt of staat er dubbel');
+
+\echo '== Update 60: personeelskosten-% voor shiftleaders'
+reset role;
+update settings set pct_avond = 0, pct_nacht = 25, pct_zondag = 0, pct_feestdag = 50, pct_vakantiegeld = 8, pct_werkgever = 25, goal_labor_pct = 30, toeslag_windows = null where id = 1;
+update employees set role = 'planner', active = true where id = 'a0000000-0000-0000-0000-000000000004';
+update employees set role = 'staff' where id = 'a0000000-0000-0000-0000-000000000003';
+insert into employee_private (employee_id, hourly_wage) values ('a0000000-0000-0000-0000-000000000003', 20) on conflict (employee_id) do update set hourly_wage = 20;
+insert into shifts (employee_id, date, start_time, end_time) values
+  ('a0000000-0000-0000-0000-000000000003', '2027-03-03', '12:00', '18:00'),
+  ('a0000000-0000-0000-0000-000000000003', '2027-03-29', '18:00', '22:00');
+insert into revenue (date, forecast) values ('2027-03-03', 500), ('2027-03-29', 1000), ('2027-03-04', 800) on conflict (date) do update set forecast = excluded.forecast;
+set role authenticated; select as_user(4);
+-- 6 uur met 30 min pauze: 20 × 5,5 = 110 × 1,08 × 1,25 = 148,50 op 500 omzet = 30%
+select t_ok((select pct = 30 and goal = 30 from plan_labor_pct('2027-03-01', '2027-03-07') where date = '2027-03-03'), 'shiftleader ziet 30% op een gewone dag');
+-- 2e Paasdag: 4 uur + 50% toeslag = 120 × 1,35 = 162 op 1000 = 16%
+select t_ok((select pct = 16 from plan_labor_pct('2027-03-29', '2027-03-29')), 'feestdagtoeslag telt mee');
+select t_ok((select pct = 0 from plan_labor_pct('2027-03-01', '2027-03-07') where date = '2027-03-04'), 'dag zonder diensten is 0%');
+select t_ok((select count(*) = 3 from plan_labor_pct('2027-03-01', '2027-03-31')), 'alleen dagen met omzetverwachting');
+select t_fails($q$select * from plan_labor_pct('2027-01-01', '2027-12-31')$q$, 'periode van een jaar wordt geweigerd');
+select t_ok((select count(*) = 0 from employee_private), 'shiftleader ziet geen lonen');
+select as_user(3);
+select t_fails($q$select * from plan_labor_pct('2027-03-01', '2027-03-07')$q$, 'medewerker ziet geen personeelskosten');
+reset role;
 \echo ''
 \echo 'ALLE DATABASETESTS GESLAAGD'
