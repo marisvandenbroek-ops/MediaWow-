@@ -2360,3 +2360,13 @@ table.grid .chip.afd.concept { background: var(--surface); border-style: dashed;
 .champ .ch-extra-note { display: block; text-align: center; color: var(--muted); font-size: 13px; margin-top: 6px; }
 /* grotere tikvlakken */
 .page-head.greet.center .head-actions .btn { height: 44px; }
+
+/* Uren & export: één hoofd-export, de rest ingeklapt */
+.moreexp { margin-top: 14px; }
+.moreexp > summary { cursor: pointer; font-weight: 600; padding: 10px 0; }
+.export.main { border-color: var(--accent); }
+/* Klokken (shiftleader): wacht op de directie */
+.waitmgr { margin-top: 18px; }
+.waitmgr > summary { cursor: pointer; font-weight: 600; padding: 10px 0; color: var(--muted); }
+/* 'Ja, tot …' bij uitklokken */
+.otchoice input[type=time] { font: inherit; padding: 2px 6px; border: 1px solid var(--line-strong); border-radius: 8px; background: var(--surface); color: var(--text); }
