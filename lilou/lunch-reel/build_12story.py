@@ -14,7 +14,7 @@ BEAT = 60 / 123
 T2 = 2 * BEAT
 SHOTS = [  # (bron, start, tijd)
     ('foto/dbx-04.mp4', 2.0, '11:56'),   # tafel dekken
-    ('foto/dbx-05.mp4', 1.3, '11:57'),   # glas poetsen
+    ('foto/12-cappuccino.jpg', 0.42, '11:57'),  # cappuccino van knolselderij (foto 12 O'Clock)
     ('foto/dbx-07.mp4', 4.6, '11:58'),   # tartaar opmaken aan de pass
     ('foto/12-paling.jpg', 0.5, '11:59'),  # toast met gerookte paling (foto 12 O'Clock)
 ]
