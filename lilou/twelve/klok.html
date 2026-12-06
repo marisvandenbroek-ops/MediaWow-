@@ -1,0 +1,33 @@
+<!doctype html><html lang="nl"><head><meta charset="utf-8">
+<!-- LILOU: Le 12 O'Clock als klok, 1080x1350 (4:5). Render: node render.js -->
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:opsz,wght@9..40,300;9..40,400;9..40,500;9..40,600&display=block" rel="stylesheet">
+<style>
+@font-face{font-family:Vonca;src:url(../lunch-reel/fonts/Vonca-Light.woff) format('woff');font-weight:300}
+*{margin:0;padding:0;box-sizing:border-box}
+html,body{width:1080px;height:1350px;overflow:hidden;background:#17110E;color:#FFFDF8}
+.cap{position:absolute;left:0;right:0;text-align:center;font-family:'DM Sans';font-weight:600;font-size:22px;letter-spacing:.4em;text-transform:uppercase}
+</style></head><body>
+<img src="logo-o-terra.png" style="position:absolute;left:497px;top:62px;width:86px">
+<div class="cap" style="top:172px;color:#E3AC90">Lunch · woensdag t/m zondag</div>
+<div style="position:absolute;left:0;right:0;top:215px;text-align:center;font-family:Vonca;font-weight:300;font-size:118px;line-height:1;letter-spacing:-.02em">Le 12 O’Clock</div>
+<svg id="k" style="position:absolute;left:90px;top:380px" width="900" height="900" viewBox="-450 -450 900 900"></svg>
+<div class="cap" style="top:1282px;font-size:20px;color:rgba(255,253,248,.7)">Reserveer via lilou-ede.nl</div>
+<script>
+const g=document.getElementById('k');
+const G=[['Toast','met gerookte paling'],['Steak','tartare'],['Cappuccino','van knolselderij'],['Salade','César']];
+let s='<circle r="440" fill="none" stroke="rgba(255,253,248,.18)" stroke-width="1.5"/>';
+for(let i=0;i<60;i++){const a=i*6*Math.PI/180,l=i%5?10:22,r=440;
+ s+=`<line x1="${(r-l)*Math.sin(a)}" y1="${-(r-l)*Math.cos(a)}" x2="${(r-2)*Math.sin(a)}" y2="${-(r-2)*Math.cos(a)}" stroke="${i%15?'rgba(255,253,248,.35)':'#E3AC90'}" stroke-width="${i%5?1.5:2.5}"/>`;}
+const pos=[[0,-300],[300,0],[0,300],[-300,0]], uur=['XII','III','VI','IX'];
+G.forEach(([a,b],i)=>{const [x,y]=pos[i];
+ s+=`<text x="${x}" y="${y-58}" text-anchor="middle" font-family="DM Sans" font-weight="600" font-size="17" letter-spacing="5" fill="#E3AC90">${uur[i]}</text>`;
+ s+=`<text x="${x}" y="${y+8}" text-anchor="middle" font-family="Vonca" font-weight="300" font-size="54" fill="#FFFDF8">${a}</text>`;
+ s+=`<text x="${x}" y="${y+46}" text-anchor="middle" font-family="DM Sans" font-weight="400" font-size="22" fill="rgba(255,253,248,.7)">${b}</text>`;});
+// wijzers op twaalf uur
+s+='<line x1="0" y1="0" x2="0" y2="-200" stroke="#E3AC90" stroke-width="5" stroke-linecap="round"/>';
+s+='<line x1="0" y1="0" x2="0" y2="-150" stroke="#FFFDF8" stroke-width="9" stroke-linecap="round"/>';
+s+='<circle r="12" fill="#8F2509" stroke="#E3AC90" stroke-width="2"/>';
+s+='<text x="0" y="92" text-anchor="middle" font-family="DM Sans" font-weight="600" font-size="17" letter-spacing="5" fill="rgba(255,253,248,.6)">VIER KLASSIEKERS</text>';
+s+='<text x="0" y="150" text-anchor="middle" font-family="DM Sans" font-weight="300" font-size="50" fill="#FFFDF8">€ 32,50</text>';
+g.innerHTML=s;
+</script></body></html>
