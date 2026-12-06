@@ -3145,8 +3145,8 @@ async function viewDashboard(el) {
     <div class="dash2">
       <section class="card pad">
         <h2>${S.dashWeek.getTime() === mondayOf(new Date()).getTime() ? 'Deze week' : esc(wl.title)}</h2>
-        <div class="pw"><div><small>Gepland</small><b>${fmtH(P.hours)}</b><span class="muted small">${euro0(P.cost)}</span></div>
-          <div><small>Gewerkt</small><b>${fmtH(W.hours)}</b><span class="muted small">${plannedSoFar ? Math.round(workedSoFar / plannedSoFar * 100) + '% van gepland tot vandaag' : ''}</span></div>
+        <div class="pw"><div><small>Gepland</small><b>${fmtH(P.hours).replace('\u00a0u\u00a0', '\u00a0u ')}</b><span class="muted small">${euro0(P.cost)}</span></div>
+          <div><small>Gewerkt</small><b>${fmtH(W.hours).replace('\u00a0u\u00a0', '\u00a0u ')}</b><span class="muted small">${plannedSoFar ? Math.round(workedSoFar / plannedSoFar * 100) + '% van gepland tot vandaag' : ''}</span></div>
           <div><small>Nu ingeklokt</small><b>${inNow.length}</b><span class="muted small">${esc(inNow.slice(0, 3).map(x => (byId[x.employee_id]?.name || '').split(' ')[0]).join(', '))}</span></div></div>
       </section>
     </div>

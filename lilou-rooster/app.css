@@ -2379,3 +2379,7 @@ table.grid .chip.afd.concept { background: var(--surface); border-style: dashed;
 @keyframes chpulse { 0%, 100% { box-shadow: 0 0 0 0 rgba(145, 37, 8, .45); } 50% { box-shadow: 0 0 0 8px rgba(145, 37, 8, 0); } }
 .ch-pulse { animation: chpulse 1.8s ease-in-out infinite; }
 @media (prefers-reduced-motion: reduce) { .ch-pulse { animation: none; } }
+
+/* Overzicht 'Deze week': grote getallen passen op de telefoon (uren en minuten op twee regels) */
+.pw b { line-height: 1.15; }
+@media (max-width: 560px) { .pw { gap: 10px; } .pw b { font-size: 19px; } }
