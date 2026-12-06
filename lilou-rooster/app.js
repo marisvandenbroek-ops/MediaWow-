@@ -6528,7 +6528,7 @@ const EN_RX = [
   // directie- en shiftleaderschermen
   [/^(\d+) (?:mensen|persoon|personen) werk(?:en|t) vandaag$/, (m, n) => `${n} ${n === '1' ? 'person' : 'people'} working today`], [/^Morgen · (\d+) diensten$/, 'Tomorrow · $1 shifts'], [/^Nog niet ingeklokt: (.*)$/, 'Not clocked in yet: $1'],
   [/^(\d+) ingeklokt$/, '$1 clocked in'], [/^Opening: (\d+) van (\d+) lijsten af$/, 'Opening: $1 of $2 checklists done'], [/^Sluiting en dag: (\d+) van (\d+) af$/, 'Closing and day: $1 of $2 done'],
-  [/^Alle?s? \((\d+)\)$/, 'All ($1)'], [/^(.+) · gelezen door (\d+) van (\d+)$/, (m, d, a, b) => `${enDate(d)} · read by ${a} of ${b}`], [/^Kosten € ?(.*)$/, 'Costs € $1'], [/^in (\d+) (?:week|weken) \(wk (\d+)\)$/, (m, n, w) => `in ${n} week${n === '1' ? '' : 's'} (wk ${w})`],
+  [/^Alle?s? \((\d+)\)$/, 'All ($1)'], [/^(.+) · gelezen door (\d+) van (\d+)$/, (m, d, a, b) => `${enDate(d)} · read by ${a} of ${b}`], [/^Kosten € ?(.*)$/, 'Costs € $1'], [/^Kosten —$/, 'Costs —'], [/^in (\d+) (?:week|weken) \(wk (\d+)\)$/, (m, n, w) => `in ${n} week${n === '1' ? '' : 's'} (wk ${w})`],
   [/^(.+) · (\d+) aanmelding(?:en)?$/, (m, a, n) => `${tr1(a) ?? a} · ${n} sign-up${n === '1' ? '' : 's'}`], [/^(\d+(?:,\d+)?) u totaal$/, '$1 h total'], [/^(.+): vrije dag$/, '$1: day off'], [/^(.+): niet beschikbaar$/, '$1: not available'],
   [/^✓ (\d+) zonder afwijking goedkeuren$/, '✓ Approve $1 without deviations'], [/^(.+) · (\d+) min pauze ·$/, (m, a, b) => `${tr1(a) ?? a} · ${b} min break ·`], [/^(.+) · volgens planning$/, (m, a) => `${tr1(a) ?? a} · as scheduled`],
   [/^Uitgeklokt buiten locatie · (\d+) m$/, 'Clocked out away from work · $1 m'], [/^Ingeklokt buiten locatie · (\d+) m$/, 'Clocked in away from work · $1 m'],
