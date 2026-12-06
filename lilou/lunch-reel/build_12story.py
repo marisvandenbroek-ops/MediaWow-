@@ -45,14 +45,26 @@ await p.screenshot({{path:'{out}',omitBackground:true}});await b.close();}})()""
     os.remove(f)
 
 
+def clip(src, val, dur, out):
+    """Video via build_bellen; foto's met een vloeiende zoom (berekend op 3x resolutie, dus geen verspringen)."""
+    if src.endswith(('.mp4', '.mov')):
+        return b.shot_clip_full(src, val, dur, out)
+    n = round(dur * 30)
+    vf = (f"scale='if(gt(a,9/16),-2,3240)':'if(gt(a,9/16),5760,-2)':flags=lanczos,"
+          f"crop=3240:5760:'(iw-3240)*{val}':'(ih-5760)/2',"
+          f"zoompan=z='1+0.05*on/{n}':x='iw/2-iw/zoom/2':y='ih/2-ih/zoom/2':d={n}:s=1080x1920:fps=30")
+    subprocess.run(['ffmpeg', '-v', 'error', '-y', '-i', os.path.join(HERE, src), '-vf', vf, '-frames:v', str(n),
+                    '-c:v', 'libx264', '-crf', '16', '-pix_fmt', 'yuv420p', '-r', '30', out], check=True)
+
+
 def main():
     os.makedirs(TMP, exist_ok=True)
     b.set_full()
     parts = []
     for i, (src, start, tijd) in enumerate(SHOTS):
-        clip = os.path.join(TMP, f'shot{i}.mp4')
-        b.shot_clip_full(src, start, T2, clip)
-        parts.append(clip)
+        clip_out = os.path.join(TMP, f'shot{i}.mp4')
+        clip(src, start, T2, clip_out)
+        parts.append(clip_out)
         png(f'''<div style="position:absolute;inset:0;background:linear-gradient(180deg,rgba(23,17,14,.65) 0%,rgba(23,17,14,.35) 30%,rgba(23,17,14,0) 45%)"></div>
 <div class="cap" style="top:210px">LILOU · Zondag</div>
 <div class="v" style="top:300px;font-size:300px;letter-spacing:-.03em;text-shadow:0 6px 60px rgba(23,17,14,.6)">{tijd}</div>''',
@@ -76,7 +88,7 @@ def main():
                     '-vf', 'format=yuv420p,fps=30', '-c:v', 'libx264', '-crf', '16', '-r', '30', knal], check=True)
     parts.append(knal)
     slot = os.path.join(TMP, 'slot.mp4')
-    b.shot_clip_full(SLOT_SRC, SLOT_START, SLOT, slot)
+    clip(SLOT_SRC, SLOT_START, SLOT, slot)
     parts.append(slot)
     lst = os.path.join(TMP, 'list.txt')
     with open(lst, 'w') as f:
