@@ -25,7 +25,7 @@ T_SLOT = T_KNAL + KNAL
 END = round(T_SLOT + SLOT, 3)
 
 HEAD = '''<!doctype html><html><head><meta charset="utf-8">
-<link href="https://fonts.googleapis.com/css2?family=DM+Sans:opsz,wght@9..40,400;9..40,600&display=block" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:opsz,wght@9..40,400;9..40,500;9..40,600&display=block" rel="stylesheet">
 <style>@font-face{font-family:Vonca;src:url(fonts/Vonca-Light.woff) format('woff');font-weight:300}
 html,body{margin:0;width:1080px;height:1920px;overflow:hidden;background:transparent;color:#FFFDF8;text-align:center}
 .cap{position:absolute;left:0;right:0;font-family:'DM Sans';font-weight:600;font-size:27px;letter-spacing:.42em;text-transform:uppercase}
@@ -74,13 +74,13 @@ def main():
 <img src="../twelve/logo-o-ivory.png" style="position:absolute;left:494px;top:230px;width:92px">
 <div class="v" style="top:740px;font-size:380px;letter-spacing:-.03em">12:00</div>
 <div class="cap" style="top:1240px;color:#F3D9C8">Aan tafel</div>''', os.path.join(TMP, 'knal.png'))
-    png('''<div style="position:absolute;inset:0;background:linear-gradient(180deg,rgba(255,253,248,.96) 0%,rgba(255,253,248,.9) 17%,rgba(255,253,248,0) 30%,rgba(255,253,248,0) 74%,#FFFDF8 84%)"></div>
+    png('''<div style="position:absolute;inset:0;background:linear-gradient(180deg,rgba(255,253,248,.96) 0%,rgba(255,253,248,.9) 17%,rgba(255,253,248,0) 30%,rgba(255,253,248,0) 63%,rgba(255,253,248,.92) 71%,#FFFDF8 76%)"></div>
 <div style="position:absolute;left:0;right:0;top:150px;display:flex;justify-content:center;align-items:baseline;gap:22px;font-family:Vonca;font-weight:300;line-height:1;color:#17110E">
 <span style="font-size:80px">Le</span><span style="font-size:290px;color:#8F2509;letter-spacing:-.04em">12</span><span style="font-size:80px">O’Clock</span></div>
-<div class="cap" style="top:1560px;color:#8F2509">Vandaag vanaf 12:00</div>
-<div style="position:absolute;left:0;right:0;top:1610px;font-family:'DM Sans';font-size:36px;color:#17110E">Vier klassiekers · € 32,50</div>
-<div class="cap" style="top:1690px;font-size:25px;color:rgba(23,17,14,.75)">Reserveer hier</div>
-<svg style="position:absolute;left:526px;top:1732px" width="28" height="56" viewBox="0 0 28 56"><path d="M14 0V52M3 41L14 52L25 41" stroke="#8F2509" stroke-width="2" fill="none"/></svg>''',
+<div style="position:absolute;left:0;right:0;top:1390px;font-family:Vonca;font-weight:300;font-size:84px;line-height:1;color:#8F2509">Vandaag vanaf 12:00</div>
+<div style="position:absolute;left:0;right:0;top:1500px;font-family:'DM Sans';font-weight:500;font-size:46px;color:#17110E">Vier klassiekers · € 32,50</div>
+<div class="cap" style="top:1590px;font-size:31px;color:#17110E">Reserveer hier</div>
+<svg style="position:absolute;left:522px;top:1640px" width="36" height="64" viewBox="0 0 36 64"><path d="M18 0V60M5 47L18 60L31 47" stroke="#8F2509" stroke-width="3" fill="none"/></svg>''',
         os.path.join(TMP, 'slot.png'))
 
     knal = os.path.join(TMP, 'knal.mp4')
