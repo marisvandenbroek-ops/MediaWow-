@@ -1,0 +1,29 @@
+<!doctype html><html lang="nl"><head><meta charset="utf-8">
+<!-- LILOU: lunch vandaag, donkere tartaarfoto. #story (1080x1920) of #feed (1080x1350). Foto: lunch-reel/foto/12-tartaar-donker.png (niet in repo). -->
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:opsz,wght@9..40,400;9..40,500;9..40,600&display=block" rel="stylesheet">
+<style>
+@font-face{font-family:Vonca;src:url(../lunch-reel/fonts/Vonca-Light.woff) format('woff');font-weight:300}
+*{margin:0;padding:0;box-sizing:border-box}
+body{background:#17110E;color:#FFFDF8;overflow:hidden}
+.k{position:relative;overflow:hidden;background:url(../lunch-reel/foto/12-tartaar-donker.png) var(--fx) var(--fy)/cover no-repeat}
+.k::before{content:'';position:absolute;inset:0;background:linear-gradient(180deg,rgba(23,17,14,.55) 0%,rgba(23,17,14,.2) 30%,rgba(23,17,14,0) 42%,rgba(23,17,14,0) 72%,rgba(23,17,14,.75) 88%)}
+.c{position:absolute;left:0;right:0;text-align:center}
+.cap{font-family:'DM Sans';font-weight:600;letter-spacing:.42em;padding-left:.42em;text-transform:uppercase}
+.v{font-family:Vonca;font-weight:300;line-height:1}
+</style></head><body>
+<div id="story" class="k" hidden style="width:1080px;height:1920px;--fx:22%;--fy:60%">
+  <img class="c" src="logo-o-ivoor-900.png" style="left:498px;top:150px;width:84px">
+  <div class="c cap" style="top:290px;font-size:28px;color:#F3D9C8">Zondag · vandaag</div>
+  <div class="c v" style="top:350px;font-size:150px">Lunchen<br>bij LILOU?</div>
+  <div class="c cap" style="top:1660px;font-size:28px;color:#F3D9C8">Vanaf 12:00</div>
+  <div class="c" style="top:1708px;font-family:'DM Sans';font-weight:500;font-size:40px">Le 12 O’Clock · vier klassiekers € 32,50</div>
+</div>
+<div id="feed" class="k" hidden style="width:1080px;height:1350px;--fx:50%;--fy:85%">
+  <img class="c" src="logo-o-ivoor-900.png" style="left:504px;top:70px;width:72px">
+  <div class="c cap" style="top:180px;font-size:24px;color:#F3D9C8">Zondag · vandaag</div>
+  <div class="c v" style="top:228px;font-size:118px">Lunchen bij LILOU?</div>
+  <div class="c cap" style="top:1190px;font-size:24px;color:#F3D9C8">Vanaf 12:00</div>
+  <div class="c" style="top:1234px;font-family:'DM Sans';font-weight:500;font-size:36px">Le 12 O’Clock · vier klassiekers € 32,50</div>
+</div>
+<script>document.getElementById(location.hash.slice(1)).hidden=false</script>
+</body></html>
