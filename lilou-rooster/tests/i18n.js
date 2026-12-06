@@ -13,7 +13,20 @@ const T = ['Open diensten beschikbaar', '18 open diensten in week 1. Meld je aan
  'Registratie controleren', 'Sanne stond langer dan 16 uur ingeklokt zonder dienst.', 'Werktijd aangepast', 'Je doorgegeven tijd is overgenomen: 02-12 10:55–00:00.', 'Je hebt 4 nieuwe diensten. Tik om je rooster te bekijken.',
  'Dienst toegevoegd', '3 diensten vervallen', 'Er zijn 3 diensten van je uit het rooster gehaald. Tik om je rooster te bekijken.', '🐭 Ongedierte gemeld', 'Verlof intrekken?', 'Test wil vakantie 17-12 t/m 31-12 intrekken', 'Aanvraag afgewezen',
  'Nieuw rooster', '3 nieuwe diensten in je rooster (week 46)', 'Open dienst is van jou', 'Verlof ingetrokken', 'Vakantie 17-12 t/m 31-12 is ingetrokken. De uren staan weer op je saldo.', 'Aanvraag weer in behandeling', 'Vakantie 17-12 t/m 31-12 wordt opnieuw beoordeeld.', 'Nieuwe mededeling op het prikbord',
- '7 dec · nog leeg', 'Maandag', 'Nog niet doorgegeven', 'Eva van de Berg', 'Daan Jansen', 'Sanne Bakker'];
+ '7 dec · nog leeg', 'Maandag', 'Nog niet doorgegeven',
+ // controleronde Engels: menu, klokken, uren, kaart-pop-up, foutmeldingen, datums, getallen
+ 'Mijn account', 'Mijn profiel', 'Uitloggen', 'Geen dienst gepland', 'Je dienst is al voorbij', 'Nieuw op de kaart', 'is nieuw of bijgewerkt. Bekijk het voor je volgende dienst, met de allergenen.',
+ 'en 2 andere kaarten zijn nieuw of bijgewerkt. Bekijk het voor je volgende dienst, met de allergenen.', 'Bekijk de kaart', 'Wacht op de directie (3)', 'Je eigen uren en die van de directie keurt de directie goed.',
+ 'Meer exports (5)', 'Gewerkt (goedgekeurd)', 'Nog 2 registraties niet goedgekeurd; die tellen niet mee.', 'Naar Klokken', 'De 25 min overuren vallen weg door de afronding (30 min).',
+ 'Wil je de dienst van di 8 dec, 17:00 – 23:00 overnemen?', 'Gelukt. De dienst is van jou zodra de leiding het goedkeurt.', 'Gelukt. De dienst staat nu in jouw rooster.',
+ 'Je bent 2,1 km van de zaak. Klok je toch in? Schrijf erbij waarom; de directie controleert dit.', 'Diensten in het verleden past de directie aan.', 'Je eigen dienst van vandaag past de directie aan.',
+ 'Deze dienst is al geweest.', 'Je kunt je niet met terugwerkende kracht ziek melden. Neem contact op met de leiding.', 'Je bent al ingeklokt. Ververs de pagina.', 'Dit bestaat al. Ververs de pagina en probeer het opnieuw.',
+ 'Vul een tijd na 23:00 in, of kies Nee.', 'Gestopt om 23:40 (doorgegeven bij uitklokken)', 'Bij minder dan 3 mensen zie je geen bedrag (dan zou je iemands loon kunnen afleiden)',
+ 'Medewerkers, contracten en lonen', 'Gewerkte uren en export voor de salarisadministratie', '· ma 21 dec t/m zo 27 dec', 'Dagrapport · zaterdag 5 december', 'vanaf zo 6 dec',
+ 'Feestdagen in deze periode: 1e Kerstdag (vr 25 dec), Nieuwjaarsdag (vr 1 jan)', '17,5 dagen', '1 pers', '3 pers', 'Bediening ma', 'Lunch Keuken zo', 'Keuken verwijderen', 'Bar: 1 per zoveel gasten',
+ 'Afvinken: Back door locked', '5 u 30 min · Bediening · 1 aanmelding · Extra drukte verwacht', 'Kies een maat uit de lijst.', 'Bezig…', 'Vrij over', 'Gepland was 17:00 – 23:00',
+ 'Uren van de directie keurt de directie goed.', 'Ziekmelding (aangevraagd)', 'Je werkt die dag al 17:00–01:00.',
+ 'Eva van de Berg', 'Daan Jansen', 'Sanne Bakker'];
 let bad = 0;
 // half vertaald telt als fout: in de uitkomst mogen geen gewone Nederlandse woorden meer staan
 const NLW = /\b(je|jij|niet|van|het|een|wordt|zijn|staat|nog|om|bij|uit|naar|voor|met|dienst|diensten|uren|tik|bekijken|werken|aanvraag|ingetrokken|beoordeeld|vergeet|klokken)\b/i;
