@@ -89,6 +89,8 @@ function errMsg(e) {
   if (/should be at least (\d+) characters/i.test(m)) return 'Je wachtwoord moet minimaal ' + m.match(/at least (\d+)/i)[1] + ' tekens hebben.';
   if (/should be different from the old password/i.test(m)) return 'Kies een ander wachtwoord dan je huidige.';
   if (/rate limit|too many requests/i.test(m)) return 'Even te vaak geprobeerd. Wacht een paar minuten en probeer het opnieuw.';
+  if (/time_entries_one_open/.test(m)) return 'Je bent al ingeklokt. Ververs de pagina.';
+  if (/duplicate key/i.test(m)) return 'Dit bestaat al. Ververs de pagina en probeer het opnieuw.';
   return m;
 }
 
@@ -1388,6 +1390,10 @@ async function checkRules() {
     const [st, acks] = await Promise.all([store.settings(), store.rulesAcks()]);
     const v = st.rules_version || 1;
     if (acks.some(r => r.employee_id === S.me.id && r.version === v)) return;
+    // niet storen als iemand de app opent om in te klokken (dienst begint binnen anderhalf uur of loopt al)
+    const [busy, myToday] = await Promise.all([store.openEntries().catch(() => []), store.shifts(todayIso(), todayIso()).catch(() => [])]);
+    if (busy.some(e => e.employee_id === S.me.id)) return;
+    if (myToday.some(x => x.employee_id === S.me.id && (() => { const [a, b] = shiftWindow(x), n = Date.now(); return n >= a - 90 * 60e3 && n <= b; })())) return;
     try { localStorage.setItem(key, todayIso()); } catch (e) { /* geen opslag */ }
     if (document.querySelector('dialog[open]')) return;
     const news = RULES_NEWS[v];
@@ -1495,19 +1501,46 @@ function renderShell() {
     <header class="topbar"><div class="topbar-inner">
       <div class="brand">${CFG.logo ? `<div class="stack-brand"><img class="wordmark light" src="${esc(CFG.logo)}" alt="${esc(CFG.bedrijf)}"><img class="wordmark dark" src="${esc(CFG.logoDark || CFG.logo)}" alt="${esc(CFG.bedrijf)}"><div class="sub">Rooster · ${isMgr() ? 'Leiding' : S.me.role === 'planner' ? 'Shiftleader' : esc(S.me.position || 'Team')}</div></div>` : `<div class="logo">${letter}</div><div><strong>${esc(CFG.appName)}</strong><small>${isMgr() ? 'Leidinggevende' : esc(S.me.position || 'Medewerker')}</small></div>`}</div>
       <nav class="tabs" aria-label="Hoofdmenu">${tabsFor().map(([k, l]) => `<button class="tab" data-tab="${k}">${ICON[k === 'planning' && !canPlan() ? 'team' : k] || ''}<span class="tl">${l}</span><span class="ts">${l === 'Uren & export' ? 'Uren' : l === 'Mijn rooster' ? 'Rooster' : l}</span>${(isMgr() ? k === 'aanvragen' : k === 'diensten') ? '<span class="count hidden" data-count></span>' : ''}</button>`).join('')}<button class="tab tab-more" data-more aria-label="Meer" aria-haspopup="dialog"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="5" cy="12" r="1.2"/><circle cx="12" cy="12" r="1.2"/><circle cx="19" cy="12" r="1.2"/></svg><span class="tl">Meer</span><span class="ts">Meer</span></button></nav>
-      <div class="userbox"><div class="who"><strong>${esc(S.me.name)}</strong><small>${esc(S.me.email)}</small></div>${langFlag()}<button class="btn ghost icon bell" data-bell title="Meldingen" aria-label="Meldingen">${ICON.bell}<span class="ncount hidden" data-ncount></span></button>${isMgr() ? `<button class="btn ghost icon" data-gosettings title="Instellingen" aria-label="Instellingen">${ICON.settings}</button>` : ''}<button class="btn ghost icon" data-myprofile title="Mijn profiel" aria-label="Mijn profiel">${ico('user')}</button><button class="btn ghost icon" data-logout title="Uitloggen" aria-label="Uitloggen">${ICON.logout}</button></div>
+      <div class="userbox"><div class="who"><strong>${esc(S.me.name)}</strong><small>${esc(S.me.email)}</small></div>${langFlag()}<button class="btn ghost icon bell" data-bell title="Meldingen" aria-label="Meldingen">${ICON.bell}<span class="ncount hidden" data-ncount></span></button><button class="btn ghost icon" data-usermenu title="Mijn account" aria-label="Mijn account" aria-haspopup="menu" aria-expanded="false">${ico('user')}</button></div>
     </div></header>
     <main id="view"></main>
     ${store.demo ? '' : `<footer class="app-foot">${LEGAL}</footer>`}`;
   $$('[data-tab]').forEach(b => (b.onclick = () => { if (b.dataset.tab === 'mijn') S.mineWeek = null; go(b.dataset.tab); }));   // tik op Rooster = terug naar het startscherm
   const mb = $('[data-more]'); if (mb) mb.onclick = () => go('meer');
-  const gs = $('[data-gosettings]'); if (gs) gs.onclick = () => go('instellingen');
-  $('[data-logout]').onclick = signOut;
-  $('[data-myprofile]').onclick = () => profileDialog();
+  $('[data-usermenu]').onclick = ev => userMenu(ev.currentTarget);
   $('[data-bell]').onclick = notifPanel;
   $$('[data-langflag]').forEach(b => (b.onclick = () => setLang(LANG === 'en' ? 'nl' : 'en')));
   clearInterval(S.poll); S.poll = setInterval(refreshBadge, 60000);
   go(S.view);
+}
+
+// Menu onder het poppetje: Mijn profiel, Instellingen (directie) en Uitloggen
+function userMenu(btn) {
+  const old = $('.umenu');
+  if (old) { old._close(); return; }
+  const role = isMgr() ? 'Directie' : S.me.role === 'planner' ? 'Shiftleader' : (S.me.position || 'Medewerker');
+  const m = document.createElement('div');
+  m.className = 'umenu'; m.setAttribute('role', 'menu');
+  m.innerHTML = `<div class="um-head"><strong data-noi18n>${esc(S.me.name)}</strong><small>${esc(role)}</small></div>
+    <button type="button" role="menuitem" data-myprofile>${ico('user')}<span>Mijn profiel</span></button>
+    ${isMgr() ? `<button type="button" role="menuitem" data-gosettings>${ICON.settings}<span>Instellingen</span></button>` : ''}
+    <button type="button" role="menuitem" class="um-out" data-logout>${ICON.logout}<span>Uitloggen</span></button>`;
+  document.body.append(m);
+  const r = btn.getBoundingClientRect(), w = m.offsetWidth, h = m.offsetHeight;
+  let top = r.bottom + 8, left = Math.min(window.innerWidth - w - 12, r.right - w);
+  if (top + h > window.innerHeight - 12) top = Math.max(12, r.top - h - 8);   // zijbalk op de computer: naar boven openen
+  if (left < 12) left = Math.min(window.innerWidth - w - 12, Math.max(12, r.left));
+  m.style.top = top + 'px'; m.style.left = left + 'px';
+  btn.setAttribute('aria-expanded', 'true');
+  const away = ev => { if (!m.contains(ev.target) && !btn.contains(ev.target)) close(); };
+  const esc0 = ev => { if (ev.key === 'Escape') { close(); btn.focus(); } };
+  function close() { m.remove(); btn.setAttribute('aria-expanded', 'false'); document.removeEventListener('pointerdown', away, true); document.removeEventListener('keydown', esc0); window.removeEventListener('hashchange', close); }
+  m._close = close;
+  setTimeout(() => { document.addEventListener('pointerdown', away, true); document.addEventListener('keydown', esc0); window.addEventListener('hashchange', close); });
+  $('[data-myprofile]', m).onclick = () => { close(); profileDialog(); };
+  const gs = $('[data-gosettings]', m); if (gs) gs.onclick = () => { close(); go('instellingen'); };
+  $('[data-logout]', m).onclick = () => { close(); signOut(); };
+  $('[role=menuitem]', m).focus();
 }
 
 async function refreshBadge() {
@@ -1899,7 +1932,7 @@ async function viewMeer(el) {
   const ini = esc(S.me.name.split(' ').filter(Boolean).map(w => w[0]).slice(0, 2).join('').toUpperCase());
   const role = isMgr() ? 'Directie' : S.me.role === 'planner' ? 'Shiftleader' : esc(S.me.position || 'Team');
   const row = (attr, iconHTML, label, sub) => `<button type="button" class="mrow" ${attr}><span class="mic">${iconHTML}</span><span class="mt">${label}${sub ? `<small>${sub}</small>` : ''}</span><span class="chev" aria-hidden="true">›</span></button>`;
-  const SUB = { team: 'Wie werkt wanneer', planning: canPlan() ? 'Rooster maken' : 'Het rooster van iedereen', beschikbaar: 'Wanneer je kunt werken', kaarten: 'Menu, lunch, bites en wijn', aanvragen: isMgr() ? 'Verlof en ruilen' : 'Vrij vragen', lijsten: 'Afvinken en registraties', uren: 'Uren en export voor Moni', klokken: 'In- en uitklokken', diensten: 'Ruilen en open diensten' };
+  const SUB = { team: isMgr() ? 'Medewerkers, contracten en lonen' : 'Wie werkt wanneer', planning: canPlan() ? 'Rooster maken' : 'Het rooster van iedereen', beschikbaar: 'Wanneer je kunt werken', kaarten: 'Menu, lunch, bites en wijn', aanvragen: isMgr() ? 'Verlof en ruilen' : 'Vrij vragen', lijsten: 'Afvinken en registraties', uren: 'Gewerkte uren en export voor de salarisadministratie', klokken: 'In- en uitklokken', diensten: 'Ruilen en open diensten' };
   const main = [
     ...rest.map(([k, l]) => row(`data-mgo="${k}"`, ICON[k === 'planning' && !canPlan() ? 'team' : k] || '', esc(l), SUB[k] || '')),
     ...(isMgr() ? [] : [row('data-mgo="mijnuren"', ico('clock'), 'Mijn uren', 'Gewerkt en goedgekeurd')]),
@@ -4477,7 +4510,7 @@ async function viewRequestsStaff(el) {
   if (S.flashReq) { const fl = $('.lrq.flash', el); S.flashReq = null; if (fl) setTimeout(() => fl.scrollIntoView({ behavior: 'smooth', block: 'center' }), 50); }
 
   const newDialog = () => {
-    const types = [['vakantie', 'Vakantie', 'sun'], ['vrij', 'Vrije dag', 'cal'], ['uren', 'Paar uur vrij', 'clock'], ['onbeschikbaar', 'Niet beschikbaar', 'lock']];
+    const types = [['vakantie', 'Vakantie', 'sun'], ['vrij', 'Vrije dag', 'cal'], ['uren', 'Paar uur vrij', 'clock']];
     openDialog('Verlof aanvragen', `
       <div class="rq-types" role="radiogroup" aria-label="Soort">${types.map(([k, l, i], n) => `<label class="rq-type"><input type="radio" name="type" value="${k}" ${n === 0 ? 'checked' : ''}><span>${ico(i)}${l}</span></label>`).join('')}</div>
       <div class="row keep"><label class="field">Van<input type="date" name="start_date" min="${t}" required></label><label class="field">Tot en met<input type="date" name="end_date" min="${t}" required></label></div>
@@ -5093,8 +5126,11 @@ async function viewDiensten(el) {
       if (t.dataset.apply) { await store.openApply(t.dataset.apply); toast('Aangemeld — de directie laat het weten'); return rerender(); }
       if (t.dataset.withdraw) { await store.openWithdraw(t.dataset.withdraw); toast('Afgemeld'); return rerender(); }
       if (t.dataset.accept) {
-        if (!await ask('Weet je zeker dat je deze dienst wilt overnemen?', 'Ja, overnemen')) return;
-        await store.swapRespond(t.dataset.accept, true); toast('Geaccepteerd'); return rerender();
+        const w0 = (swaps || []).find(x => x.id === t.dataset.accept), s0 = w0 && (shifts || []).find(x => x.id === w0.shift_id);
+        if (!await ask(s0 ? `Wil je de dienst van ${fmtShort(s0.date)}, ${hm(s0.start_time)} – ${hm(s0.end_time)} overnemen?` : 'Wil je deze dienst overnemen?', 'Ja, overnemen')) return;
+        await store.swapRespond(t.dataset.accept, true);
+        const needOk = (await store.settings().catch(() => ({}))).swap_needs_approval !== false;
+        toast(needOk ? 'Gelukt. De dienst is van jou zodra de leiding het goedkeurt.' : 'Gelukt. De dienst staat nu in jouw rooster.'); return rerender();
       }
       if (t.dataset.decline) { await store.swapRespond(t.dataset.decline, false); toast('Geweigerd'); return rerender(); }
       if (t.dataset.swapok) { await store.swapDecide(t.dataset.swapok, true, null); toast('Ruil goedgekeurd — rooster aangepast'); return rerender(); }
@@ -5921,7 +5957,7 @@ async function clockHero(todayShift, { mates = [], next = null } = {}) {
     : `<p class="ch-shift"><strong>Geen dienst vandaag</strong><small>Geniet van je vrije dag.</small></p>`;
   const status = open ? `<p class="ch-status"><span class="ch-dot ${onBreak ? 'brk' : ''}"></span>${onBreak ? 'Pauze sinds ' + tHM(open.break_started_at) : 'Ingeklokt om ' + tHM(open.clock_in)}<span data-live="${open.id}" hidden></span></p>` : '';
   const btns = !open
-    ? (over || !todayShift ? `<button type="button" class="linkbtn ch-late" data-clock="in">Toch aan het werk? Inklokken</button>` : `<button class="btn big ch-main" data-clock="in">${ico('pin')}Inklokken</button>`)
+    ? (over || !todayShift ? `<button type="button" class="btn big ch-alt ch-extra" data-clock="in">${ico('pin')}Inklokken</button><small class="ch-extra-note">${todayShift ? 'Je dienst is al voorbij' : 'Geen dienst gepland'}</small>` : `<button class="btn big ch-main" data-clock="in">${ico('pin')}Inklokken</button>`)
     : `${onBreak ? '<button class="btn big ch-alt" data-clock="pauze_eind">Pauze stoppen</button>' : ''}<button class="btn big ch-main" data-clock="uit">Uitklokken</button>`;
   return `<div class="champ ${open ? (onBreak ? 'is-break' : 'is-on') : ''}" data-clockcard>
     ${ringHTML}${title}${status}
@@ -5978,6 +6014,13 @@ function bindClock(el) {
   }, 30000);
 }
 
+// 'Je bent 2093 meter van de werklocatie. Klokken kan alleen op locatie.' → 'Je bent 2,1 km van de zaak.'
+function locText(m) {
+  const x = String(m || '').match(/^Je bent (\d+) meter van de werklocatie\./);
+  if (!x) return m;
+  const n = Number(x[1]);
+  return `Je bent ${n >= 1000 ? String((n / 1000).toFixed(1)).replace('.', ',') + ' km' : n + ' meter'} van de zaak.`;
+}
 async function doClock(action, btn) {
   const needLoc = action === 'in' || action === 'uit';
   const label = btn.textContent;
@@ -5991,7 +6034,7 @@ async function doClock(action, btn) {
     const [open] = (await store.openEntries()).filter(e => e.employee_id === S.me.id);
     if (open) {
       const d0 = tDate(open.clock_in);
-      const sh = matchShift(open, (await store.shifts(iso(addDays(parse(d0), -1)), d0)).filter(x => x.employee_id === S.me.id));
+      const sh = matchShift(open, (await store.shifts(iso(addDays(parse(d0), -1)), iso(addDays(parse(d0), 1)))).filter(x => x.employee_id === S.me.id && x.published !== false));
       if (sh) {
         const pe = shiftWindow(sh)[1], over = Math.round((Date.now() - pe) / 60000);
         if (over >= (st0.plan_margin_min ?? 5)) {
@@ -6014,10 +6057,10 @@ async function doClock(action, btn) {
     toast(done[action]); rerender();
   } catch (e) {
     btn.disabled = false; btn.textContent = label;
-    const st = await store.settings();
+    const st = await store.settings().catch(() => st0 || {});
     if (e.code === 'LC001' && st.allow_override) {
       openDialog(action === 'in' ? 'Inklokken buiten locatie' : 'Uitklokken buiten locatie', `
-        <div class="warnbox">${esc(e.message)}</div>
+        <div class="warnbox">${esc(locText(e.message))} Klok je toch ${action === 'in' ? 'in' : 'uit'}? Schrijf erbij waarom; de directie controleert dit.</div>
         <label class="field">Waarom klok je niet op de werklocatie? (de directie ziet dit)<textarea name="reason" required placeholder="Bijv. catering op locatie, inkoop bij de groothandel"></textarea></label>
         <div class="dlg-foot"><button type="button" class="btn" data-close>Annuleren</button><button class="btn primary" value="save">Toch ${action === 'in' ? 'inklokken' : 'uitklokken'}</button></div>`, {
         async onSubmit(fd) { await store.clock(action, pos, fd.get('reason'), ot); toast(done[action] + ' (gemarkeerd voor controle)'); rerender(); },

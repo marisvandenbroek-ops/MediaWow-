@@ -309,7 +309,7 @@ async function test(name, fn) {
   });
   await test('instellingen: functie en snelkeuze-dienst toevoegen werkt door in het inplanvenster', async () => {
     await shared.evaluate(() => document.querySelectorAll('dialog[open]').forEach(d => d.close()));
-    await shared.click('[data-gosettings]'); await shared.waitForSelector('[data-posadd]'); await shared.evaluate(() => document.querySelectorAll('details.setsec').forEach(d => (d.open = true)));
+    await shared.click('[data-usermenu]'); await shared.click('[data-gosettings]'); await shared.waitForSelector('[data-posadd]'); await shared.evaluate(() => document.querySelectorAll('details.setsec').forEach(d => (d.open = true)));
     await shared.fill('[data-posadd] [name=pos]', 'Runner'); await shared.click('[data-posadd] button'); await shared.waitForSelector('.posrow:has-text("Runner")');
     await shared.click('[data-tpladd]'); await shared.fill('.tplrow >> nth=-1 >> [name=label]', 'Brunch'); await shared.fill('.tplrow >> nth=-1 >> [name=start]', '10:00'); await shared.fill('.tplrow >> nth=-1 >> [name=end]', '15:00');
     await shared.click('[data-tplform] button.primary'); await shared.waitForSelector('.toast:has-text("Snelkeuze")');
@@ -321,7 +321,7 @@ async function test(name, fn) {
   });
   await test('bezetting: norm per weekdag en gasten tonen tekort per functie', async () => {
     await shared.evaluate(() => document.querySelectorAll('dialog[open]').forEach(d => d.close()));
-    await shared.click('[data-gosettings]'); await shared.waitForSelector('[data-staffform]'); await shared.evaluate(() => document.querySelectorAll('details.setsec').forEach(d => (d.open = true)));
+    await shared.click('[data-usermenu]'); await shared.click('[data-gosettings]'); await shared.waitForSelector('[data-staffform]'); await shared.evaluate(() => document.querySelectorAll('details.setsec').forEach(d => (d.open = true)));
     for (let wd = 0; wd < 7; wd++) await shared.fill(`[data-staff="${wd}"][data-pos="Afwas"]`, '1');
     await shared.fill('[data-ratio="Bediening"]', '20');
     await shared.click('[data-staffform] button.primary'); await shared.waitForSelector('.toast:has-text("Bezetting opgeslagen")');
@@ -331,7 +331,7 @@ async function test(name, fn) {
     await shared.waitForSelector('.covrow .covp:has-text("/5")');
   });
   await test('gesloten dag: zichtbaar in de planning en waarschuwing bij een dienst', async () => {
-    await shared.click('[data-gosettings]'); await shared.waitForSelector('[data-dayform]'); await shared.evaluate(() => document.querySelectorAll('details.setsec').forEach(d => (d.open = true)));
+    await shared.click('[data-usermenu]'); await shared.click('[data-gosettings]'); await shared.waitForSelector('[data-dayform]'); await shared.evaluate(() => document.querySelectorAll('details.setsec').forEach(d => (d.open = true)));
     const ds = await shared.evaluate(() => { const d = new Date(); d.setDate(d.getDate() - ((d.getDay() + 6) % 7) + 2); const p = x => String(x).padStart(2, '0'); return d.getFullYear() + '-' + p(d.getMonth() + 1) + '-' + p(d.getDate()); });
     await shared.click('[data-dayadd]'); await shared.fill('.spdrow >> nth=-1 >> [name=date]', ds); await shared.fill('.spdrow >> nth=-1 >> [name=label]', 'Personeelsuitje');
     await shared.click('[data-dayform] button.primary'); await shared.waitForSelector('.toast:has-text("Dagen opgeslagen")');
@@ -344,7 +344,7 @@ async function test(name, fn) {
   await test('hele week gesloten: één keer instellen, melding in planning en rooster van iedereen', async () => {
     const ctx = await browser.newContext({ viewport: { width: 1280, height: 900 } }); const p = watch(await ctx.newPage());
     await fresh(p, '#directie'); await login(p, 'Mark');
-    await p.click('[data-gosettings]'); await p.waitForSelector('[data-periodform]', { state: 'attached' }); await p.evaluate(() => document.querySelectorAll('details.setsec').forEach(d => (d.open = true)));
+    await p.click('[data-usermenu]'); await p.click('[data-gosettings]'); await p.waitForSelector('[data-periodform]', { state: 'attached' }); await p.evaluate(() => document.querySelectorAll('details.setsec').forEach(d => (d.open = true)));
     const ds = await p.evaluate(() => { const d = new Date(); d.setDate(d.getDate() + 23); const q = x => String(x).padStart(2, '0'); return d.getFullYear() + '-' + q(d.getMonth() + 1) + '-' + q(d.getDate()); });
     await p.fill('[name=pfrom]', ds); await p.click('[data-pweek]'); await p.fill('[name=plabel]', 'Zomervakantie');
     await p.click('[data-periodform] button.primary'); await p.waitForSelector('.toast:has-text("gesloten gezet")');
@@ -366,7 +366,7 @@ async function test(name, fn) {
     for (let i = 0; i < 4 && !(await s2.$('.closedbar:has-text("Zomervakantie")')); i++) { await s2.click('[data-act=next]'); await s2.waitForTimeout(250); }
     await s2.waitForSelector('.closedbar:has-text("Zomervakantie")');
     // periode weer weghalen
-    await p.click('[data-gosettings]'); await p.waitForSelector('.spdrange', { state: 'attached' }); await p.evaluate(() => document.querySelectorAll('details.setsec').forEach(d => (d.open = true)));
+    await p.click('[data-usermenu]'); await p.click('[data-gosettings]'); await p.waitForSelector('.spdrange', { state: 'attached' }); await p.evaluate(() => document.querySelectorAll('details.setsec').forEach(d => (d.open = true)));
     await p.click('.spdrange:has-text("Zomervakantie") [data-spddel]'); await p.click('[data-dayform] button.primary'); await p.waitForSelector('.toast:has-text("Dagen opgeslagen")');
     ({ db } = await demoDb(p));
     assert.ok(!db.settings.special_days.some(d => d.label === 'Zomervakantie'), 'periode niet verwijderd');
@@ -684,7 +684,7 @@ async function test(name, fn) {
   await test('lijsten: directie past een lijst aan in Instellingen', async () => {
     const ctx = await browser.newContext({ viewport: { width: 1280, height: 900 } }); const p = watch(await ctx.newPage());
     await fresh(p, '#directie'); await login(p, 'Mark');
-    await p.click('[data-gosettings]'); await p.click('details.setsec:has([data-ledit]) summary'); await p.click('[data-ledit]:has-text("Opening bar")');
+    await p.click('[data-usermenu]'); await p.click('[data-gosettings]'); await p.click('details.setsec:has([data-ledit]) summary'); await p.click('[data-ledit]:has-text("Opening bar")');
     await p.waitForSelector('dialog [name=items]');
     const v = await p.inputValue('dialog [name=items]');
     await p.fill('dialog [name=items]', v + '\nMuntblaadjes klaar');
@@ -912,7 +912,7 @@ async function test(name, fn) {
   await test('rechten per functie: Bar mag plannen en ziet keukenlijsten; uitzondering per persoon', async () => {
     const ctx = await browser.newContext({ viewport: { width: 1280, height: 800 } }); const p = watch(await ctx.newPage());
     await fresh(p, '#directie'); await login(p, 'Mark');
-    await p.click('[data-gosettings]'); await p.waitForSelector('.posrow', { state: 'attached' });
+    await p.click('[data-usermenu]'); await p.click('[data-gosettings]'); await p.waitForSelector('.posrow', { state: 'attached' });
     await p.evaluate(() => { document.querySelector('details.setsec[data-k="1"]').open = true; });
     await p.click('.posrow:has-text("Bar") [data-posrights]'); await p.waitForSelector('dialog:has-text("Rechten: Bar")');
     await p.check('dialog [name=lists][value="Keuken"]'); await p.check('dialog [name=level][value="shiftleader"]'); await p.click('dialog button[value=save]');
@@ -992,7 +992,7 @@ async function test(name, fn) {
       const ctx = await browser.newContext({ viewport: { width: 360, height: 780 } }); const p = watch(await ctx.newPage());
       await fresh(p, hash); await login(p, who);
       for (const t of tabs) {
-        if (t === 'instellingen') { await p.click('[data-gosettings]'); await p.waitForSelector('details.setsec'); await p.evaluate(() => document.querySelectorAll('details.setsec').forEach(d => (d.open = true))); } else await tab(p, t);
+        if (t === 'instellingen') { await p.click('[data-usermenu]'); await p.click('[data-gosettings]'); await p.waitForSelector('details.setsec'); await p.evaluate(() => document.querySelectorAll('details.setsec').forEach(d => (d.open = true))); } else await tab(p, t);
         await p.waitForTimeout(350);
         const o = await outside(p); assert.deepStrictEqual(o, [], `${who} › ${t} is te breed: ${o.join(', ')}`);
       }
@@ -1501,7 +1501,7 @@ async function test(name, fn) {
   await test('bezetting per dagdeel: lunch en avond apart geteld', async () => {
     const ctx = await browser.newContext({ viewport: { width: 1280, height: 900 }, locale: 'nl-NL', timezoneId: 'Europe/Amsterdam' }); const p = watch(await ctx.newPage());
     await fresh(p, '#directie'); await login(p, 'Mark');
-    await p.click('[data-gosettings]'); await p.waitForSelector('[data-staffform]', { state: 'attached' }); await p.evaluate(() => document.querySelectorAll('details.setsec').forEach(d => (d.open = true)));
+    await p.click('[data-usermenu]'); await p.click('[data-gosettings]'); await p.waitForSelector('[data-staffform]', { state: 'attached' }); await p.evaluate(() => document.querySelectorAll('details.setsec').forEach(d => (d.open = true)));
     for (let wd = 0; wd < 7; wd++) { await p.fill(`[data-staff="${wd}"][data-pos="Bediening"]`, '1'); await p.fill(`[data-lstaff="${wd}"][data-pos="Bediening"]`, '2'); }
     await p.click('[data-staffform] button.primary'); await p.waitForSelector('.toast:has-text("Bezetting opgeslagen")');
     let { db } = await demoDb(p);

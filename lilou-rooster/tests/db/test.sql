@@ -451,7 +451,7 @@ select t_ok(t_count('select * from settings') = 1, 'shiftleader leest de instell
 reset role;
 
 \echo '== Update 30: ziek tot beter gemeld'
-set role authenticated; select as_user(3);
+reset role;   -- (terugdateren mag alleen de directie, update 61)
 insert into requests (employee_id, type, start_date, end_date, status, open_end) values ('a0000000-0000-0000-0000-000000000003', 'ziek', today_nl() - 2, today_nl() - 2, 'pending', true);
 select run_jobs();
 reset role;
@@ -968,7 +968,7 @@ insert into time_entries (employee_id, clock_in, clock_out, status) values
   ('a0000000-0000-0000-0000-000000000003', timestamptz '2027-03-03 11:50 Europe/Amsterdam', timestamptz '2027-03-03 18:20 Europe/Amsterdam', 'approved'),
   ('a0000000-0000-0000-0000-000000000003', timestamptz '2027-03-04 12:00 Europe/Amsterdam', timestamptz '2027-03-04 15:00 Europe/Amsterdam', 'pending'),
   ('a0000000-0000-0000-0000-000000000003', timestamptz '2027-03-05 12:00 Europe/Amsterdam', timestamptz '2027-03-05 15:00 Europe/Amsterdam', 'rejected');
-set role authenticated; select as_user(4);
+set role authenticated; select as_user(1);
 -- 6 uur met 30 min pauze: 20 × 5,5 = 110 × 1,08 × 1,25 = 148,50
 select t_ok((select hours = 5.5 and cost = 148.50 from team_costs('2027-03-01', '2027-03-07') where date = '2027-03-03' and kind = 'plan' and pos = 'Bediening'), 'geplande kosten kloppen');
 -- 2e Paasdag: 4 uur + 50% toeslag = 120 × 1,35 = 162
@@ -981,14 +981,14 @@ reset role;
 insert into shifts (employee_id, date, start_time, end_time, position, published) values ('a0000000-0000-0000-0000-000000000003', '2027-03-10', '14:00', '22:00', 'Bediening', true);
 insert into time_entries (employee_id, clock_in, clock_out, status, overtime_status) values
   ('a0000000-0000-0000-0000-000000000003', timestamptz '2027-03-10 13:48 Europe/Amsterdam', timestamptz '2027-03-10 23:40 Europe/Amsterdam', 'approved', 'approved');
-set role authenticated; select as_user(4);
+set role authenticated; select as_user(1);
 -- overuren goedgekeurd: te vroeg inklokken telt toch niet → 14:00–23:30 = 9,5 u − 30 min = 9 u × 20 × 1,35 = 243
 select t_ok((select hours = 9 and cost = 243.00 from team_costs('2027-03-08', '2027-03-14') where date = '2027-03-10' and kind = 'work'), 'te vroeg inklokken telt niet, uitklokken 23:40 telt als 23:30');
-reset role; update settings set overtime_round = 15 where id = 1; set role authenticated; select as_user(4);
+reset role; update settings set overtime_round = 15 where id = 1; set role authenticated; select as_user(1);
 select t_ok((select hours = 9 from team_costs('2027-03-08', '2027-03-14') where date = '2027-03-10' and kind = 'work'), 'per kwartier: 23:40 telt als 23:30');
-reset role; update settings set overtime_round = 0 where id = 1; set role authenticated; select as_user(4);
+reset role; update settings set overtime_round = 0 where id = 1; set role authenticated; select as_user(1);
 select t_ok((select hours = 9.17 from team_costs('2027-03-08', '2027-03-14') where date = '2027-03-10' and kind = 'work'), 'niet afronden: 23:40 telt mee');
-reset role; update settings set overtime_round = 30 where id = 1; set role authenticated; select as_user(4);
+reset role; update settings set overtime_round = 30 where id = 1; set role authenticated; select as_user(1);
 reset role;
 insert into shifts (employee_id, date, start_time, end_time, position, published) values ('a0000000-0000-0000-0000-000000000003', '2027-03-12', '00:00', '06:00', 'Keuken', true);
 insert into time_entries (employee_id, clock_in, clock_out, status) values
@@ -1009,6 +1009,61 @@ select t_ok((select forecast = 500 from revenue where date = '2027-03-03'), 'shi
 select as_user(3);
 select t_fails($q$select * from team_costs('2027-03-01', '2027-03-07')$q$, 'medewerker ziet geen personeelskosten');
 select t_ok((select count(*) = 0 from revenue), 'medewerker ziet geen omzet');
+reset role;
+
+\echo '== Update 61: controleronde'
+reset role;
+update employees set role = 'planner', active = true where id = 'a0000000-0000-0000-0000-000000000004';
+update employees set role = 'staff', active = true where id in ('a0000000-0000-0000-0000-000000000003', 'a0000000-0000-0000-0000-000000000002');
+insert into employee_private (employee_id, hourly_wage) values ('a0000000-0000-0000-0000-000000000002', 30) on conflict (employee_id) do update set hourly_wage = 30;
+insert into shifts (employee_id, date, start_time, end_time, position, published) values
+  ('a0000000-0000-0000-0000-000000000003', '2027-05-03', '12:00', '18:00', 'Bediening', true),
+  ('a0000000-0000-0000-0000-000000000002', '2027-05-03', '12:00', '18:00', 'Keuken', true);
+set role authenticated; select as_user(4);
+select t_ok((select bool_and(cost = 0) from team_costs('2027-05-03', '2027-05-03') where pos <> '*'), 'shiftleader: geen bedrag per functie');
+select t_ok((select cost is null from team_costs('2027-05-03', '2027-05-03') where pos = '*' and kind = 'plan'), 'shiftleader: geen dagbedrag bij minder dan 3 mensen met loon');
+select t_ok((select sum(hours) = 11 from team_costs('2027-05-03', '2027-05-03') where kind = 'plan'), 'shiftleader: uren kloppen wel');
+reset role;
+insert into employee_private (employee_id, hourly_wage) values ('a0000000-0000-0000-0000-000000000004', 25) on conflict (employee_id) do update set hourly_wage = 25;
+insert into shifts (employee_id, date, start_time, end_time, position, published) values ('a0000000-0000-0000-0000-000000000004', '2027-05-03', '12:00', '18:00', 'Bediening', true);
+set role authenticated; select as_user(4);
+select t_ok((select cost > 0 from team_costs('2027-05-03', '2027-05-03') where pos = '*' and kind = 'plan'), 'shiftleader: dagbedrag vanaf 3 mensen');
+reset role; set role authenticated; select as_user(1);
+select t_ok((select count(*) = 0 from team_costs('2027-05-03', '2027-05-03') where pos = '*'), 'directie: per functie, geen sterregel');
+select t_ok((select sum(cost) > 0 from team_costs('2027-05-03', '2027-05-03') where kind = 'plan'), 'directie ziet bedragen per functie');
+reset role;
+-- tweede keer inklokken na de dienst telt niet zonder overuren
+insert into time_entries (employee_id, clock_in, clock_out, status) values
+  ('a0000000-0000-0000-0000-000000000003', timestamptz '2027-05-03 18:01 Europe/Amsterdam', timestamptz '2027-05-03 19:59 Europe/Amsterdam', 'approved'),
+  ('a0000000-0000-0000-0000-000000000002', timestamptz '2027-05-03 07:30 Europe/Amsterdam', timestamptz '2027-05-03 18:00 Europe/Amsterdam', 'approved');
+set role authenticated; select as_user(1);
+select t_ok((select hours = 0 from team_costs('2027-05-03', '2027-05-03') where kind = 'work' and pos = 'Bediening'), 'na de dienst opnieuw inklokken telt niet zonder overuren');
+select t_ok((select hours = 5.5 from team_costs('2027-05-03', '2027-05-03') where kind = 'work' and pos = 'Keuken'), '4,5 uur te vroeg inklokken telt ook niet');
+reset role;
+-- shiftleader: geen diensten in het verleden, eigen dienst van vandaag niet
+set role authenticated; select as_user(4);
+select t_fails($q$insert into shifts (employee_id, date, start_time, end_time, published) values ('a0000000-0000-0000-0000-000000000003', today_nl() - 1, '12:00', '18:00', true)$q$, 'shiftleader plant niet in het verleden');
+select t_fails($q$insert into shifts (employee_id, date, start_time, end_time, published) values ('a0000000-0000-0000-0000-000000000004', today_nl(), '12:00', '18:00', true)$q$, 'shiftleader plant zichzelf niet voor vandaag');
+reset role;
+insert into shifts (employee_id, date, start_time, end_time, published) values ('a0000000-0000-0000-0000-000000000004', today_nl(), '19:00', '22:00', true);
+set role authenticated; select as_user(4);
+select t_fails($q$update shifts set end_time = '23:59' where employee_id = 'a0000000-0000-0000-0000-000000000004' and date = today_nl()$q$, 'eigen dienst van vandaag: foutmelding');
+reset role;
+select t_ok((select count(*) = 0 from shifts where employee_id = 'a0000000-0000-0000-0000-000000000004' and date = today_nl() and end_time = '23:59'), 'shiftleader verlengt eigen dienst van vandaag niet');
+set role authenticated; select as_user(4);
+insert into shifts (employee_id, date, start_time, end_time, published) values ('a0000000-0000-0000-0000-000000000003', today_nl() + 3, '12:00', '18:00', true);
+reset role;
+select t_ok((select count(*) = 1 from shifts where employee_id = 'a0000000-0000-0000-0000-000000000003' and date = today_nl() + 3 and start_time = '12:00'), 'shiftleader plant gewoon vooruit');
+-- ziek melden: niet terugdateren, tijdstip door de server
+set role authenticated; select as_user(3);
+select t_fails($q$insert into requests (employee_id, type, start_date, end_date, status) values ('a0000000-0000-0000-0000-000000000003', 'ziek', today_nl() - 10, today_nl() - 9, 'pending')$q$, 'ziekmelding niet terugdateren');
+insert into requests (employee_id, type, start_date, end_date, status, created_at, recovered_at) values ('a0000000-0000-0000-0000-000000000003', 'ziek', today_nl(), today_nl(), 'pending', now() - interval '40 days', now());
+reset role;
+select t_ok((select created_at > now() - interval '1 minute' and recovered_at is null from requests where employee_id = 'a0000000-0000-0000-0000-000000000003' and type = 'ziek' and start_date = today_nl() order by created_at desc limit 1), 'tijdstip ziekmelding bepaalt de server');
+reset role;
+insert into shifts (id, employee_id, date, start_time, end_time, published) values ('50000000-0000-0000-0000-000000000061', 'a0000000-0000-0000-0000-000000000003', today_nl() - 2, '12:00', '18:00', true);
+set role authenticated; select as_user(4);
+select t_fails($q$select shifts_bulk(array['50000000-0000-0000-0000-000000000061']::uuid[], 'delete')$q$, 'shiftleader verwijdert geen diensten uit het verleden (ook niet in één keer)');
 reset role;
 \echo ''
 \echo 'ALLE DATABASETESTS GESLAAGD'
