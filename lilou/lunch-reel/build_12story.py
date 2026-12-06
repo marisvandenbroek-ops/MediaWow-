@@ -16,10 +16,10 @@ SHOTS = [  # (bron, start, tijd)
     ('foto/dbx-04.mp4', 2.0, '11:56'),   # tafel dekken
     ('foto/dbx-05.mp4', 1.3, '11:57'),   # glas poetsen
     ('foto/dbx-07.mp4', 4.6, '11:58'),   # tartaar opmaken aan de pass
-    ('foto/dbx-10.mp4', 4.6, '11:59'),   # toast
+    ('foto/12-paling.jpg', 0.5, '11:59'),  # toast met gerookte paling (foto 12 O'Clock)
 ]
 KNAL = T2                                # 12:00 in terracotta
-SLOT_SRC, SLOT_START, SLOT = 'foto/dbx-08.mp4', 2.0, 4.6
+SLOT_SRC, SLOT_START, SLOT = 'foto/12-tartaar.jpg', 0.5, 4.6   # steak tartare (foto 12 O'Clock)
 T_KNAL = len(SHOTS) * T2
 T_SLOT = T_KNAL + KNAL
 END = round(T_SLOT + SLOT, 3)
@@ -53,23 +53,22 @@ def main():
         clip = os.path.join(TMP, f'shot{i}.mp4')
         b.shot_clip_full(src, start, T2, clip)
         parts.append(clip)
-        png(f'''<div style="position:absolute;inset:0;background:radial-gradient(ellipse at 50% 50%,rgba(23,17,14,.55),rgba(23,17,14,.15) 70%)"></div>
-<div class="cap" style="top:250px">LILOU · Zondag</div>
-<div class="v" style="top:790px;font-size:300px;letter-spacing:-.03em;text-shadow:0 6px 60px rgba(23,17,14,.6)">{tijd}</div>''',
+        png(f'''<div style="position:absolute;inset:0;background:linear-gradient(180deg,rgba(23,17,14,.65) 0%,rgba(23,17,14,.35) 30%,rgba(23,17,14,0) 45%)"></div>
+<div class="cap" style="top:210px">LILOU · Zondag</div>
+<div class="v" style="top:300px;font-size:300px;letter-spacing:-.03em;text-shadow:0 6px 60px rgba(23,17,14,.6)">{tijd}</div>''',
             os.path.join(TMP, f't{i}.png'))
     # 12:00: volledig terracotta kader
     png('''<div style="position:absolute;inset:0;background:#8F2509"></div>
 <img src="../twelve/logo-o-ivory.png" style="position:absolute;left:494px;top:230px;width:92px">
 <div class="v" style="top:740px;font-size:380px;letter-spacing:-.03em">12:00</div>
 <div class="cap" style="top:1240px;color:#F3D9C8">Aan tafel</div>''', os.path.join(TMP, 'knal.png'))
-    png('''<div style="position:absolute;inset:0;background:linear-gradient(180deg,rgba(23,17,14,.7) 0%,rgba(23,17,14,.35) 30%,rgba(23,17,14,0) 42%,rgba(23,17,14,0) 66%,rgba(23,17,14,.85) 80%)"></div>
-<img src="../twelve/logo-o-ivory.png" style="position:absolute;left:503px;top:150px;width:74px">
-<div style="position:absolute;left:0;right:0;top:250px;display:flex;justify-content:center;align-items:baseline;gap:22px;font-family:Vonca;font-weight:300;line-height:1">
-<span style="font-size:80px">Le</span><span style="font-size:300px;color:#E3AC90;letter-spacing:-.04em">12</span><span style="font-size:80px">O’Clock</span></div>
-<div class="cap" style="top:1440px;color:#E3AC90">Vandaag vanaf 12:00</div>
-<div style="position:absolute;left:0;right:0;top:1492px;font-family:'DM Sans';font-size:36px">Vier klassiekers · € 32,50</div>
-<div class="cap" style="top:1580px;font-size:25px">Reserveer hier</div>
-<svg style="position:absolute;left:526px;top:1626px" width="28" height="56" viewBox="0 0 28 56"><path d="M14 0V52M3 41L14 52L25 41" stroke="#FFFDF8" stroke-width="2" fill="none"/></svg>''',
+    png('''<div style="position:absolute;inset:0;background:linear-gradient(180deg,rgba(255,253,248,.96) 0%,rgba(255,253,248,.9) 17%,rgba(255,253,248,0) 30%,rgba(255,253,248,0) 74%,#FFFDF8 84%)"></div>
+<div style="position:absolute;left:0;right:0;top:150px;display:flex;justify-content:center;align-items:baseline;gap:22px;font-family:Vonca;font-weight:300;line-height:1;color:#17110E">
+<span style="font-size:80px">Le</span><span style="font-size:290px;color:#8F2509;letter-spacing:-.04em">12</span><span style="font-size:80px">O’Clock</span></div>
+<div class="cap" style="top:1560px;color:#8F2509">Vandaag vanaf 12:00</div>
+<div style="position:absolute;left:0;right:0;top:1610px;font-family:'DM Sans';font-size:36px;color:#17110E">Vier klassiekers · € 32,50</div>
+<div class="cap" style="top:1690px;font-size:25px;color:rgba(23,17,14,.75)">Reserveer hier</div>
+<svg style="position:absolute;left:526px;top:1732px" width="28" height="56" viewBox="0 0 28 56"><path d="M14 0V52M3 41L14 52L25 41" stroke="#8F2509" stroke-width="2" fill="none"/></svg>''',
         os.path.join(TMP, 'slot.png'))
 
     knal = os.path.join(TMP, 'knal.mp4')
