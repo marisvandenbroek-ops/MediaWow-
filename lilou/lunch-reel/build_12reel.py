@@ -20,18 +20,15 @@ DONKER = '<div style="position:absolute;inset:0;background:linear-gradient(180de
 
 # (bron, start/focus, duur in beats, soort, tekst)
 SEQ = [
-    ('foto/dbx-04.mp4', 2.0, 2, 'tijd', '11:56'),     # tafel dekken
-    ('foto/dbx-05.mp4', 1.3, 2, 'tijd', '11:57'),     # glas poetsen
-    ('foto/dbx-07.mp4', 4.6, 1, 'tijd', '11:58'),     # tartaar opmaken aan de pass
-    ('foto/dbx-10.mp4', 4.6, 1, 'tijd', '11:59'),     # toast opmaken
-    ('foto/dbx-09.mp4', 8.0, .5, 'sec', ':57'),       # brigade
-    ('foto/dbx-13.mp4', 10.0, .5, 'sec', ':58'),      # fornuis
-    ('foto/dbx-12.mp4', 5.0, .5, 'sec', ':59'),       # handen aan de pass
-    (None, 0, 2, 'twaalf', '12:00'),
-    ('foto/12-paling.jpg', .5, 2, 'bord', ('I', 'Toast', 'met gerookte paling')),
-    ('foto/12-tartaar.jpg', .5, 2, 'bord', ('II', 'Steak tartare', 'klassiek, aan tafel')),
-    ('foto/12-cappuccino.jpg', .42, 2, 'bord', ('III', 'Cappuccino', 'van knolselderij')),
-    (None, 0, 3.6, 'slot', ''),           # seconden
+    ('foto/dbx-04.mp4', 2.0, 3, 'tijd', '11:56'),     # tafel dekken
+    ('foto/dbx-05.mp4', 1.3, 3, 'tijd', '11:57'),     # glas poetsen
+    ('foto/dbx-07.mp4', 4.0, 3, 'tijd', '11:58'),     # tartaar opmaken aan de pass
+    ('foto/dbx-10.mp4', 4.0, 3, 'tijd', '11:59'),     # toast opmaken
+    (None, 0, 3, 'twaalf', '12:00'),
+    ('foto/12-paling.jpg', .5, 4, 'bord', ('I', 'Toast', 'met gerookte paling')),
+    ('foto/12-tartaar.jpg', .5, 4, 'bord', ('II', 'Steak tartare', 'klassiek, aan tafel')),
+    ('foto/12-cappuccino.jpg', .42, 4, 'bord', ('III', 'Cappuccino', 'van knolselderij')),
+    (None, 0, 4.2, 'slot', ''),           # seconden
 ]
 
 
@@ -64,16 +61,16 @@ def overlay_png(i, soort, tekst):
             f'<div class="v" style="top:1490px;font-size:110px;color:#17110E">{naam}</div>'
             f'<div style="position:absolute;left:0;right:0;top:1618px;font-family:\'DM Sans\';font-size:40px;color:rgba(23,17,14,.75)">{sub}</div>', p)
     elif soort == 'slot':
-        png('''<div style="position:absolute;inset:0;background:#8F2509"></div>
-<img src="../twelve/logo-o-ivoor-900.png" style="position:absolute;left:480px;top:330px;width:120px">
-<div style="position:absolute;left:0;right:0;top:500px;display:flex;justify-content:center;align-items:baseline;gap:22px;font-family:Vonca;font-weight:300;line-height:1">
-<span style="font-size:84px">Le</span><span style="font-size:300px;color:#F3D9C8;letter-spacing:-.04em">12</span><span style="font-size:84px">O’Clock</span></div>
-<div style="position:absolute;left:0;right:0;top:880px;font-family:'DM Sans';font-size:40px;line-height:1.75">
-Toast met gerookte paling<br>Steak tartare<br>Cappuccino van knolselderij<br>Salade César</div>
-<div style="position:absolute;left:510px;top:1250px;width:60px;height:2px;background:#F3D9C8"></div>
-<div class="v" style="top:1290px;font-size:96px">€ 32,50</div>
-<div class="cap" style="top:1420px;color:#F3D9C8">Woensdag t/m zondag · vanaf 12:00</div>
-<div class="cap" style="top:1475px;font-size:25px">lilou-ede.nl · 0318-742125</div>''', p)
+        # alles op een middenas, vast ritme; ivoor met terracotta
+        png('''<div style="position:absolute;inset:0;background:#FFFDF8"></div>
+<img src="../twelve/logo-o-terra.png" style="position:absolute;left:485px;top:400px;width:110px">
+<div class="cap" style="top:568px;color:#8F2509">Lunch · woensdag t/m zondag</div>
+<div class="v" style="top:649px;font-size:150px;color:#17110E;letter-spacing:-.01em">Le 12 O’Clock</div>
+<div style="position:absolute;left:510px;top:842px;width:60px;height:2px;background:#8F2509"></div>
+<div class="v" style="top:894px;font-size:58px;line-height:1.45;color:#17110E">Toast met gerookte paling<br>Steak tartare<br>Cappuccino van knolselderij<br>Salade César</div>
+<div style="position:absolute;left:510px;top:1275px;width:60px;height:2px;background:#8F2509"></div>
+<div class="v" style="top:1335px;font-size:96px;color:#8F2509">€ 32,50</div>
+<div class="cap" style="top:1486px;font-size:26px;color:rgba(23,17,14,.7)">Vanaf 12:00 · lilou-ede.nl</div>''', p)
     return p
 
 
@@ -87,7 +84,7 @@ def main():
         if src:
             clip(src, val, dur, o)
         else:
-            kleur(o, dur, '0x8F2509')
+            kleur(o, dur, '0xFFFDF8' if soort == 'slot' else '0x8F2509')
         parts.append(o)
         ovs.append((overlay_png(i, soort, tekst), t, t + dur, soort))
         t += dur
@@ -103,8 +100,6 @@ def main():
     for (_, a, _, soort) in ovs:
         if soort == 'tijd':
             tk.append(f"0.5*sin(2*PI*2400*(t-{a:.3f}))*exp(-(t-{a:.3f})*90)*gte(t,{a:.3f})")
-        elif soort == 'sec':
-            tk.append(f"0.6*sin(2*PI*3000*(t-{a:.3f}))*exp(-(t-{a:.3f})*120)*gte(t,{a:.3f})")
         elif soort == 'twaalf':
             tk.append(f"0.95*sin(2*PI*880*(t-{a:.3f}))*exp(-(t-{a:.3f})*18)*gte(t,{a:.3f})")
     ticks = os.path.join(TMP, 'ticks.wav')

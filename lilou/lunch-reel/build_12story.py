@@ -28,7 +28,7 @@ HEAD = '''<!doctype html><html><head><meta charset="utf-8">
 <link href="https://fonts.googleapis.com/css2?family=DM+Sans:opsz,wght@9..40,400;9..40,500;9..40,600&display=block" rel="stylesheet">
 <style>@font-face{font-family:Vonca;src:url(fonts/Vonca-Light.woff) format('woff');font-weight:300}
 html,body{margin:0;width:1080px;height:1920px;overflow:hidden;background:transparent;color:#FFFDF8;text-align:center}
-.cap{position:absolute;left:0;right:0;font-family:'DM Sans';font-weight:600;font-size:27px;letter-spacing:.42em;text-transform:uppercase}
+.cap{position:absolute;left:0;right:0;font-family:'DM Sans';font-weight:600;font-size:27px;letter-spacing:.42em;text-transform:uppercase;padding-left:.42em}
 .v{position:absolute;left:0;right:0;font-family:Vonca;font-weight:300;line-height:1}
 </style></head><body>'''
 
