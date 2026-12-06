@@ -2370,3 +2370,12 @@ table.grid .chip.afd.concept { background: var(--surface); border-style: dashed;
 .waitmgr > summary { cursor: pointer; font-weight: 600; padding: 10px 0; color: var(--muted); }
 /* 'Ja, tot …' bij uitklokken */
 .otchoice input[type=time] { font: inherit; padding: 2px 6px; border: 1px solid var(--line-strong); border-radius: 8px; background: var(--surface); color: var(--text); }
+
+/* Uitklokken na einde dienst: twee grote knoppen */
+.otbig { display: grid; gap: 10px; margin-top: 14px; }
+.otbig .btn.big { min-height: 58px; flex-direction: column; justify-content: center; line-height: 1.2; }
+.otbig .btn.big small { font-size: 12px; font-weight: 400; opacity: .85; }
+.champ .ch-lateout { margin: 6px 0 0; text-align: center; color: var(--warn); font-weight: 600; font-size: 14px; }
+@keyframes chpulse { 0%, 100% { box-shadow: 0 0 0 0 rgba(145, 37, 8, .45); } 50% { box-shadow: 0 0 0 8px rgba(145, 37, 8, 0); } }
+.ch-pulse { animation: chpulse 1.8s ease-in-out infinite; }
+@media (prefers-reduced-motion: reduce) { .ch-pulse { animation: none; } }

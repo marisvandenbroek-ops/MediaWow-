@@ -116,7 +116,7 @@ async function test(name, fn) {
     await mob.click('[data-demoloc=op]'); await mob.waitForSelector('[data-clock=uit]'); await mob.click('[data-clock=uit]');
     // na het einde van de demodienst vraagt de app terecht naar overuren: 'Nee' is al gekozen
     await mob.waitForSelector('[data-clock=in], dialog[open]:has-text("Heb je langer gewerkt")');
-    if (await mob.$('dialog[open]:has-text("Heb je langer gewerkt")')) { await mob.check('dialog[open] input[value=nee]'); await mob.click('dialog[open] button[value=save]'); }
+    if (await mob.$('dialog[open]:has-text("Heb je langer gewerkt")')) await mob.click('dialog[open] [data-otno]');
     await mob.waitForSelector('[data-clock=in]');
   });
   await test('thuis inklokken vraagt om een reden', async () => {
@@ -132,9 +132,11 @@ async function test(name, fn) {
       db.entries = db.entries.filter(x => !(x.employee_id === e.id && !x.clock_out));
       db.entries.push({ id: 't-entry', employee_id: e.id, clock_in: new Date(now - 160*60000).toISOString(), clock_out: null, break_minutes: 0, break_started_at: null, flags: [], status: 'open', edited: false });`);
     await mob.reload(); await mob.waitForSelector('[data-clock=uit]'); await mob.click('[data-demoloc=wifi]'); await mob.waitForSelector('[data-clock=uit]');
-    await mob.click('[data-clock=uit]'); await mob.waitForSelector('.otchoice');
-    await mob.click('dialog button[value=save]'); assert.ok(await mob.$('dialog[open] .otchoice'), 'uitklokken zonder Ja/Nee te kiezen is gelukt');   // eerst kiezen
-    await mob.check('dialog[open] input[value=nee]'); await mob.click('dialog button[value=save]'); await mob.waitForSelector('[data-clock=in]');
+    await mob.click('[data-clock=uit]'); await mob.waitForSelector('dialog[open] [data-otno]');
+    // twee grote knoppen; 'langer gewerkt' vraagt eerst wat je hebt gedaan
+    await mob.click('dialog[open] [data-otyes]'); await mob.click('dialog[open] button[value=save]'); assert.ok(await mob.$('dialog[open] [name=why]'), 'uitklokken zonder reden is gelukt');
+    await mob.click('dialog[open] [data-close]');
+    await mob.click('[data-clock=uit]'); await mob.waitForSelector('dialog[open] [data-otno]'); await mob.click('dialog[open] [data-otno]'); await mob.waitForSelector('[data-clock=in]');
     const { db } = await demoDb(mob); const x = db.entries.find(e => e.id === 't-entry');
     assert.ok(x.clock_out && !x.overtime_status, 'geen overuren-aanvraag bij "nee"');
   });
@@ -1060,9 +1062,8 @@ async function test(name, fn) {
       const r = [d.querySelector('select').value, d.querySelector('option').textContent, d.querySelectorAll('p')[0].textContent, d.querySelectorAll('p')[1].textContent]; d.remove(); return r; });
     assert.deepStrictEqual(safe, ['Bediening', 'Floor', 'Met de hand afwassen', 'Kassa t/m zo opmaken'], 'vertaling raakt opgeslagen waarden of eigen tekst: ' + safe.join(' | '));
     await p.click('[data-clock=uit]'); await p.waitForSelector('dialog[open]:has-text("Did you work longer?")');
-    assert.ok(await p.$('dialog[open]:has-text("I worked until now")') && await p.$('dialog[open]:has-text("Yes, until")'), 'keuze niet vertaald');
-    await p.click('dialog[open] button[value=save]'); await p.waitForSelector('dialog[open] :text("Choose Yes or No.")');
-    await p.check('dialog[open] input[value=ja]'); await p.fill('dialog[open] [name=why]', 'Last table stayed long'); await p.click('dialog[open] button[value=save]');
+    assert.ok(await p.$('dialog[open]:has-text("I worked longer")') && await p.$('dialog[open]:has-text("end of shift")'), 'keuze niet vertaald');
+    await p.click('dialog[open] [data-otyes]'); await p.click('dialog[open] button[value=save]'); await p.waitForSelector('dialog[open] :text("Please fill in what you did.")'); await p.fill('dialog[open] [name=why]', 'Last table stayed long'); await p.click('dialog[open] button[value=save]');
     await p.waitForSelector('[data-clock=in]');
     const { db } = await demoDb(p); const e = db.entries.find(x => x.id === 'en-e');
     assert.ok(e.clock_out && e.overtime_status === 'requested', 'overuren niet aangevraagd');
