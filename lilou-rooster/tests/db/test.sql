@@ -1065,5 +1065,13 @@ insert into shifts (id, employee_id, date, start_time, end_time, published) valu
 set role authenticated; select as_user(4);
 select t_fails($q$select shifts_bulk(array['50000000-0000-0000-0000-000000000061']::uuid[], 'delete')$q$, 'shiftleader verwijdert geen diensten uit het verleden (ook niet in één keer)');
 reset role;
+\echo '== Update 62: vast maandloon'
+set role authenticated; select as_user(2);
+update employee_private set monthly_salary = 5000 where employee_id = 'a0000000-0000-0000-0000-000000000002';
+reset role;
+select t_ok((select monthly_salary from employee_private where employee_id = 'a0000000-0000-0000-0000-000000000002') is null, 'maandloon niet gewijzigd door medewerker');
+set role authenticated; select as_user(4);
+select t_ok(t_count($q$select * from employee_private where monthly_salary is not null or employee_id <> my_employee_id()$q$) = 0, 'shiftleader ziet geen maandlonen van anderen');
+reset role;
 \echo ''
 \echo 'ALLE DATABASETESTS GESLAAGD'

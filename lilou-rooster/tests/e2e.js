@@ -583,6 +583,16 @@ async function test(name, fn) {
     assert.equal(r.hours, 15, 'dienst van 8 uur: 30 min pauze volgens de regel'); assert.equal(r.noWage, 1);
     assert.ok(Math.abs(r.perHour - r.cost / 7.5) < 0.001, 'kosten per uur rekent met uren zonder loon');
   });
+  await test('vast maandloon telt per dag mee, niet als "geen loon"', async () => {
+    const r = await shared.evaluate(() => {
+      const { kpiOf } = window.__rooster;
+      const sh = (e) => ({ employee_id: e, date: '2026-11-17', start_time: '12:00', end_time: '20:00', break_minutes: 0 });
+      const st = { pct_vakantiegeld: 0, pct_werkgever: 0 };
+      return [kpiOf([sh('m')], { m: { monthly_salary: 3650 } }, st, 0, 1), kpiOf([sh('m')], { m: { monthly_salary: 3650 } }, st, 0, 0)];
+    });
+    assert.ok(Math.abs(r[0].cost - 120) < 0.001, 'maandloon per dag = 12/365 deel'); assert.equal(r[0].noWage, 0);
+    assert.equal(r[1].cost, 0);
+  });
   await test('afdrukken: geen loonkosten of omzet op het geprinte rooster', async () => {
     await shared.evaluate(() => document.querySelectorAll('dialog[open]').forEach(d => d.close()));
     await tab(shared, 'planning'); await shared.click('[data-pv=grid]').catch(() => {}); await shared.waitForSelector('tr.moneyrow');
