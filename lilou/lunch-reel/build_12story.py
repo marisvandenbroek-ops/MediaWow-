@@ -66,17 +66,18 @@ def main():
         clip(src, start, T2, clip_out)
         parts.append(clip_out)
         png(f'''<div style="position:absolute;inset:0;background:linear-gradient(180deg,rgba(23,17,14,.65) 0%,rgba(23,17,14,.35) 30%,rgba(23,17,14,0) 45%)"></div>
-<div class="cap" style="top:210px">LILOU · Zondag</div>
-<div class="v" style="top:300px;font-size:300px;letter-spacing:-.03em;text-shadow:0 6px 60px rgba(23,17,14,.6)">{tijd}</div>''',
+<img src="../twelve/logo-o-ivoor-900.png" style="position:absolute;left:498px;top:140px;width:84px">
+<div class="v" style="top:290px;font-size:300px;letter-spacing:-.03em;text-shadow:0 6px 60px rgba(23,17,14,.6)">{tijd}</div>''',
             os.path.join(TMP, f't{i}.png'))
     # 12:00: volledig terracotta kader
     png('''<div style="position:absolute;inset:0;background:#8F2509"></div>
-<img src="../twelve/logo-o-ivory.png" style="position:absolute;left:494px;top:230px;width:92px">
+<img src="../twelve/logo-o-ivoor-900.png" style="position:absolute;left:480px;top:400px;width:120px">
 <div class="v" style="top:740px;font-size:380px;letter-spacing:-.03em">12:00</div>
 <div class="cap" style="top:1240px;color:#F3D9C8">Aan tafel</div>''', os.path.join(TMP, 'knal.png'))
     png('''<div style="position:absolute;inset:0;background:linear-gradient(180deg,rgba(255,253,248,.96) 0%,rgba(255,253,248,.9) 17%,rgba(255,253,248,0) 30%,rgba(255,253,248,0) 63%,rgba(255,253,248,.92) 71%,#FFFDF8 76%)"></div>
-<div style="position:absolute;left:0;right:0;top:150px;display:flex;justify-content:center;align-items:baseline;gap:22px;font-family:Vonca;font-weight:300;line-height:1;color:#17110E">
-<span style="font-size:80px">Le</span><span style="font-size:290px;color:#8F2509;letter-spacing:-.04em">12</span><span style="font-size:80px">O’Clock</span></div>
+<img src="../twelve/logo-o-terra.png" style="position:absolute;left:498px;top:110px;width:84px">
+<div style="position:absolute;left:0;right:0;top:215px;display:flex;justify-content:center;align-items:baseline;gap:20px;font-family:Vonca;font-weight:300;line-height:1;color:#17110E">
+<span style="font-size:72px">Le</span><span style="font-size:230px;color:#8F2509;letter-spacing:-.04em">12</span><span style="font-size:72px">O’Clock</span></div>
 <div style="position:absolute;left:0;right:0;top:1390px;font-family:Vonca;font-weight:300;font-size:84px;line-height:1;color:#8F2509">Vandaag vanaf 12:00</div>
 <div style="position:absolute;left:0;right:0;top:1500px;font-family:'DM Sans';font-weight:500;font-size:46px;color:#17110E">Vier klassiekers · € 32,50</div>
 <div class="cap" style="top:1590px;font-size:31px;color:#17110E">Reserveer hier</div>
