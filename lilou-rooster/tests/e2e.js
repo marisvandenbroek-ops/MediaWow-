@@ -241,6 +241,7 @@ async function test(name, fn) {
     const ctx = await browser.newContext({ acceptDownloads: true, viewport: { width: 1360, height: 900 } }); const p = watch(await ctx.newPage());
     await fresh(p, '#directie'); await login(p, 'Mark'); await tab(p, 'uren'); await p.waitForSelector('.exports');
     for (const [k, header] of [['payroll', 'Gewerkte uren (netto)'], ['kosten', 'Kostenplaats (functie)'], ['klok', 'Telt mee (u)']]) {
+      if (!(await p.isVisible(`[data-csv=${k}]`))) await p.click('details.moreexp summary');
       const [dl] = await Promise.all([p.waitForEvent('download'), p.click(`[data-csv=${k}]`)]);
       const txt = fs.readFileSync(await dl.path(), 'utf8');
       assert.ok(txt.includes(header), `${k}: kolom "${header}" ontbreekt`);
@@ -488,8 +489,10 @@ async function test(name, fn) {
   await test('shiftleader ziet hetzelfde overzicht en dezelfde kosten als de directie, maar geen lonen', async () => {
     await tab(shared, 'planning'); await shared.click('[data-act=today]'); await shared.click('[data-pv=grid]').catch(() => {});
     await shared.waitForSelector('tr.moneyrow [data-rev]');
-    const mgrRow = (await shared.textContent('tr.moneyrow')).replace(/\s+/g, ' ');
-    const mgrFoot = (await shared.textContent('tfoot')).replace(/\s+/g, ' ');
+    const cells = (pg, sel) => pg.$$eval(sel, a => a.map(x => x.textContent.replace(/\s+/g, ' ').trim()));
+    const mgrRow = await cells(shared, 'tr.moneyrow td'), mgrFoot = await cells(shared, 'tfoot td');
+    // shiftleader: zelfde bedragen, of geen bedrag op een dag met minder dan 3 mensen (anders is een loon af te leiden)
+    const same = (a, b, what) => { assert.strictEqual(a.length, b.length, what); let shown = 0; b.forEach((x, i) => { if (x === a[i]) { if (/€ [1-9]/.test(x)) shown++; } else assert.ok(!/€ [1-9]/.test(x), `${what}: ${x} ≠ ${a[i]}`); }); assert.ok(shown > 0, what + ': geen enkel bedrag'); };
     await setDemoDb(shared, `const d = db.employees.find(x => x.name === 'Daan Jansen'); d.role = 'planner'; d.plan_mode = 'ja'; d.active = true;`);
     const p = watch(await browser.newPage({ viewport: { width: 1360, height: 900 } }));
     await p.goto(URL + '#personeel'); await p.waitForSelector('[data-demo]');
@@ -504,8 +507,8 @@ async function test(name, fn) {
     // planning: zelfde kostenrij en dagtotalen als de directie (server-totalen, demo rekent hetzelfde)
     await tab(p, 'planning'); await p.click('[data-act=today]'); await p.click('[data-pv=grid]').catch(() => {});
     await p.waitForSelector('tr.moneyrow [data-rev]');
-    assert.strictEqual((await p.textContent('tr.moneyrow')).replace(/\s+/g, ' '), mgrRow, 'kostenrij wijkt af van de directie');
-    assert.strictEqual((await p.textContent('tfoot')).replace(/\s+/g, ' '), mgrFoot, 'dagtotalen wijken af van de directie');
+    same(mgrRow, await cells(p, 'tr.moneyrow td'), 'kostenrij wijkt af van de directie');
+    same(mgrFoot.slice(0, -1), (await cells(p, 'tfoot td')).slice(0, -1), 'dagtotalen wijken af van de directie');
     // geen kosten per medewerker
     const perPerson = await p.$$eval('tr.afdrow-p', r => r.map(x => x.innerText).join(' '));
     assert.ok(!/€/.test(perPerson), 'shiftleader ziet kosten per medewerker');
@@ -1057,7 +1060,7 @@ async function test(name, fn) {
       const r = [d.querySelector('select').value, d.querySelector('option').textContent, d.querySelectorAll('p')[0].textContent, d.querySelectorAll('p')[1].textContent]; d.remove(); return r; });
     assert.deepStrictEqual(safe, ['Bediening', 'Floor', 'Met de hand afwassen', 'Kassa t/m zo opmaken'], 'vertaling raakt opgeslagen waarden of eigen tekst: ' + safe.join(' | '));
     await p.click('[data-clock=uit]'); await p.waitForSelector('dialog[open]:has-text("Did you work longer?")');
-    assert.ok(await p.$('dialog[open]:has-text("I worked longer")'), 'keuze niet vertaald');
+    assert.ok(await p.$('dialog[open]:has-text("I worked until now")') && await p.$('dialog[open]:has-text("Yes, until")'), 'keuze niet vertaald');
     await p.click('dialog[open] button[value=save]'); await p.waitForSelector('dialog[open] :text("Choose Yes or No.")');
     await p.check('dialog[open] input[value=ja]'); await p.fill('dialog[open] [name=why]', 'Last table stayed long'); await p.click('dialog[open] button[value=save]');
     await p.waitForSelector('[data-clock=in]');
@@ -1109,7 +1112,7 @@ async function test(name, fn) {
     await p.evaluate(() => document.querySelectorAll('dialog[open]').forEach(d => d.close()));
     await p.click('.taskcard'); await p.waitForSelector('[data-eok^="lt1|"]');
     // na goedkeuren verdwijnt de taak
-    await p.click('[data-eok="lt1|approved"]'); await p.waitForTimeout(300);
+    await p.click('[data-eok^="lt1|"] >> nth=0'); await p.waitForTimeout(300);
     if (await p.$('dialog[open]')) { const b = await p.$('dialog[open] button[value=save], dialog[open] .btn.primary'); if (b) await b.click(); await p.waitForTimeout(300); }
     const { db } = await demoDb(p); assert.ok(db.entries.find(x => x.id === 'lt1').status === 'approved', 'niet goedgekeurd');
     await tab(p, 'mijn'); await p.waitForTimeout(500);
@@ -1521,7 +1524,7 @@ async function test(name, fn) {
     await p.evaluate(() => { const k = Object.keys(localStorage).find(x => x.startsWith('lilou-rooster-demo-')); const db = JSON.parse(localStorage.getItem(k));
       db.shifts.find(s => s.id === 'dl2').break_minutes = 30; localStorage.setItem(k, JSON.stringify(db)); });
     await p.reload(); await p.waitForSelector('[data-demo], #view > *', { state: 'attached' }); if (await p.$('[data-demo]')) await login(p, 'Mark');
-    await tab(p, 'uren'); await p.waitForSelector('#view h1');
+    await tab(p, 'uren'); await p.waitForSelector('#view h1'); await p.click('[data-src=gepland]'); await p.waitForTimeout(400);
     const sanneRow = await p.evaluate(() => [...document.querySelectorAll('tr, li')].map(r => r.textContent.replace(/\s+/g, ' ')).find(t => t.includes('Sanne')) || '');
     assert.ok(/9 u/.test(sanneRow), 'geplande uren rekenen niet met de pauzeregel (4 u + 5 u = 9 u): ' + sanneRow);
     await ctx.close(); pages.splice(pages.indexOf(p), 1);

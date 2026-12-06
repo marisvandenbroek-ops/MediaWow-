@@ -2222,7 +2222,7 @@ async function viewWeek(el, editable) {
     return `<td>${list.length ? `${new Set(list.filter(s => s.employee_id).map(s => s.employee_id)).size} pers<br>${fmtH(h)}${k ? `<br><span class="cost">${euro(k)}</span>` : ''}` : '—'}</td>`;
   }).join('');
   const totalH = shifts.reduce((t, s) => t + shiftHours(s), 0);
-  const totalK = editable && hasWages ? days.reduce((t, d) => t + costDay(iso(d)), 0) : 0;
+  const totalK = editable && hasWages && !(agg && days.some(d => kpiAgg(agg.filter(r => r.kind === 'plan' && r.date === iso(d))).cost === null)) ? days.reduce((t, d) => t + costDay(iso(d)), 0) : 0;   // shiftleader: geen weektotaal als een dag verborgen is
   const mobile = isMobile();
   if (S.dayWeek !== from) { S.dayWeek = from; const ti = days.findIndex(d => iso(d) === today); S.dayI = S.dayNext ?? (ti >= 0 ? ti : 0); }
   if (S.dayWeek === from && S.dayNext !== undefined && S.dayI === S.dayNext) S.dayNext = undefined;
@@ -6411,7 +6411,7 @@ const EN = {
   'Wifi controleren…': 'Checking wifi…', 'Locatie bepalen…': 'Finding location…', 'Ingeklokt. Bon service!': 'Clocked in. Bon service!',
   'Pauze gestart. Bon appétit!': 'Break started. Bon appétit!', 'Pauze gestopt': 'Break ended',
   'Heb je langer gewerkt?': 'Did you work longer?', 'Je dienst eindigde om': 'Your shift ended at', 'Nee': 'No', 'Ja': 'Yes',
-  '— ik heb langer gewerkt': '— I worked longer (overtime)', 'Wat heb je gedaan? (de directie beoordeelt dit)': 'What did you do? (this will be reviewed)',
+  '— ik heb langer gewerkt': '— I worked longer (overtime)', '— ik heb tot nu gewerkt': '— I worked until now', 'Ja, tot': 'Yes, until', '— ik ben eerder gestopt dan nu': '— I stopped before now', 'Gestopt om': 'Stopped at', 'Wat heb je gedaan? (de directie beoordeelt dit)': 'What did you do? (this will be reviewed)',
   'Vul in wat je hebt gedaan.': 'Please fill in what you did.', 'Kies Ja of Nee.': 'Choose Yes or No.', 'Bijv. laatste tafel bleef lang, kassa opgemaakt': 'E.g. last table stayed long, cashed up',
   'Uitklokken buiten locatie': 'Clock out away from work', 'Inklokken buiten locatie': 'Clock in away from work', 'Toch uitklokken': 'Clock out anyway', 'Toch inklokken': 'Clock in anyway',
   'Waarom klok je niet op de werklocatie? (de directie ziet dit)': 'Why are you not clocking at work? (management sees this)',
