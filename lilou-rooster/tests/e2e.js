@@ -1542,6 +1542,21 @@ async function test(name, fn) {
     await p.evaluate(() => localStorage.setItem('lilou-lang', 'nl'));
     await ctx.close(); pages.splice(pages.indexOf(p), 1);
   });
+  await test('vaste medewerker: geen beschikbaarheid doorgeven, oude "niet beschikbaar" telt niet in de planning', async () => {
+    const ctx = await browser.newContext({ viewport: { width: 390, height: 844 } }); const p = watch(await ctx.newPage());
+    await fresh(p, '#personeel'); await login(p, 'Mehmet');
+    assert.ok(!(await p.$('[data-tab=beschikbaar]')), 'tab Beschikbaar zichtbaar voor vaste medewerker');
+    await p.evaluate(() => { location.hash = '#beschikbaar'; }); await p.evaluate(() => window.__rooster && 0);
+    await p.click('[data-more]').catch(() => {}); assert.ok(!(await p.$('main#view [data-mgo=beschikbaar]')), 'Beschikbaar staat in Meer');
+    const m = watch(await ctx.newPage()); await m.setViewportSize({ width: 1280, height: 900 });
+    await m.goto(URL + '#directie'); await m.waitForSelector('[data-demo]'); await login(m, 'Mark');
+    await setDemoDb(m, `const e = db.employees.find(x => x.name.startsWith('Mehmet')); const mon = new Date(); mon.setDate(mon.getDate() - ((mon.getDay() + 6) % 7) + 7);
+      db.availability.push({ employee_id: e.id, date: mon.toLocaleDateString('sv-SE'), kind: 'niet', note: null });`);
+    await m.reload(); await m.waitForSelector('#view > *', { state: 'attached' }); await m.evaluate(() => document.querySelectorAll('dialog[open]').forEach(d => d.close()));
+    await tab(m, 'planning'); await m.click('[data-act=next], [data-w="1"]').catch(() => {}); await m.waitForTimeout(800);
+    assert.ok(!/Mehmet[^·]*· niet beschikbaar/.test(await m.textContent('#view')), 'niet beschikbaar van vaste medewerker telt mee');
+    await ctx.close(); pages.splice(pages.indexOf(p), 1); pages.splice(pages.indexOf(m), 1);
+  });
   await test('bezetting per dagdeel: lunch en avond apart geteld', async () => {
     const ctx = await browser.newContext({ viewport: { width: 1280, height: 900 }, locale: 'nl-NL', timezoneId: 'Europe/Amsterdam' }); const p = watch(await ctx.newPage());
     await fresh(p, '#directie'); await login(p, 'Mark');

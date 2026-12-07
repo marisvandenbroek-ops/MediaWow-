@@ -150,11 +150,11 @@ function demoSeed() {
   const E = [
     { name: 'Mark Minkman', email: 'mark@voorbeeld.nl', position: 'Keuken', role: 'manager', contract_hours: 38, color: COLORS[0] },
     { name: 'Mariska van den Broek', email: 'mariska@voorbeeld.nl', position: 'Shiftleader', role: 'manager', contract_hours: 32, color: COLORS[6] },
-    { name: 'Sanne Bakker', email: 'sanne@voorbeeld.nl', position: 'Bediening', role: 'staff', contract_hours: 24, color: COLORS[1] },
-    { name: 'Daan Jansen', email: 'daan@voorbeeld.nl', position: 'Bar', role: 'staff', contract_hours: 20, color: COLORS[2] },
-    { name: 'Noor El Amrani', email: 'noor@voorbeeld.nl', position: 'Keuken', role: 'staff', contract_hours: 32, color: COLORS[3] },
+    { name: 'Sanne Bakker', contract_type: 'oproep', email: 'sanne@voorbeeld.nl', position: 'Bediening', role: 'staff', contract_hours: 24, color: COLORS[1] },
+    { name: 'Daan Jansen', contract_type: 'oproep', email: 'daan@voorbeeld.nl', position: 'Bar', role: 'staff', contract_hours: 20, color: COLORS[2] },
+    { name: 'Noor El Amrani', contract_type: 'oproep', email: 'noor@voorbeeld.nl', position: 'Keuken', role: 'staff', contract_hours: 32, color: COLORS[3] },
     { name: 'Mehmet Yilmaz', email: 'mehmet@voorbeeld.nl', position: 'Keuken', role: 'staff', contract_hours: 16, color: COLORS[4] },
-    { name: 'Eva Smit', email: 'eva@voorbeeld.nl', position: 'Bediening', role: 'staff', contract_hours: 12, color: COLORS[5] },
+    { name: 'Eva Smit', contract_type: 'nuluren', email: 'eva@voorbeeld.nl', position: 'Bediening', role: 'staff', contract_hours: 12, color: COLORS[5] },
   ].map(e => ({ id: uid(), user_id: 'demo', phone: '', active: true, ...e }));
   const [mark, mariska, sanne, daan, noor, mehmet, eva] = E;
   const S = [];
@@ -1521,8 +1521,8 @@ function tabsFor() {
   return isMgr()
     ? [['overzicht', 'Overzicht'], ['planning', 'Planning'], ['klokken', 'Klokken'], ['aanvragen', 'Aanvragen'], ['lijsten', 'Lijsten'], ['team', 'Team'], ['uren', 'Uren & export'], ['kaarten', 'Menukaarten']]
     : canPlan()
-      ? [['overzicht', 'Overzicht'], ['planning', 'Planning'], ['klokken', 'Klokken'], ['mijn', 'Mijn rooster'], ['lijsten', 'Lijsten'], ['diensten', 'Diensten'], ['aanvragen', 'Verlof'], ['beschikbaar', 'Beschikbaar'], ['kaarten', 'Menukaarten']]
-      : [['mijn', 'Mijn rooster'], ['diensten', 'Diensten'], ['lijsten', 'Lijsten'], ['aanvragen', 'Verlof'], ['planning', 'Team'], ['beschikbaar', 'Beschikbaar'], ['kaarten', 'Menukaarten']];
+      ? [['overzicht', 'Overzicht'], ['planning', 'Planning'], ['klokken', 'Klokken'], ['mijn', 'Mijn rooster'], ['lijsten', 'Lijsten'], ['diensten', 'Diensten'], ['aanvragen', 'Verlof'], ['beschikbaar', 'Beschikbaar'], ['kaarten', 'Menukaarten']].filter(([k]) => k !== 'beschikbaar' || isFlex(S.me))
+      : [['mijn', 'Mijn rooster'], ['diensten', 'Diensten'], ['lijsten', 'Lijsten'], ['aanvragen', 'Verlof'], ['planning', 'Team'], ['beschikbaar', 'Beschikbaar'], ['kaarten', 'Menukaarten']].filter(([k]) => k !== 'beschikbaar' || isFlex(S.me));
 }
 
 function renderShell() {
@@ -4163,7 +4163,7 @@ async function viewMine(el) {
   }
   // Beschikbaarheid: volgende week en de week erna, met de deadline (uiterlijk maandag voor de week erna)
   let availHTML = '';
-  if (!sel) {
+  if (!sel && isFlex(S.me)) {
     try {
       const base = mondayOf(new Date()), isMon = new Date().getDay() === 1;
       const w1 = addDays(base, 7), w2 = addDays(base, 14), target = isMon ? w1 : w2, dl = addDays(target, -7);
@@ -5185,6 +5185,14 @@ async function viewDiensten(el) {
 
 /* ================= Beschikbaarheid (medewerker) ================= */
 async function viewBeschikbaar(el) {
+  if (!isFlex(S.me)) {
+    el.innerHTML = `<div class="page-head"><div><h1>Beschikbaarheid</h1></div></div>
+      <div class="card pad"><p style="margin-top:0">Met een vast contract werk je volgens het rooster; je geeft geen beschikbaarheid door.</p>
+      <p class="hint">Kun je een keer niet? Vraag dan vrij of verlof aan, dan beslist de leiding.</p>
+      <button class="btn primary" data-govrij>Vrij aanvragen</button></div>`;
+    $('[data-govrij]', el).onclick = () => go('aanvragen');
+    return;
+  }
   S.avWeek ||= addDays(mondayOf(new Date()), 7);
   const mon = S.avWeek, from = iso(mon), to = iso(addDays(mon, 6));
   const [av, prevAv, shifts] = await Promise.all([store.availability(from, to), store.availability(iso(addDays(mon, -7)), iso(addDays(mon, -1))), store.shifts(from, to)]);
@@ -5363,9 +5371,9 @@ async function viewAvailMgr(el) {
   S.avWeek ||= addDays(mondayOf(new Date()), 7);
   const mon = S.avWeek, from = iso(mon), to = iso(addDays(mon, 6));
   const [emps0, av] = await Promise.all([store.employees(), store.availability(from, to)]);
-  const emps = sortEmps(emps0).filter(e => e.active !== false);
+  const emps = sortEmps(emps0).filter(e => e.active !== false && isFlex(e));   // vaste medewerkers geven geen beschikbaarheid door
   const wl = weekLabel(mon);
-  const missing = emps.filter(e => e.role !== 'manager' && !av.some(a => a.employee_id === e.id));
+  const missing = emps.filter(e => e.role !== 'manager' && isFlex(e) && !av.some(a => a.employee_id === e.id));
   el.innerHTML = `
     <div class="page-head"><div><h1>Aanvragen</h1><p>Doorgegeven beschikbaarheid per week.</p></div></div>
     ${await reqTabsHTML()}
@@ -5902,9 +5910,9 @@ const covTitle = parts => parts.map(x => `${x.part === 'lunch' ? 'Lunch: ' : x.p
 const stdBreak = h => (h > 10 ? 45 : h > 5.5 ? 30 : 0);
 const breakGiven = x => !!x.break_set || (Number(x.break_minutes) || 0) > 0;
 // Betaalde tijd: begin volgens de planning (planning is leidend); na het einde alleen goedgekeurde overuren,
-// afgerond op de dichtstbijzijnde stap (bijv. 5 minuten: 23:42 → 23:40, 23:43 → 23:45), net als team_costs() in de database
+// naar beneden afgerond op hele blokken (bijv. 5 minuten: 23:44 → 23:40), net als team_costs() in de database
 const otRoundMin = st => Number(st.overtime_round ?? CFG.otRound ?? 30) || 0;
-const otCounted = (pe, cout, st) => { const step = otRoundMin(st), m = Math.max(0, Math.floor((cout - pe) / 60000)); return step > 0 ? Math.round(m / step) * step : m; };
+const otCounted = (pe, cout, st) => { const step = otRoundMin(st), m = Math.max(0, Math.floor((cout - pe) / 60000)); return step > 0 ? m - (m % step) : m; };
 function paidSpan(x, sh, st = {}) {
   const cin = new Date(x.clock_in), cout = x.clock_out ? new Date(x.clock_out) : null;
   let start = cin, end = cout || new Date();
@@ -5913,7 +5921,7 @@ function paidSpan(x, sh, st = {}) {
     const [ps, pe] = shiftWindow(sh), ot = x.overtime_status === 'approved';
     if (cin < ps) { start = ps; why.push('vroeg'); }   // te vroeg inklokken telt nooit mee, ook niet met overuren
     if (cout > pe && !ot) { end = pe; why.push('laat'); }
-    else if (cout > pe && otRoundMin(st) > 0) { const e2 = new Date(pe.getTime() + otCounted(pe, cout, st) * 60000); if (e2.getTime() !== cout.getTime()) { end = e2; why.push('afgerond'); } }
+    else if (cout > pe && otRoundMin(st) > 0) { const e2 = new Date(pe.getTime() + otCounted(pe, cout, st) * 60000); if (e2 < cout) { end = e2; why.push('afgerond'); } }
     if (end < start) end = start;
   }
   return { start, end, why };
@@ -6169,7 +6177,7 @@ function settingsDialog(st) {
     <div class="wifibox">
       <strong>⏱ Uren berekenen</strong>
       <label class="check"><input type="checkbox" name="plan_leading" ${st.plan_leading !== false ? 'checked' : ''}> Planning is leidend: te vroeg inklokken telt nooit mee, na het einde uitklokken alleen met goedgekeurde overuren</label>
-      <label class="field" style="width:100%">Goedgekeurde overuren afronden<select name="overtime_round">${[[5, 'Op 5 minuten (23:42 → 23:40, 23:43 → 23:45)'], [15, 'Per kwartier (23:37 → 23:30, 23:38 → 23:45)'], [30, 'Per half uur (23:44 → 23:30, 23:45 → 00:00)'], [0, 'Niet afronden (op de minuut)']].map(([v, l]) => `<option value="${v}" ${Number(st.overtime_round ?? 30) === v ? 'selected' : ''}>${l}</option>`).join('')}</select></label>
+      <label class="field" style="width:100%">Goedgekeurde overuren naar beneden afronden<select name="overtime_round">${[[5, 'Per 5 minuten (23:44 → 23:40)'], [15, 'Per kwartier (23:40 → 23:30, 23:50 → 23:45)'], [30, 'Per half uur (23:40 → 23:30)'], [0, 'Niet afronden (op de minuut)']].map(([v, l]) => `<option value="${v}" ${Number(st.overtime_round ?? 30) === v ? 'selected' : ''}>${l}</option>`).join('')}</select></label>
       <label class="field" style="width:100%">Vraag “Heb je langer gewerkt?” vanaf … minuten na einde dienst<input type="number" name="plan_margin_min" min="0" max="60" step="1" value="${st.plan_margin_min ?? 5}"></label>
       <p class="hint">De echte kloktijden blijven altijd bewaard (verplicht volgens de Arbeidstijdenwet).</p>
     </div>
@@ -6409,8 +6417,9 @@ const LANG = (() => { try { return localStorage.getItem('lilou-lang') === 'en' ?
 const langFlag = () => `<button type="button" class="btn ghost icon langflag" data-langflag data-noi18n title="${LANG === 'en' ? 'Nederlands' : 'English'}" aria-label="${LANG === 'en' ? 'Nederlands' : 'Switch to English'}"><span aria-hidden="true">${LANG === 'en' ? '🇳🇱' : '🇬🇧'}</span><small>${LANG === 'en' ? 'NL' : 'EN'}</small></button>`;
 const setLang = l => { try { localStorage.setItem('lilou-lang', l); } catch (e) { /* ignore */ } location.reload(); };
 const EN = {
-  'Goedgekeurde overuren afronden': 'Round approved overtime', 'Op 5 minuten (23:42 → 23:40, 23:43 → 23:45)': 'To 5 minutes (23:42 → 23:40, 23:43 → 23:45)',
-  'Per kwartier (23:37 → 23:30, 23:38 → 23:45)': 'Per quarter hour (23:37 → 23:30, 23:38 → 23:45)', 'Per half uur (23:44 → 23:30, 23:45 → 00:00)': 'Per half hour (23:44 → 23:30, 23:45 → 00:00)',
+  'Met een vast contract werk je volgens het rooster; je geeft geen beschikbaarheid door.': 'With a permanent contract you work according to the schedule; you do not submit availability.',
+  'Kun je een keer niet? Vraag dan vrij of verlof aan, dan beslist de leiding.': "Can't make it once? Request time off or leave, and management will decide.", 'Vrij aanvragen': 'Request time off',
+  'Per 5 minuten (23:44 → 23:40)': 'Per 5 minutes (23:44 → 23:40)',
   'Kies eerst hierboven of je de doorgegeven tijd overneemt. Daarna keur je de uren goed.': 'First choose above whether to accept the submitted time. Then approve the hours.',
   'Of: vast maandloon bruto (€)': 'Or: fixed gross monthly salary (€)', 'bijv. voor de directie': 'e.g. for management', 'Maandloon': 'Monthly salary',
   'geen loon': 'no wage', 'Vul een uurloon óf een maandloon in, niet allebei.': 'Enter an hourly wage or a monthly salary, not both.',
@@ -6787,6 +6796,9 @@ async function boot() {
   startI18n();
   try {
     store = DEMO ? demoStore() : await supabaseStore();
+    { const av0 = store.availability.bind(store);
+      store.availability = async (from, to) => { const rows = await av0(from, to); if (!canPlan()) return rows;
+        const flex = new Set((await store.employees()).filter(isFlex).map(e => e.id)); return rows.filter(r => flex.has(r.employee_id)); }; }
   } catch (e) {
     app.innerHTML = `<div class="auth"><div class="auth-card"><h1>Kan niet verbinden</h1><p>${esc(errMsg(e))}</p><button class="btn" onclick="location.reload()">Opnieuw proberen</button></div></div>`;
     return;
