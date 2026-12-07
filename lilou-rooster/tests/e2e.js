@@ -1264,7 +1264,10 @@ async function test(name, fn) {
   await test('afspraken: dagelijkse herinnering tot gelezen en akkoord', async () => {
     const ctx = await browser.newContext({ viewport: { width: 390, height: 844 } }); const p = watch(await ctx.newPage());
     await fresh(p, '#personeel'); await p.click('[data-demo]:has-text("Sanne")');
-    await p.waitForSelector('dialog[open] [data-rulesnow]', { timeout: 8000 });
+    await p.evaluate(() => { const k = Object.keys(localStorage).find(x => x.startsWith('lilou-rooster-demo-')); const db = JSON.parse(localStorage.getItem(k));
+      const sanne = db.employees.find(e => e.name.startsWith('Sanne')); const td = new Date().toLocaleDateString('sv-SE'); db.shifts = db.shifts.filter(x => !(x.employee_id === sanne.id && x.date === td));   // geen dienst vlak voor nu: dan blijft de pop-up bewust weg
+      localStorage.setItem(k, JSON.stringify(db)); Object.keys(localStorage).filter(x => x.startsWith('rulesNag:')).forEach(x => localStorage.removeItem(x)); });
+    await p.reload(); await p.waitForSelector('dialog[open] [data-rulesnow]', { timeout: 8000 });
     await p.click('dialog[open] [data-close]:has-text("Later")');
     await p.reload(); await p.waitForTimeout(1500);
     assert.ok(!(await p.$('dialog[open] [data-rulesnow]')), 'herinnering vaker dan één keer per dag');
@@ -1571,7 +1574,7 @@ async function test(name, fn) {
     const ctx = await browser.newContext({ viewport: { width: 390, height: 844 } }); const p = watch(await ctx.newPage());
     await fresh(p, '#personeel'); await login(p, 'Sanne');
     await p.evaluate(() => { const k = Object.keys(localStorage).find(x => x.startsWith('lilou-rooster-demo-')); const db = JSON.parse(localStorage.getItem(k));
-      const sanne = db.employees.find(e => e.name.startsWith('Sanne')); db.settings.rules_version = 2; db.rulesAcks = [{ employee_id: sanne.id, version: 1, at: new Date().toISOString() }];
+      const sanne = db.employees.find(e => e.name.startsWith('Sanne')); const td = new Date().toLocaleDateString('sv-SE'); db.shifts = db.shifts.filter(x => !(x.employee_id === sanne.id && x.date === td)); db.settings.rules_version = 2; db.rulesAcks = [{ employee_id: sanne.id, version: 1, at: new Date().toISOString() }];
       localStorage.setItem(k, JSON.stringify(db)); Object.keys(localStorage).filter(x => x.startsWith('rulesNag:')).forEach(x => localStorage.removeItem(x)); });
     await p.reload(); await p.waitForSelector('[data-demo], #view > *', { state: 'attached' }); if (await p.$('[data-demo]')) await login(p, 'Sanne');
     await p.waitForSelector('dialog[open] .rulesnews li:has-text("Pauze klok je niet")');

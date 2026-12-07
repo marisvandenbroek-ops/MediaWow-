@@ -985,7 +985,9 @@ set role authenticated; select as_user(1);
 -- overuren goedgekeurd: te vroeg inklokken telt toch niet → 14:00–23:30 = 9,5 u − 30 min = 9 u × 20 × 1,35 = 243
 select t_ok((select hours = 9 and cost = 243.00 from team_costs('2027-03-08', '2027-03-14') where date = '2027-03-10' and kind = 'work'), 'te vroeg inklokken telt niet, uitklokken 23:40 telt als 23:30');
 reset role; update settings set overtime_round = 15 where id = 1; set role authenticated; select as_user(1);
-select t_ok((select hours = 9 from team_costs('2027-03-08', '2027-03-14') where date = '2027-03-10' and kind = 'work'), 'per kwartier: 23:40 telt als 23:30');
+select t_ok((select hours = 9.25 from team_costs('2027-03-08', '2027-03-14') where date = '2027-03-10' and kind = 'work'), 'per kwartier (dichtstbij): 23:40 telt als 23:45');
+reset role; update settings set overtime_round = 5 where id = 1; set role authenticated; select as_user(1);
+select t_ok((select hours = 9.17 from team_costs('2027-03-08', '2027-03-14') where date = '2027-03-10' and kind = 'work'), 'op 5 minuten: 23:40 blijft 23:40');
 reset role; update settings set overtime_round = 0 where id = 1; set role authenticated; select as_user(1);
 select t_ok((select hours = 9.17 from team_costs('2027-03-08', '2027-03-14') where date = '2027-03-10' and kind = 'work'), 'niet afronden: 23:40 telt mee');
 reset role; update settings set overtime_round = 30 where id = 1; set role authenticated; select as_user(1);
@@ -1073,5 +1075,18 @@ select t_ok((select monthly_salary from employee_private where employee_id = 'a0
 set role authenticated; select as_user(4);
 select t_ok(t_count($q$select * from employee_private where monthly_salary is not null or employee_id <> my_employee_id()$q$) = 0, 'shiftleader ziet geen maandlonen van anderen');
 reset role;
+\echo '== Update 63: afronden op de dichtstbijzijnde stap'
+reset role;
+update settings set overtime_round = 5 where id = 1;
+insert into shifts (employee_id, date, start_time, end_time, position, published) values ('a0000000-0000-0000-0000-000000000003', '2027-04-14', '17:00', '23:00', 'Bediening', true);
+insert into time_entries (employee_id, clock_in, clock_out, status, overtime_status) values
+  ('a0000000-0000-0000-0000-000000000003', timestamptz '2027-04-14 17:00 Europe/Amsterdam', timestamptz '2027-04-14 23:42 Europe/Amsterdam', 'approved', 'approved'),
+  ('a0000000-0000-0000-0000-000000000003', timestamptz '2027-04-15 17:00 Europe/Amsterdam', timestamptz '2027-04-15 23:43 Europe/Amsterdam', 'approved', 'approved');
+insert into shifts (employee_id, date, start_time, end_time, position, published) values ('a0000000-0000-0000-0000-000000000003', '2027-04-15', '17:00', '23:00', 'Bediening', true);
+set role authenticated; select as_user(1);
+-- 17:00–23:40 = 6 u 40 min − 30 min pauze = 6 u 10 min; 23:43 → 23:45 = 6 u 15 min
+select t_ok((select round(hours, 2) = 6.17 from team_costs('2027-04-14', '2027-04-14') where kind = 'work'), '23:42 telt als 23:40');
+select t_ok((select hours = 6.25 from team_costs('2027-04-15', '2027-04-15') where kind = 'work'), '23:43 telt als 23:45');
+reset role; update settings set overtime_round = 30 where id = 1;
 \echo ''
 \echo 'ALLE DATABASETESTS GESLAAGD'

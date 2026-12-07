@@ -5902,9 +5902,9 @@ const covTitle = parts => parts.map(x => `${x.part === 'lunch' ? 'Lunch: ' : x.p
 const stdBreak = h => (h > 10 ? 45 : h > 5.5 ? 30 : 0);
 const breakGiven = x => !!x.break_set || (Number(x.break_minutes) || 0) > 0;
 // Betaalde tijd: begin volgens de planning (planning is leidend); na het einde alleen goedgekeurde overuren,
-// naar beneden afgerond op hele blokken (standaard een half uur: 23:40 → 23:30 bij een dienst tot 22:00)
+// afgerond op de dichtstbijzijnde stap (bijv. 5 minuten: 23:42 → 23:40, 23:43 → 23:45), net als team_costs() in de database
 const otRoundMin = st => Number(st.overtime_round ?? CFG.otRound ?? 30) || 0;
-const otCounted = (pe, cout, st) => { const step = otRoundMin(st), m = Math.max(0, Math.floor((cout - pe) / 60000)); return step > 0 ? m - (m % step) : m; };
+const otCounted = (pe, cout, st) => { const step = otRoundMin(st), m = Math.max(0, Math.floor((cout - pe) / 60000)); return step > 0 ? Math.round(m / step) * step : m; };
 function paidSpan(x, sh, st = {}) {
   const cin = new Date(x.clock_in), cout = x.clock_out ? new Date(x.clock_out) : null;
   let start = cin, end = cout || new Date();
@@ -5913,7 +5913,7 @@ function paidSpan(x, sh, st = {}) {
     const [ps, pe] = shiftWindow(sh), ot = x.overtime_status === 'approved';
     if (cin < ps) { start = ps; why.push('vroeg'); }   // te vroeg inklokken telt nooit mee, ook niet met overuren
     if (cout > pe && !ot) { end = pe; why.push('laat'); }
-    else if (cout > pe && otRoundMin(st) > 0) { const e2 = new Date(pe.getTime() + otCounted(pe, cout, st) * 60000); if (e2 < cout) { end = e2; why.push('afgerond'); } }
+    else if (cout > pe && otRoundMin(st) > 0) { const e2 = new Date(pe.getTime() + otCounted(pe, cout, st) * 60000); if (e2.getTime() !== cout.getTime()) { end = e2; why.push('afgerond'); } }
     if (end < start) end = start;
   }
   return { start, end, why };
@@ -6169,7 +6169,7 @@ function settingsDialog(st) {
     <div class="wifibox">
       <strong>⏱ Uren berekenen</strong>
       <label class="check"><input type="checkbox" name="plan_leading" ${st.plan_leading !== false ? 'checked' : ''}> Planning is leidend: te vroeg inklokken telt nooit mee, na het einde uitklokken alleen met goedgekeurde overuren</label>
-      <label class="field" style="width:100%">Goedgekeurde overuren naar beneden afronden<select name="overtime_round">${[[30, 'Per half uur (23:40 → 23:30)'], [15, 'Per kwartier (23:40 → 23:30, 23:50 → 23:45)'], [0, 'Niet afronden (op de minuut)']].map(([v, l]) => `<option value="${v}" ${Number(st.overtime_round ?? 30) === v ? 'selected' : ''}>${l}</option>`).join('')}</select></label>
+      <label class="field" style="width:100%">Goedgekeurde overuren afronden<select name="overtime_round">${[[5, 'Op 5 minuten (23:42 → 23:40, 23:43 → 23:45)'], [15, 'Per kwartier (23:37 → 23:30, 23:38 → 23:45)'], [30, 'Per half uur (23:44 → 23:30, 23:45 → 00:00)'], [0, 'Niet afronden (op de minuut)']].map(([v, l]) => `<option value="${v}" ${Number(st.overtime_round ?? 30) === v ? 'selected' : ''}>${l}</option>`).join('')}</select></label>
       <label class="field" style="width:100%">Vraag “Heb je langer gewerkt?” vanaf … minuten na einde dienst<input type="number" name="plan_margin_min" min="0" max="60" step="1" value="${st.plan_margin_min ?? 5}"></label>
       <p class="hint">De echte kloktijden blijven altijd bewaard (verplicht volgens de Arbeidstijdenwet).</p>
     </div>
@@ -6409,6 +6409,8 @@ const LANG = (() => { try { return localStorage.getItem('lilou-lang') === 'en' ?
 const langFlag = () => `<button type="button" class="btn ghost icon langflag" data-langflag data-noi18n title="${LANG === 'en' ? 'Nederlands' : 'English'}" aria-label="${LANG === 'en' ? 'Nederlands' : 'Switch to English'}"><span aria-hidden="true">${LANG === 'en' ? '🇳🇱' : '🇬🇧'}</span><small>${LANG === 'en' ? 'NL' : 'EN'}</small></button>`;
 const setLang = l => { try { localStorage.setItem('lilou-lang', l); } catch (e) { /* ignore */ } location.reload(); };
 const EN = {
+  'Goedgekeurde overuren afronden': 'Round approved overtime', 'Op 5 minuten (23:42 → 23:40, 23:43 → 23:45)': 'To 5 minutes (23:42 → 23:40, 23:43 → 23:45)',
+  'Per kwartier (23:37 → 23:30, 23:38 → 23:45)': 'Per quarter hour (23:37 → 23:30, 23:38 → 23:45)', 'Per half uur (23:44 → 23:30, 23:45 → 00:00)': 'Per half hour (23:44 → 23:30, 23:45 → 00:00)',
   'Kies eerst hierboven of je de doorgegeven tijd overneemt. Daarna keur je de uren goed.': 'First choose above whether to accept the submitted time. Then approve the hours.',
   'Of: vast maandloon bruto (€)': 'Or: fixed gross monthly salary (€)', 'bijv. voor de directie': 'e.g. for management', 'Maandloon': 'Monthly salary',
   'geen loon': 'no wage', 'Vul een uurloon óf een maandloon in, niet allebei.': 'Enter an hourly wage or a monthly salary, not both.',
