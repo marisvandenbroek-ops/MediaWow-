@@ -91,6 +91,7 @@ function errMsg(e) {
   if (/rate limit|too many requests/i.test(m)) return 'Even te vaak geprobeerd. Wacht een paar minuten en probeer het opnieuw.';
   if (/time_entries_one_open/.test(m)) return 'Je bent al ingeklokt. Ververs de pagina.';
   if (/duplicate key/i.test(m)) return 'Dit bestaat al. Ververs de pagina en probeer het opnieuw.';
+  if (/Failed to fetch|Load failed|NetworkError|TimeoutError|signal timed out|aborted/i.test(m)) return 'Geen verbinding. Controleer je internet en probeer het opnieuw.';
   return m;
 }
 
@@ -238,7 +239,8 @@ function demoStore() {
     const mine = x => x && x.employee_id === mem && x.date === t;
     if (!old && mine(nu)) throw new Error('Je eigen dienst van vandaag past de directie aan.');
     if (old && !nu && mine(old)) throw new Error('Je eigen dienst van vandaag past de directie aan.');
-    if (old && nu && mine(old) && ['start_time', 'end_time', 'date'].some(k => k in nu && String(nu[k]).slice(0, 5) !== String(old[k]).slice(0, 5))) throw new Error('Je eigen dienst van vandaag past de directie aan.');
+    const nw = old && nu ? { ...old, ...nu } : null;
+    if (nw && (mine(old) || mine(nw)) && ['employee_id', 'start_time', 'end_time', 'date', 'break_minutes'].some(k => String(nw[k] ?? '').slice(0, 5) !== String(old[k] ?? '').slice(0, 5))) throw new Error('Je eigen dienst van vandaag past de directie aan.');
   };
   let db;
   try { db = JSON.parse(localStorage.getItem(KEY)); } catch (e) { /* ignore */ }
@@ -603,7 +605,9 @@ function demoStore() {
       if (!w || w.status !== 'open') throw new Error('Dit verzoek is niet meer open.');
       if (w.from_employee === mem || (w.to_employee && w.to_employee !== mem)) throw new Error('Dit verzoek is niet voor jou.');
       const s = shiftById(w.shift_id);
-      if (accept && s && s.date < todayIso()) throw new Error('Deze dienst is al geweest.');
+      const started = x => x && new Date(parse(x.date).getTime() + mins(x.start_time) * 60e3) <= new Date();
+      if (accept && started(s)) throw new Error('Deze dienst is al begonnen of geweest.');
+      if (accept && w.swap_shift_id && started(shiftById(w.swap_shift_id))) throw new Error('De dienst waartegen geruild wordt is al begonnen of geweest.');
       if (!accept) { if (!w.to_employee) return; w.status = 'rejected'; notify(w.from_employee, 'Verzoek geweigerd', `${fname(mem)} kan ${lbl(s)} niet overnemen`, 'diensten'); return save(); }
       w.status = 'accepted'; w.taken_by = mem;
       if (db.settings.swap_needs_approval !== false) {
@@ -1576,7 +1580,7 @@ function userMenu(btn) {
 }
 
 async function refreshBadge() {
-  if (!S.me) return;
+  if (!S.me || document.visibilityState === 'hidden') return;   // app op de achtergrond: niet elke minuut alles ophalen
   try {
     await maybeRunJobs();
     const notes = await store.notifications();
@@ -1613,9 +1617,10 @@ async function go(view) {
   const changed = ($('#view')?.dataset.view || S.view) !== view;   // ten opzichte van wat er nu staat (ook bij dubbel tikken)
   if (changed && view === 'overzicht') { S.dashTab = ''; S.dashAll = false; S.dashWeek = mondayOf(new Date()); }   // via het menu altijd naar het startscherm
   S.view = view;
-  $$('[data-tab]').forEach(b => b.classList.toggle('active', b.dataset.tab === view));
+  const navV = !canPlan() && view === 'planning' ? 'mijn' : view;   // medewerker: Team hoort bij Mijn rooster
+  $$('[data-tab]').forEach(b => b.classList.toggle('active', b.dataset.tab === navV));
   $('[data-gosettings]')?.classList.toggle('active', view === 'instellingen');
-  $('[data-more]')?.classList.toggle('active', !tabsFor().slice(0, 4).some(([k]) => k === view));
+  $('[data-more]')?.classList.toggle('active', !tabsFor().slice(0, 4).some(([k]) => k === navV));
   if (!(await checkMe())) return;
   if (tok !== S.renderTok) return;   // intussen al naar een ander scherm gegaan
   maybeRunJobs();   // niet op wachten: de database doet dit ook zelf
@@ -2564,6 +2569,7 @@ function fillPlan(open, emps, shifts, leaves, avail) {
 
 function shiftDialog(s, emps, weekShifts, leaves, avail = [], apps = [], privs = {}, around = null) {
   const isNew = !s.id;
+  const locked = !isNew && !isMgr() && (s.date < todayIso() || (s.date === todayIso() && s.employee_id === S.me?.id));
   const day = parse(s.date);
   const opts = (list, val) => list.map(v => `<option ${v === val ? 'selected' : ''}>${esc(v)}</option>`).join('');
   const posList = [...new Set([...(CFG.posities || []), s.position].filter(Boolean))];
@@ -2608,15 +2614,16 @@ function shiftDialog(s, emps, weekShifts, leaves, avail = [], apps = [], privs =
     <label class="field">Notitie (zichtbaar voor medewerker)<input name="note" value="${esc(s.note || '')}" placeholder="Bijv. inwerken nieuwe collega"></label>
     ${isMgr() ? '<p class="costline hidden" data-cost></p>' : ''}
     <div class="warnbox hidden" data-warn></div>
-    <div class="dlg-foot">
+    ${locked ? `<p class="msg warn" data-locked>${s.date < todayIso() ? 'Diensten in het verleden past de directie aan.' : 'Je eigen dienst van vandaag past de directie aan.'}</p>
+    <div class="dlg-foot"><span class="spacer"></span><button type="button" class="btn" data-close>Sluiten</button></div>` : `<div class="dlg-foot">
       ${isNew ? '' : '<button class="btn danger" value="delete" formnovalidate>Verwijderen</button>'}
       <span class="spacer"></span>
       <button type="button" class="btn" data-close>Annuleren</button>
       <button class="btn primary" value="save">${isNew ? 'Inplannen' : 'Opslaan'}</button>
-    </div>
+    </div>`}
     ${!isNew ? `<p class="hint">Status: ${s.published ? 'gepubliceerd — wijzigingen zijn direct zichtbaar voor de medewerker.' : 'concept — nog niet zichtbaar voor de medewerker.'}</p>` : ''}`;
 
-  openDialog(isNew ? 'Dienst inplannen' : 'Dienst bewerken', body, {
+  openDialog(isNew ? 'Dienst inplannen' : locked ? 'Dienst' : 'Dienst bewerken', body, {
     onReady(dlg) {
       const f = $('form', dlg);
       const warn = $('[data-warn]', dlg);
@@ -3072,13 +3079,13 @@ async function viewDashboard(el) {
   const prevS = done.length ? await store.shifts(iso(addDays(parse(from), -1)), iso(addDays(parse(from), -1))).catch(() => []) : [];
   const worked = done.map(x => entryAsShift(x, matchShift(x, [...prevS, ...shifts]), st));
   const agg = lead ? await soft(store.teamCosts(from, to), []) : null;
-  const KP = (list, omzet, sel, fixedDays = 0) => (agg ? kpiAgg(agg.filter(sel), omzet) : kpiOf(list, privs, st, omzet, fixedDays));
-  const P = KP(planned, fc, r => r.kind === 'plan', 7);
+  const KP = (list, omzet, sel, fixedDays = 0, revOf) => (agg ? kpiAgg(agg.filter(sel), omzet, revOf) : kpiOf(list, privs, st, omzet, fixedDays));
+  const P = KP(planned, fc, r => r.kind === 'plan', 7, d => revMap[d]?.forecast);
   // werkelijk: alleen de dagen waarop gewerkt is, met de omzet van die dagen (werkelijk, anders verwacht)
   const workedDays = [...new Set(worked.map(x => x.date))];
   const revW = workedDays.reduce((t, d) => t + (Number(revMap[d]?.actual ?? revMap[d]?.forecast) || 0), 0);
   const planDays = new Set(planned.map(x => x.date)).size;   // vast loon: deel van de week naar rato van de gewerkte dagen
-  const W = KP(worked, revW, r => r.kind === 'work', planDays ? Math.min(7, workedDays.length * 7 / planDays) : workedDays.length);
+  const W = KP(worked, revW, r => r.kind === 'work', planDays ? Math.min(7, workedDays.length * 7 / planDays) : workedDays.length, d => revMap[d]?.actual ?? revMap[d]?.forecast);
   const plannedSoFar = kpiOf(planned.filter(x => x.date < today), privs, st, 0).hours;
   const workedSoFar = worked.filter(x => x.date < today).reduce((t, x) => t + shiftHours(x), 0);
   const wl = weekLabel(S.dashWeek);
@@ -3093,6 +3100,7 @@ async function viewDashboard(el) {
   const byPos = {};
   planned.forEach(x => { const p = x.position || byId[x.employee_id]?.position || 'Overig'; (byPos[p] ||= []).push(x); });
   const posRows = Object.entries(byPos).map(([p, l]) => ({ p, k: KP(l, 0, r => r.kind === 'plan' && r.pos === p) })).sort((a, b) => (lead ? 0 : b.k.cost - a.k.cost) || b.k.hours - a.k.hours);
+  const vastWk = lead ? 0 : loonkosten(vastBruto(privs, 7), st).totaal;
   // aandacht
   const pendReq = lead ? 0 : reqs.filter(r => r.status === 'pending').length;
   const openShifts = shifts.filter(x => !x.employee_id && x.date >= today);
@@ -3100,10 +3108,11 @@ async function viewDashboard(el) {
   const concepts = shifts.filter(x => !x.published).length;
   const conceptsLater = ahead.filter(x => !x.published && x.date > to).length;
   const swapsWait = lead ? 0 : swapsAll.filter(w => w.status === 'accepted').length;
-  const entDev = ents.filter(x => x.status === 'pending' && x.clock_out && (x.flags?.length || x.overtime_status === 'requested')).length;
   const noWageN = lead ? 0 : planned.filter(x => !Number(privs[x.employee_id]?.hourly_wage) && !monthly(privs[x.employee_id]) && byId[x.employee_id]?.role !== 'manager').length;
   const inNow = openE.filter(x => !x.clock_out);
-  const entPend = ents.filter(x => x.status === 'pending' && x.clock_out).length;
+  const pendEnts = lead ? ents : await soft(store.entries(iso(addDays(parse(bizToday()), -14)), todayIso()), ents);   // ook het weekend van vorige week (maandag!)
+  const entPend = pendEnts.filter(x => x.status === 'pending' && x.clock_out).length;
+  const entDev = pendEnts.filter(x => x.status === 'pending' && x.clock_out && (x.flags?.length || x.overtime_status === 'requested')).length;
   const staffing = st.staffing || {};
   let short = 0;
   days.forEach(d => { if (specialDay(d)?.kind === 'gesloten') return; const base = staffing[dayIdx(parse(d))] || {};
@@ -3118,6 +3127,7 @@ async function viewDashboard(el) {
   openMeld = mlog.length;
   if (acks && !lead) { const v = st.rules_version || 1; rulesMiss = rulesTeam(emps).filter(e => !acks.some(r => r.employee_id === e.id && r.version === v)).length; }
   const att = [
+    !lead && entPend && [`${entPend} kloktijd${entPend === 1 ? '' : 'en'} goed te keuren${entDev ? ` (${entDev} met afwijking of overuren)` : ''}`, 'klokken'],
     rulesMiss && [`${rulesMiss} Afspraken nog niet getekend`, 'afspraken'],
     openMeld && [`${openMeld} open ${openMeld === 1 ? 'melding' : 'meldingen'} (gebrek, incident of klacht)`, 'meldingen'],
     listMiss && [`${listMiss} ${listMiss === 1 ? 'Lijst' : 'Lijsten'} gisteren niet helemaal afgevinkt`, 'lijsten-gisteren'],
@@ -3127,7 +3137,6 @@ async function viewDashboard(el) {
     concepts && [`${concepts} ${concepts === 1 ? 'dienst is' : 'diensten zijn'} nog niet gepubliceerd`, 'planning'],
     conceptsLater && [`${conceptsLater} ${conceptsLater === 1 ? 'dienst' : 'diensten'} in komende weken nog niet gepubliceerd`, 'planning-later'],
     short && [`${short}× te weinig mensen ingepland voor de bezetting`, 'planning'],
-    !lead && entPend && [`${entPend} kloktijd${entPend === 1 ? '' : 'en'} goed te keuren${entDev ? ` (${entDev} met afwijking of overuren)` : ''}`, 'klokken'],
     noWageN && [`${noWageN} ${noWageN === 1 ? 'dienst' : 'diensten'} zonder uurloon: vul het uurloon in bij Team`, 'team'],
   ].filter(Boolean);
   const cijfersHTML = `
@@ -3160,7 +3169,7 @@ async function viewDashboard(el) {
       <div class="table-wrap"><table class="list daytable"><thead><tr><th>Dag</th><th class="num">Verwacht</th><th class="num">Werkelijk</th><th class="num hide-sm">Uren gepland</th><th class="num hide-sm">Kosten gepland</th><th class="num">Kosten %</th><th class="num hide-sm">Uren gewerkt</th></tr></thead>
       <tbody>${days.map((d, i) => {
         const r = revMap[d] || {}, om = Number(r.forecast) || 0, sp = specialDay(d);   // kosten % = gepland tegen verwachte omzet
-        const k = KP(planned.filter(x => x.date === d), om, r => r.kind === 'plan' && r.date === d), wk = KP(worked.filter(x => x.date === d), om, r => r.kind === 'work' && r.date === d);
+        const k = KP(planned.filter(x => x.date === d), om, r => r.kind === 'plan' && r.date === d, planDays && planned.some(x => x.date === d) ? 7 / planDays : 0), wk = KP(worked.filter(x => x.date === d), om, r => r.kind === 'work' && r.date === d);
         return `<tr class="${d === today ? 'today' : ''}"><td><strong>${DAG[i]} ${parse(d).getDate()}</strong>${sp?.kind === 'gesloten' ? ' <span class="pill">gesloten</span>' : ''}</td>
           <td class="num"><input class="revin" type="number" min="0" step="50" inputmode="numeric" data-revf="${d}" value="${r.forecast ?? ''}" placeholder="€"></td>
           <td class="num"><input class="revin" type="number" min="0" step="50" inputmode="numeric" data-reva="${d}" value="${r.actual ?? ''}" placeholder="€"></td>
@@ -3174,7 +3183,7 @@ async function viewDashboard(el) {
       ${posRows.length && lead ? `<p class="hint">Uren per functie. Bedragen per functie zie je niet: bij een kleine functie zou je daaruit iemands loon kunnen afleiden.</p><div class="table-wrap"><table class="list"><thead><tr><th>Functie</th><th class="num">Uren</th><th class="num">Aandeel uren</th></tr></thead>
       <tbody>${posRows.map(({ p, k }) => `<tr><td>${esc(p)}</td><td class="num">${fmtH(k.hours)}</td><td class="num">${P.hours ? pct1(k.hours / P.hours * 100) : '—'}</td></tr>`).join('')}</tbody></table></div>`
       : posRows.length ? `<div class="table-wrap"><table class="list"><thead><tr><th>Functie</th><th class="num">Uren</th><th class="num">Kosten</th><th class="num hide-sm">Kosten per uur</th><th class="num">Aandeel</th></tr></thead>
-      <tbody>${posRows.map(({ p, k }) => `<tr><td>${esc(p)}</td><td class="num">${fmtH(k.hours)}</td><td class="num">${euro0(k.cost)}</td><td class="num hide-sm"><span class="${goalColor('hour', k.perHour, st)}">${k.perHour != null && k.cost ? euro(k.perHour) : '—'}</span></td><td class="num">${P.cost ? pct1(k.cost / P.cost * 100) : '—'}</td></tr>`).join('')}</tbody></table></div>` : '<p class="hint">Nog geen diensten deze week.</p>'}
+      <tbody>${posRows.map(({ p, k }) => `<tr><td>${esc(p)}</td><td class="num">${fmtH(k.hours)}</td><td class="num">${euro0(k.cost)}</td><td class="num hide-sm"><span class="${goalColor('hour', k.perHour, st)}">${k.perHour != null && k.cost ? euro(k.perHour) : '—'}</span></td><td class="num">${P.cost ? pct1(k.cost / P.cost * 100) : '—'}</td></tr>`).join('')}${vastWk ? `<tr><td>Vast maandloon</td><td class="num">—</td><td class="num">${euro0(vastWk)}</td><td class="num hide-sm">—</td><td class="num">${P.cost ? pct1(vastWk / P.cost * 100) : '—'}</td></tr>` : ''}</tbody></table></div>` : '<p class="hint">Nog geen diensten deze week.</p>'}
     </section>`;
 
   // ---------- Startscherm: vandaag, te doen, de week in het kort ----------
@@ -3388,7 +3397,7 @@ async function viewMyHours(el) {
     : x.corr_status === 'rejected' ? `<span class="corrnote no">Doorgegeven tijd niet overgenomen${x.manager_note ? ': ' + esc(x.manager_note) : ''}</span>`
     : x.corr_status === 'approved' ? '<span class="corrnote ok">Aangepast na jouw doorgegeven tijd</span>'
     : x.corr_status === 'closed' && x.status !== 'rejected' ? '<span class="corrnote">De directie heeft deze registratie zelf aangepast</span>' : '';
-  const otLine = r => r.x.overtime_status === 'requested' ? `<span class="corrnote wait">Overuren aangevraagd${r.p.overMin ? ': +' + fmtDiff(r.p.overMin / 60).replace(/^\+/, '') : ''} · wacht op goedkeuring</span>`
+  const otLine = r => r.x.overtime_status === 'requested' ? `<span class="corrnote wait">Overuren aangevraagd${r.p.overMin && r.x.corr_status !== 'requested' ? ': +' + fmtDiff(r.p.overMin / 60).replace(/^\+/, '') : ''} · wacht op goedkeuring</span>`
     : r.x.overtime_status === 'approved' ? '<span class="corrnote ok">Overuren goedgekeurd</span>' : r.x.overtime_status === 'rejected' ? '<span class="corrnote no">Overuren niet goedgekeurd</span>' : '';
   const weeks = {};
   ents.forEach(x => { const sh = matchShift(x, shifts), p = paidOf(x, sh, st), wk = iso(mondayOf(new Date(x.clock_in))); (weeks[wk] ||= []).push({ x, sh, p }); });
@@ -5487,7 +5496,8 @@ function costOf(sh, wage, st = {}) {
 }
 // Vast maandloon (bijv. directie): per kalenderdag 12/365 van het maandloon, los van de diensten
 const monthly = p => Number(p?.monthly_salary) || 0;
-const vastBruto = (privs, days = 1) => Object.values(privs || {}).reduce((t, p) => t + monthly(p), 0) * 12 / 365 * days;
+let INACTIVE = new Set();   // wie uit dienst is, telt niet mee in het vaste maandloon (bijgewerkt bij elke medewerkerslijst)
+const vastBruto = (privs, days = 1) => Object.values(privs || {}).reduce((t, p) => t + (INACTIVE.has(p.employee_id) ? 0 : monthly(p)), 0) * 12 / 365 * days;
 // Loonkosten: bruto + vakantiegeld + werkgeverslasten (indicatie)
 // Kosten en kerngetallen voor een lijst diensten (gepland of gewerkt)
 function kpiOf(list, privs, st, omzet, fixedDays = 0) {
@@ -5498,21 +5508,23 @@ function kpiOf(list, privs, st, omzet, fixedDays = 0) {
 }
 // Kerngetallen uit de totalen van de server (shiftleaders: geen lonen in de browser)
 // Dagregels '*' zonder bedrag: minder dan 3 mensen met loon, dan zou je iemands loon kunnen afleiden
-function kpiAgg(rows, omzet) {
+function kpiAgg(rows, omzet, revOf) {
   const sum = k => rows.reduce((t, r) => t + (Number(r[k]) || 0), 0), hours = sum('hours'), ch = sum('cost_hours');
   const stars = rows.filter(r => r.pos === '*'), hidden = stars.filter(r => r.cost == null).length;
   const cost = stars.length && hidden === stars.length ? null : sum('cost');
+  // dagen zonder zichtbaar bedrag tellen niet mee in de omzet, anders lijkt het percentage te gunstig
+  if (hidden && revOf) omzet = [...new Set(stars.filter(r => r.cost != null).map(r => r.date))].reduce((t, d) => t + (Number(revOf(d)) || 0), 0);
   return { hours, cost, hidden, noWage: sum('no_wage'), omzet: omzet || 0, pct: omzet && cost != null ? cost / omzet * 100 : null, prod: omzet && hours ? omzet / hours : null, perHour: ch && cost != null ? cost / ch : null };
 }
 // Zelfde uitkomst als team_costs() in de database (gebruikt door de demo)
 function teamCostsOf(db, from, to) {
   const st = db.settings || {}, privs = db.private || {}, emp = Object.fromEntries(db.employees.map(e => [e.id, e])), out = {};
-  const add = (kind, x, pos) => {
-    const w = Number(privs[x.employee_id]?.hourly_wage), c = costOf(x, w, st), h = shiftHours(x), key = x.date + '|' + kind + '|' + pos;
+  const add = (kind, x, pos, draft = false) => {   // draft: conceptdienst, voor de shiftleader zonder bedrag (net als de server)
+    const w = Number(privs[x.employee_id]?.hourly_wage), c = draft ? null : costOf(x, w, st), h = shiftHours(x), key = x.date + '|' + kind + '|' + pos;
     const r = (out[key] ||= { date: x.date, kind, pos, hours: 0, cost: 0, cost_hours: 0, no_wage: 0, emps: new Set() });
     r.hours += h; if (c) { r.cost += loonkosten(c.bruto, st).totaal; r.cost_hours += h; r.emps.add(x.employee_id); } else r.no_wage++;
   };
-  db.shifts.filter(x => x.employee_id && x.date >= from && x.date <= to).forEach(x => add('plan', x, x.position || emp[x.employee_id]?.position || 'Overig'));
+  db.shifts.filter(x => x.employee_id && x.date >= from && x.date <= to).forEach(x => add('plan', x, x.position || emp[x.employee_id]?.position || 'Overig', !isMgr() && !x.published));
   const a = new Date(parse(from)).toISOString(), b = addDays(parse(to), 1).toISOString();
   db.entries.filter(e => e.clock_out && e.status !== 'rejected' && e.clock_in >= a && e.clock_in < b).forEach(e => {
     const sh = matchShift(e, db.shifts), x = entryAsShift(e, sh, st);
@@ -5524,7 +5536,7 @@ function teamCostsOf(db, from, to) {
   const day = {};
   rows.forEach(r => { const d = (day[r.date + '|' + r.kind] ||= { date: r.date, kind: r.kind, pos: '*', hours: 0, cost: 0, cost_hours: 0, no_wage: 0, emps: new Set() }); d.cost += r.cost; d.cost_hours += r.cost_hours; r.emps.forEach(x => d.emps.add(x)); });
   return [...rows.map(r => ({ date: r.date, kind: r.kind, pos: r.pos, hours: r.hours, cost: 0, cost_hours: 0, no_wage: 0 })),
-    ...Object.values(day).map(d => ({ date: d.date, kind: d.kind, pos: '*', hours: 0, cost: d.emps.size >= 3 ? d.cost : null, cost_hours: d.emps.size >= 3 ? d.cost_hours : 0, no_wage: 0 }))];
+    ...Object.values(day).map(d => ({ date: d.date, kind: d.kind, pos: '*', hours: 0, cost: d.emps.size >= 3 ? Math.round(d.cost / 25) * 25 : null, cost_hours: d.emps.size >= 3 ? d.cost_hours : 0, no_wage: 0 }))];
 }
 // Kleur ten opzichte van het doel: ok (groen), warn (geel), bad (rood) of '' (geen doel)
 function goalColor(kind, val, st) {
@@ -6116,9 +6128,9 @@ async function doClock(action, btn) {
   const fn0 = (S.me.name || '').split(' ')[0], late0 = new Date().getHours() >= 17 || new Date().getHours() < 5;
   const done = { in: 'Ingeklokt. Bon service!', uit: `Uitgeklokt. Merci, ${fn0}. ${late0 ? 'Bonne soirée.' : 'Bonne journée.'}`, pauze_start: 'Pauze gestart. Bon appétit!', pauze_eind: 'Pauze gestopt' };
   let st0 = {};
-  try { st0 = needLoc ? await store.settings() : {}; } catch (e) { btn.disabled = false; btn.textContent = label; return toast(errMsg(e), 'err'); }
+  try { st0 = needLoc ? await store.settings() : {}; } catch (e) { btn.disabled = false; btn.textContent = label; return toast(errMsg(e), 'error'); }
   let pos = null, ot = null, otUntil = null, open = null, sh = null;
-  if (action === 'uit' && st0.plan_leading !== false) {
+  if (action === 'uit' && st0.plan_leading !== false) try {   // slechte verbinding: knop weer bruikbaar en een duidelijke melding
     [open] = (await store.openEntries()).filter(e => e.employee_id === S.me.id);
     if (open) {
       const d0 = tDate(open.clock_in);
@@ -6132,7 +6144,7 @@ async function doClock(action, btn) {
         }
       }
     }
-  }
+  } catch (e) { btn.disabled = false; btn.textContent = label; return toast(errMsg(e), 'error'); }
   // 'Ja, tot …': de eindtijd meteen als correctie doorgeven (de directie keurt die goed)
   const stoppedAt = async () => {
     if (!otUntil || !open || otUntil > Date.now() - 60e3) return;
@@ -6220,7 +6232,7 @@ function settingsDialog(st) {
       if ((lat == null) !== (lng == null)) throw new Error('Vul zowel breedte- als lengtegraad in.');
       if (lat != null && (!isFinite(lat) || !isFinite(lng) || Math.abs(lat) > 90 || Math.abs(lng) > 180)) throw new Error('Ongeldige coördinaten.');
       if (lat == null && !(st.wifi_ips || []).length) throw new Error('Stel een gps-locatie of een wifi-netwerk in.');
-      await store.saveSettings({ lat, lng, radius_m: Number(fd.get('radius_m')), allow_override: fd.get('allow_override') === 'on', plan_leading: fd.get('plan_leading') === 'on', plan_margin_min: Math.max(0, Number(fd.get('plan_margin_min')) || 0), ...('overtime_round' in st || Number(fd.get('overtime_round')) !== 30 ? { overtime_round: [0, 15, 30].includes(Number(fd.get('overtime_round'))) ? Number(fd.get('overtime_round')) : 30 } : {}) });
+      await store.saveSettings({ lat, lng, radius_m: Number(fd.get('radius_m')), allow_override: fd.get('allow_override') === 'on', plan_leading: fd.get('plan_leading') === 'on', plan_margin_min: Math.max(0, Number(fd.get('plan_margin_min')) || 0), ...('overtime_round' in st || Number(fd.get('overtime_round')) !== 30 ? { overtime_round: [0, 5, 15, 30].includes(Number(fd.get('overtime_round'))) ? Number(fd.get('overtime_round')) : 30 } : {}) });
       toast('Instellingen opgeslagen'); rerender();
     },
   });
@@ -6422,6 +6434,9 @@ const setLang = l => {
   location.reload();
 };
 const EN = {
+  'Geen verbinding. Controleer je internet en probeer het opnieuw.': 'No connection. Check your internet and try again.',
+  'Vast maandloon': 'Fixed monthly salary', 'Dienst': 'Shift', 'Deze dienst is al begonnen of geweest.': 'This shift has already started or ended.',
+  'De dienst waartegen geruild wordt is al begonnen of geweest.': 'The shift offered in exchange has already started or ended.',
   'Met een vast contract werk je volgens het rooster; je geeft geen beschikbaarheid door.': 'With a permanent contract you work according to the schedule; you do not submit availability.',
   'Kun je een keer niet? Vraag dan vrij of verlof aan, dan beslist de leiding.': "Can't make it once? Request time off or leave, and management will decide.", 'Vrij aanvragen': 'Request time off',
   'Per 5 minuten (23:44 → 23:40)': 'Per 5 minutes (23:44 → 23:40)',
@@ -6606,7 +6621,7 @@ const EN_RX = [
   [/^(\d+(?:,\d+)?) u (\d+) min$/, '$1 h $2 min'], [/^(\d+(?:,\d+)?) u$/, '$1 h'], [/^(\d+(?:,\d+)?) u\/week$/, '$1 h/week'],
   [/^(\d+) diensten$/, '$1 shifts'], [/^1 dienst$/, '1 shift'], [/^(\d+) mensen$/, '$1 people'], [/^(\d+) uur geleden$/, '$1 hours ago'], [/^(\d+) min geleden$/, '$1 min ago'],
   [/^Ingeklokt om (\d\d:\d\d)$/, 'Clocked in at $1'], [/^Ingeklokt sinds (\d\d:\d\d)$/, 'Clocked in since $1'], [/^Pauze sinds (\d\d:\d\d)$/, 'On break since $1'],
-  [/^\. Het is nu (\d\d:\d\d) \((\d+) min later\)\.$/, '. It is now $1 ($2 min later).'], [/^— ik ben om (\d\d:\d\d) gestopt met werken$/, '— I stopped working at $1 (no overtime)'],
+  [/^\. Het is nu (\d\d:\d\d) \((\d+) min later\)\.$/, '. It is now $1 ($2 min later).'], [/^\. Het is nu (\d\d:\d\d)\.$/, '. It is now $1.'], [/^— ik ben om (\d\d:\d\d) gestopt met werken$/, '— I stopped working at $1 (no overtime)'],
   [/^Je dienst eindigde om (\d\d:\d\d)\. Werk je langer door\? Prima, klok uit zodra je klaar bent\.$/, 'Your shift ended at $1. Working longer? Fine, clock out as soon as you are done.'],
   [/^Uitgeklokt\. (.*)$/, 'Clocked out. $1'], [/^(\d.*?) gewerkt(?: · (\d+) min pauze)?$/, (m, a, b) => (tr1(a) ?? a) + ' worked' + (b ? ` · ${b} min break` : '')],
   [/^Met ([A-ZÀ-Ý][^,]*(?:, [A-ZÀ-Ý][^,]*)*?(?: en [A-ZÀ-Ý].*)?)$/, (m, a) => 'With ' + a.replace(/ en /g, ' and ')],
@@ -6801,6 +6816,8 @@ async function boot() {
   startI18n();
   try {
     store = DEMO ? demoStore() : await supabaseStore();
+    { const em0 = store.employees.bind(store);
+      store.employees = async (...a) => { const l = await em0(...a); INACTIVE = new Set(l.filter(e => e.active === false).map(e => e.id)); return l; }; }
     { const av0 = store.availability.bind(store);
       store.availability = async (from, to) => { const rows = await av0(from, to); if (!canPlan()) return rows;
         const flex = new Set((await store.employees()).filter(isFlex).map(e => e.id)); return rows.filter(r => flex.has(r.employee_id)); }; }

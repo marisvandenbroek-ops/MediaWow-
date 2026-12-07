@@ -1098,5 +1098,34 @@ set role authenticated; select as_user(2);
 insert into availability (employee_id, date, kind) values ('a0000000-0000-0000-0000-000000000002', '2027-05-03', 'niet');
 select t_ok(t_count($q$select * from availability where date = '2027-05-03'$q$) = 1, 'oproepkracht geeft wel beschikbaarheid door');
 reset role;
+\echo '== Update 65: controleronde beveiliging'
+reset role;
+set role authenticated; select as_user(4);
+create temp table t65 as select cost from team_costs('2027-05-03', '2027-05-03') where pos = '*' and kind = 'plan';
+reset role;
+insert into shifts (employee_id, date, start_time, end_time, position, published) values ('a0000000-0000-0000-0000-000000000003', '2027-05-03', '18:00', '23:00', 'Bediening', false);
+set role authenticated; select as_user(4);
+select t_ok((select cost from team_costs('2027-05-03', '2027-05-03') where pos = '*' and kind = 'plan') = (select cost from t65), 'shiftleader: conceptdienst verandert het dagbedrag niet (geen loon afleiden)');
+select t_ok((select sum(hours) = 21.5 from team_costs('2027-05-03', '2027-05-03') where kind = 'plan' and pos <> '*'), 'shiftleader: uren van conceptdiensten tellen wel');
+select t_ok((select cost % 25 = 0 from team_costs('2027-05-03', '2027-05-03') where pos = '*' and kind = 'plan'), 'shiftleader: dagbedrag afgerond op 25 euro');
+select t_fails($q$update shifts set employee_id = 'a0000000-0000-0000-0000-000000000003' where employee_id = 'a0000000-0000-0000-0000-000000000004' and date = today_nl()$q$, 'shiftleader geeft eigen dienst van vandaag niet weg (omweg)');
+reset role;
+insert into shifts (id, employee_id, date, start_time, end_time, published) values
+  ('50000000-0000-0000-0000-000000000065', null, today_nl() - 1, '12:00', '18:00', true),
+  ('50000000-0000-0000-0000-000000000066', null, today_nl(), '23:58', '23:59', true),
+  ('50000000-0000-0000-0000-000000000067', 'a0000000-0000-0000-0000-000000000003', today_nl() - 1, '12:00', '18:00', true),
+  ('50000000-0000-0000-0000-000000000068', 'a0000000-0000-0000-0000-000000000003', today_nl() + 2, '12:00', '18:00', true),
+  ('50000000-0000-0000-0000-000000000069', 'a0000000-0000-0000-0000-000000000002', today_nl() - 1, '12:00', '18:00', true);
+set role authenticated; select as_user(4);
+select t_fails($q$select open_assign('50000000-0000-0000-0000-000000000065', 'a0000000-0000-0000-0000-000000000003')$q$, 'shiftleader wijst geen open dienst uit het verleden toe');
+select t_fails($q$select open_assign('50000000-0000-0000-0000-000000000066', 'a0000000-0000-0000-0000-000000000004')$q$, 'shiftleader wijst zichzelf geen open dienst van vandaag toe');
+reset role;
+insert into swaps (id, shift_id, from_employee, taken_by, status) values ('60000000-0000-0000-0000-000000000065', '50000000-0000-0000-0000-000000000067', 'a0000000-0000-0000-0000-000000000003', 'a0000000-0000-0000-0000-000000000002', 'accepted');
+insert into swaps (id, shift_id, from_employee, swap_shift_id, status) values ('60000000-0000-0000-0000-000000000066', '50000000-0000-0000-0000-000000000068', 'a0000000-0000-0000-0000-000000000003', '50000000-0000-0000-0000-000000000069', 'open');
+set role authenticated; select as_user(4);
+select t_fails($q$select swap_decide('60000000-0000-0000-0000-000000000065', true)$q$, 'shiftleader keurt geen ruil van een geweest dienst goed');
+reset role; set role authenticated; select as_user(2);
+select t_fails($q$select swap_respond('60000000-0000-0000-0000-000000000066', true)$q$, 'ruil tegen een dienst die al geweest is: niet accepteren');
+reset role;
 \echo ''
 \echo 'ALLE DATABASETESTS GESLAAGD'

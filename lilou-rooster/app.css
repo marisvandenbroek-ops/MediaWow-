@@ -2386,3 +2386,6 @@ table.grid .chip.afd.concept { background: var(--surface); border-style: dashed;
 
 /* Klokken: eerst de doorgegeven tijd kiezen */
 .req-actions .corrfirst { flex-basis: 100%; margin: 0 0 4px; }
+
+/* overurenvenster: de twee grote knoppen echt verbergen na 'Ik heb langer gewerkt' */
+.otbig[hidden] { display: none; }
