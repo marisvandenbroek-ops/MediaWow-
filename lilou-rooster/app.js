@@ -2107,7 +2107,10 @@ async function viewWeek(el, editable) {
     });
   }
   const agg = editable && !isMgr() ? await store.teamCosts(from, to).catch(() => null) : null;   // shiftleader: alleen totalen
-  const costDay = ds => agg ? (kpiAgg(agg.filter(r => r.kind === 'plan' && r.date === ds)).cost || 0) : kpiOf(shifts.filter(x => x.date === ds && x.employee_id), privs, stW, 0, 1).cost;
+  // vast maandloon: verdeeld over de dagen waarop gewerkt wordt (een dag zonder diensten kost niets; het weektotaal blijft gelijk)
+  const workDays = new Set(shifts.filter(x => x.employee_id).map(x => x.date)).size;
+  const fixShare = ds => (shifts.some(x => x.date === ds && x.employee_id) ? 7 / workDays : 0);
+  const costDay = ds => agg ? (kpiAgg(agg.filter(r => r.kind === 'plan' && r.date === ds)).cost || 0) : kpiOf(shifts.filter(x => x.date === ds && x.employee_id), privs, stW, 0, fixShare(ds)).cost;
   const hasWages = agg ? agg.some(r => Number(r.cost) > 0) : privList.some(p => p.hourly_wage || monthly(p));
   const avMap = {}; avail.forEach(a => (avMap[a.employee_id + a.date] = a));
   const avHTML = (emp, ds) => { const a = avMap[emp + ds]; return a ? `<span class="av av-${a.kind}" title="${esc(avLong(a))}${a.note ? ': ' + esc(a.note) : ''}">${esc(avShort(a))}</span>` : ''; };
@@ -2154,7 +2157,7 @@ async function viewWeek(el, editable) {
   const moneyOn = editable && canPlan();
   const moneyHTML = (ds, big) => {
     const r = revMap[ds] || {}, omzet = Number(r.forecast) || 0;
-    const k = agg ? kpiAgg(agg.filter(r => r.kind === 'plan' && r.date === ds), omzet) : kpiOf(shifts.filter(x => x.date === ds && x.employee_id), privs, stW, omzet, 1);
+    const k = agg ? kpiAgg(agg.filter(r => r.kind === 'plan' && r.date === ds), omzet) : kpiOf(shifts.filter(x => x.date === ds && x.employee_id), privs, stW, omzet, fixShare(ds));
     const col = goalColor('pct', k.pct, stW);
     return `<div class="money ${big ? 'big' : ''}"><span class="mk" title="${k.cost == null ? 'Bij minder dan 3 mensen zie je geen bedrag (dan zou je iemands loon kunnen afleiden)' : 'Personeelskosten van deze dag'}">Kosten ${k.cost == null ? '—' : k.cost ? euro0(k.cost) : '€ 0'}${k.pct != null ? ` <b class="kp ${col}">${pct1(k.pct)}</b>` : ''}</span>
       <label class="rev" title="Optioneel: verwachte omzet, dan zie je de kosten als % van de omzet">omzet<input type="number" min="0" step="50" inputmode="numeric" data-rev="${ds}" value="${r.forecast ?? ''}" placeholder="optioneel"></label></div>`;
@@ -3074,7 +3077,8 @@ async function viewDashboard(el) {
   // werkelijk: alleen de dagen waarop gewerkt is, met de omzet van die dagen (werkelijk, anders verwacht)
   const workedDays = [...new Set(worked.map(x => x.date))];
   const revW = workedDays.reduce((t, d) => t + (Number(revMap[d]?.actual ?? revMap[d]?.forecast) || 0), 0);
-  const W = KP(worked, revW, r => r.kind === 'work', workedDays.length);
+  const planDays = new Set(planned.map(x => x.date)).size;   // vast loon: deel van de week naar rato van de gewerkte dagen
+  const W = KP(worked, revW, r => r.kind === 'work', planDays ? Math.min(7, workedDays.length * 7 / planDays) : workedDays.length);
   const plannedSoFar = kpiOf(planned.filter(x => x.date < today), privs, st, 0).hours;
   const workedSoFar = worked.filter(x => x.date < today).reduce((t, x) => t + shiftHours(x), 0);
   const wl = weekLabel(S.dashWeek);
@@ -3977,16 +3981,17 @@ async function dayReportDialog(date) {
 }
 async function dayReportView(date) {
   const soft = (pr, fb) => pr.catch(() => fb);
-  const [reps, emps, logs, di, rev, ents, shifts, privs, st] = await Promise.all([soft(store.dayReports(date, date), []), store.employees(), soft(store.logs(date, date), []), soft(store.dayInfo(date, date), []),
-    soft(store.revenue(date, date), []), soft(store.entries(date, iso(addDays(parse(date), 1))), []), soft(store.shifts(date, date), []), isMgr() ? soft(store.privates(), []) : [], store.settings()]);
+  const [reps, emps, logs, di, rev, ents, wkShifts, privs, st] = await Promise.all([soft(store.dayReports(date, date), []), store.employees(), soft(store.logs(date, date), []), soft(store.dayInfo(date, date), []),
+    soft(store.revenue(date, date), []), soft(store.entries(date, iso(addDays(parse(date), 1))), []), soft(store.shifts(iso(mondayOf(parse(date))), iso(addDays(mondayOf(parse(date)), 6))), []), isMgr() ? soft(store.privates(), []) : [], store.settings()]);
   if (!reps.length) return dayReportDialog(date);
+  const shifts = wkShifts.filter(x => x.date === date), wkDays = new Set(wkShifts.filter(x => x.employee_id).map(x => x.date)).size;
   const busyRank = { rustig: 1, normaal: 2, druk: 3, 'heel druk': 4 }, busiest = reps.map(x => x.busy).filter(Boolean).sort((a, b) => busyRank[b] - busyRank[a])[0];
   const byId = Object.fromEntries(emps.map(e => [e.id, e]));
   const dayEnts = ents.filter(x => iso(new Date(new Date(x.clock_in).getTime() - 5 * 3600e3)) === date);   // werkdag loopt tot 05:00
   const stillIn = dayEnts.some(x => !x.clock_out);
   const worked = stillIn ? [] : dayEnts.filter(x => x.clock_out && x.status !== 'rejected').map(x => entryAsShift(x, matchShift(x, shifts), st));
   const rv = rev[0] || {}, omzet = Number(rv.actual ?? rv.forecast) || 0;
-  const P = kpiOf(worked.length ? worked : shifts.filter(x => x.employee_id), Object.fromEntries(privs.map(p => [p.employee_id, p])), st, omzet, privs.length ? 1 : 0);
+  const P = kpiOf(worked.length ? worked : shifts.filter(x => x.employee_id), Object.fromEntries(privs.map(p => [p.employee_id, p])), st, omzet, privs.length && wkDays && shifts.some(x => x.employee_id) ? 7 / wkDays : 0);
   const meld = logs.filter(x => x.kind === 'melding');
   const kp = (v, l) => v === '—' || v === '0 u' ? '' : `<div class="mk"><b>${v}</b><span>${l}</span></div>`;
   const sec = (t, v) => v ? `<h3 class="reph">${t}</h3><p class="reptxt">${esc(v)}</p>` : '';
