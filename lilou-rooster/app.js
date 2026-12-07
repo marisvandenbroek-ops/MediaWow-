@@ -1378,7 +1378,7 @@ async function handleSession(r) {
   try { applySettings(await store.settings()); } catch (e) { /* standaardwaarden blijven gelden */ }
   S.view = canPlan() ? 'overzicht' : 'mijn';
   const hv = location.hash.slice(1).split(':');
-  if (tabsFor().some(([k]) => k === hv[0]) || hv[0] === 'lijsten' || (isMgr() && hv[0] === 'instellingen')) { S.view = hv[0]; if (hv[1]) S.reqTab = hv[1]; if (hv[2]) S.repDate = hv[2]; }
+  if (tabsFor().some(([k]) => k === hv[0]) || ['lijsten', 'meer'].includes(hv[0]) || (!isMgr() && hv[0] === 'mijnuren') || (isMgr() && hv[0] === 'instellingen')) { S.view = hv[0]; if (hv[1]) S.reqTab = hv[1]; if (hv[2]) S.repDate = hv[2]; }
   renderShell();
   checkProfile().then(() => { setTimeout(checkRules, 600); setTimeout(checkNewCards, 2500); });
   syncPush();
@@ -6415,7 +6415,12 @@ async function viewClockMgr(el) {
 const LANG = (() => { try { return localStorage.getItem('lilou-lang') === 'en' ? 'en' : 'nl'; } catch (e) { return 'nl'; } })();
 // Vlag bovenin: tik om te wisselen tussen Nederlands en Engels (geldt voor dit toestel)
 const langFlag = () => `<button type="button" class="btn ghost icon langflag" data-langflag data-noi18n title="${LANG === 'en' ? 'Nederlands' : 'English'}" aria-label="${LANG === 'en' ? 'Nederlands' : 'Switch to English'}"><span aria-hidden="true">${LANG === 'en' ? '🇳🇱' : '🇬🇧'}</span><small>${LANG === 'en' ? 'NL' : 'EN'}</small></button>`;
-const setLang = l => { try { localStorage.setItem('lilou-lang', l); } catch (e) { /* ignore */ } location.reload(); };
+// taal wisselen: na het herladen terug op dezelfde pagina (het scherm staat dan in de adresbalk)
+const setLang = l => {
+  try { localStorage.setItem('lilou-lang', l); } catch (e) { /* ignore */ }
+  try { if (S.me && S.view) history.replaceState(null, '', '#' + S.view + (S.view === 'aanvragen' && S.reqTab ? ':' + S.reqTab : '')); } catch (e) { /* ignore */ }
+  location.reload();
+};
 const EN = {
   'Met een vast contract werk je volgens het rooster; je geeft geen beschikbaarheid door.': 'With a permanent contract you work according to the schedule; you do not submit availability.',
   'Kun je een keer niet? Vraag dan vrij of verlof aan, dan beslist de leiding.': "Can't make it once? Request time off or leave, and management will decide.", 'Vrij aanvragen': 'Request time off',

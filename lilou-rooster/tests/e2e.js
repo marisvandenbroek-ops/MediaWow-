@@ -1064,7 +1064,8 @@ async function test(name, fn) {
     await p.reload(); await p.waitForSelector('#view > *', { state: 'attached' }); await p.waitForTimeout(500);
     await p.evaluate(() => document.querySelectorAll('dialog[open]').forEach(d => d.close()));
     await p.click('[data-tab=meer], [data-more]'); await p.waitForSelector('[data-mlang]'); await p.click('[data-mlang]');
-    await p.waitForSelector('[data-clock=uit]'); await p.waitForTimeout(500); await p.evaluate(() => document.querySelectorAll('dialog[open]').forEach(d => d.close()));
+    await p.waitForSelector('[data-mlang]'); await p.evaluate(() => document.querySelectorAll('dialog[open]').forEach(d => d.close()));   // je blijft op Meer
+    await p.click('[data-tab=mijn]'); await p.waitForSelector('[data-clock=uit]'); await p.waitForTimeout(500); await p.evaluate(() => document.querySelectorAll('dialog[open]').forEach(d => d.close()));
     const nav = await p.textContent('nav, .tabbar, body');
     assert.ok(/My schedule/.test(nav) && /Checklists/.test(nav), 'menu niet in het Engels');
     assert.equal((await p.textContent('[data-clock=uit]')).trim(), 'Clock out');
@@ -1556,6 +1557,15 @@ async function test(name, fn) {
     await tab(m, 'planning'); await m.click('[data-act=next], [data-w="1"]').catch(() => {}); await m.waitForTimeout(800);
     assert.ok(!/Mehmet[^·]*· niet beschikbaar/.test(await m.textContent('#view')), 'niet beschikbaar van vaste medewerker telt mee');
     await ctx.close(); pages.splice(pages.indexOf(p), 1); pages.splice(pages.indexOf(m), 1);
+  });
+  await test('taal wisselen: je blijft op dezelfde pagina', async () => {
+    const ctx = await browser.newContext({ viewport: { width: 1280, height: 900 } }); const p = watch(await ctx.newPage());
+    await fresh(p, '#directie'); await login(p, 'Mark'); await p.evaluate(() => document.querySelectorAll('dialog[open]').forEach(d => d.close()));
+    await tab(p, 'klokken'); await p.waitForSelector('h1:has-text("Klokken")');
+    await p.locator('[data-langflag]:visible').first().click(); await p.waitForLoadState('load'); await p.waitForSelector('#view h1');
+    assert.match(await p.textContent('#view h1'), /Clock/i, 'na het wisselen niet meer op Klokken');
+    await p.evaluate(() => localStorage.setItem('lilou-lang', 'nl'));
+    await ctx.close(); pages.splice(pages.indexOf(p), 1);
   });
   await test('bezetting per dagdeel: lunch en avond apart geteld', async () => {
     const ctx = await browser.newContext({ viewport: { width: 1280, height: 900 }, locale: 'nl-NL', timezoneId: 'Europe/Amsterdam' }); const p = watch(await ctx.newPage());
