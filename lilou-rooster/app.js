@@ -6038,7 +6038,7 @@ async function clockHero(todayShift, { mates = [], next = null } = {}) {
   const lateOut = open && !onBreak && win && Date.now() > win[1].getTime() + 5 * 60e3;   // dienst voorbij, nog ingeklokt
   const status = open ? `<p class="ch-status"><span class="ch-dot ${onBreak ? 'brk' : ''}"></span>${onBreak ? 'Pauze sinds ' + tHM(open.break_started_at) : 'Ingeklokt om ' + tHM(open.clock_in)}<span data-live="${open.id}" hidden></span></p>${lateOut ? `<p class="ch-lateout">Je dienst eindigde om ${tHM(win[1])}. Klaar? Klok nu uit.</p>` : ''}` : '';
   const btns = !open
-    ? (over || !todayShift ? `<button type="button" class="btn big ch-alt ch-extra" data-clock="in">${ico('pin')}Inklokken</button><small class="ch-extra-note">${todayShift ? 'Je dienst is al voorbij' : 'Geen dienst gepland'}</small>` : `<button class="btn big ch-main" data-clock="in">${ico('pin')}Inklokken</button>`)
+    ? (over || !todayShift ? `<button type="button" class="btn big ch-alt ch-extra" data-clock="in">${ico('pin')}Inklokken</button>` : `<button class="btn big ch-main" data-clock="in">${ico('pin')}Inklokken</button>`)
     : `${onBreak ? '<button class="btn big ch-alt" data-clock="pauze_eind">Pauze stoppen</button>' : ''}<button class="btn big ch-main ${lateOut ? 'ch-pulse' : ''}" data-clock="uit">Uitklokken</button>`;
   return `<div class="champ ${open ? (onBreak ? 'is-break' : 'is-on') : ''}" data-clockcard>
     ${ringHTML}${title}${status}
@@ -6057,7 +6057,7 @@ async function clockCard(todayShift) {
     ? `<span class="pulse"></span><div><strong>${done ? 'Je dienst zit erop' : 'Niet ingeklokt'}</strong><small>${todayShift ? `${done ? 'Gepland was' : 'Je dienst vandaag:'} ${hm(todayShift.start_time)} – ${hm(todayShift.end_time)}` : 'Geen dienst gepland vandaag'}</small></div>`
     : `<span class="pulse ${onBreak ? 'brk' : 'on'}"></span><div><strong>${onBreak ? 'Pauze sinds ' + tHM(open.break_started_at) : 'Ingeklokt sinds ' + tHM(open.clock_in)}</strong><small data-live="${open.id}">${fmtDur(entryHours(open))} gewerkt${open.break_minutes ? ` · ${open.break_minutes}\u00a0min pauze` : ''}</small></div>`;
   const btns = !open
-    ? (done ? `<button type="button" class="btn big" data-clock="in">Inklokken</button><small class="ch-extra-note">Je dienst is al voorbij</small>` : `<button class="btn primary big" data-clock="in">Inklokken</button>`)
+    ? (done ? `<button type="button" class="btn big" data-clock="in">Inklokken</button>` : `<button class="btn primary big" data-clock="in">Inklokken</button>`)
     : `${onBreak ? '<button class="btn big" data-clock="pauze_eind">Pauze stoppen</button>' : ''}<button class="btn primary big" data-clock="uit">Uitklokken</button>`;
   const noLoc = st.lat == null && !hasWifi(st);
   return `<div class="card clock ${open ? 'is-on' : ''}" data-clockcard>
