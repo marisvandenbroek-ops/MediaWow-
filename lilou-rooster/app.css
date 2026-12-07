@@ -2383,3 +2383,6 @@ table.grid .chip.afd.concept { background: var(--surface); border-style: dashed;
 /* Overzicht 'Deze week': grote getallen passen op de telefoon (uren en minuten op twee regels) */
 .pw b { line-height: 1.15; }
 @media (max-width: 560px) { .pw { gap: 10px; } .pw b { font-size: 19px; } }
+
+/* Klokken: eerst de doorgegeven tijd kiezen */
+.req-actions .corrfirst { flex-basis: 100%; margin: 0 0 4px; }

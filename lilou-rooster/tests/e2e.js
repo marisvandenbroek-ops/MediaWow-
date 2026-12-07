@@ -1138,6 +1138,7 @@ async function test(name, fn) {
       const sanne = db.employees.find(e => e.name.startsWith('Sanne')); const t = h => new Date(Date.now() - h * 3600e3).toISOString();
       const base = { break_minutes: 0, break_started_at: null, flags: [], reason: null, status: 'pending', manager_note: null, edited: false };
       db.entries = db.entries.filter(e => !(new Date(e.clock_out || Date.now()) > new Date(Date.now() - 5 * 3600e3)));   // ook demo-diensten die nog doorlopen (anders overlap 's avonds)
+      db.shifts = db.shifts.filter(x => x.employee_id !== sanne.id || Math.abs(new Date(x.date) - Date.now()) > 3 * 864e5);   // geen dienst die de testtijden 'inpikt' (tijdstip-onafhankelijk)
       db.entries.push({ ...base, id: 'le1', employee_id: sanne.id, clock_in: t(3.9), clock_out: t(3.5), overtime_status: 'requested', overtime_reason: 'Druk', in_lat: 52.1, in_lng: 5.6 });
       db.entries.push({ ...base, id: 'le2', employee_id: d.id, clock_in: t(3.4), clock_out: t(3), corr_status: 'requested', corr_in: t(3.4), corr_out: t(2.95), corr_break: 0, corr_reason: 'Eigen' });
       db.entries.push({ ...base, id: 'le3', employee_id: sanne.id, clock_in: t(2.9), clock_out: t(2.5), corr_status: 'requested', corr_in: t(2.9), corr_out: t(2.4), corr_break: 0, corr_reason: 'Langer gebleven' });`);
@@ -1170,6 +1171,7 @@ async function test(name, fn) {
     const r = Object.values(db.dayreports)[0];
     assert.ok(r && r.busy === 'druk' && /Terras vol/.test(r.notes) && r.sold_out === 'Tarte tatin', 'dagrapport niet opgeslagen');
     assert.ok(db.notifications.some(n => /^Dagrapport/.test(n.title) && n.view === 'overzicht:rapport:' + r.date), 'directie krijgt geen melding');
+    await p.close(); pages.splice(pages.indexOf(p), 1);   // anders kan deze pagina de demo-opslag van de volgende overschrijven
     // ook een gewone medewerker die vandaag werkt schrijft een eigen rapport
     const s2 = watch(await ctx.newPage()); await s2.setViewportSize({ width: 390, height: 844 });
     await s2.goto(URL + '#personeel'); await s2.waitForSelector('[data-demo]');
@@ -1512,6 +1514,31 @@ async function test(name, fn) {
     assert.equal(e.manager_note, 'gebeld');
     await ctx.close(); pages.splice(pages.indexOf(p), 1);
   });
+  await test('doorgegeven pauze + overuren: duidelijke volgorde en tot hoe laat het telt', async () => {
+    const ctx = await browser.newContext({ viewport: { width: 390, height: 844 }, locale: 'nl-NL', timezoneId: 'Europe/Amsterdam' }); const p = watch(await ctx.newPage());
+    await fresh(p, '#directie'); await login(p, 'Mark');
+    await p.evaluate(() => { const k = Object.keys(localStorage).find(x => x.startsWith('lilou-rooster-demo-')); const db = JSON.parse(localStorage.getItem(k));
+      const sanne = db.employees.find(e => e.name.startsWith('Sanne')); const x = new Date(); x.setDate(x.getDate() - 2); const ds = x.toLocaleDateString('sv-SE');
+      const at = t => new Date(ds + 'T' + t).toISOString();
+      db.shifts = db.shifts.filter(s => !(s.employee_id === sanne.id && s.date === ds));
+      db.shifts.push({ ...db.shifts[0], id: 'am1', employee_id: sanne.id, date: ds, start_time: '16:30', end_time: '21:30', published: true, note: null });
+      db.entries.push({ id: 'am1e', employee_id: sanne.id, clock_in: at('16:31'), clock_out: at('22:04'), break_minutes: 0, break_started_at: null, flags: [], reason: null, status: 'pending', manager_note: null, edited: false,
+        overtime_status: 'requested', overtime_reason: 'langer gebleven', corr_status: 'requested', corr_in: at('16:31'), corr_out: at('22:04'), corr_break: 30, corr_reason: '30 min pauze gehad' });
+      localStorage.setItem(k, JSON.stringify(db)); });
+    await p.reload(); await p.waitForSelector('[data-demo], #view > *', { state: 'attached' }); if (await p.$('[data-demo]')) await login(p, 'Mark');
+    const toWeek = async sel => { await p.waitForSelector('[data-act=prev]'); await p.waitForTimeout(400); if (!await p.$(sel)) await p.click('[data-act=prev]'); await p.waitForSelector(sel); };   // maandag: de dienst viel vorige week
+    await tab(p, 'klokken'); await toWeek('[data-corrok="am1e"]');
+    const box = await p.locator('.corrbox:has([data-corrok="am1e"]) strong').innerText();
+    assert.ok(/geeft 30\s*min pauze door \(nu 0\s*min\)\. De tijden blijven 16:31 – 22:04/.test(box), box);
+    assert.ok(await p.$('article:has([data-corrok="am1e"]) .corrfirst'), 'geen uitleg dat je eerst moet kiezen');
+    await p.click('[data-corrok="am1e"]'); await p.waitForSelector('[data-eok="am1e|approved"]');
+    assert.match(await p.locator('[data-eok="am1e|approved"]').innerText(), /\(tot 22:00\)/);
+    assert.match(await p.locator('[data-eok="am1e|rejected"]').innerText(), /\(tot 21:30\)/);
+    await p.evaluate(() => localStorage.setItem('lilou-lang', 'en')); await p.reload(); await tab(p, 'klokken'); await toWeek('[data-eok="am1e|approved"]');
+    assert.match(await p.locator('[data-eok="am1e|approved"]').innerText(), /Approve with overtime \(until 22:00\)/);
+    await p.evaluate(() => localStorage.setItem('lilou-lang', 'nl'));
+    await ctx.close(); pages.splice(pages.indexOf(p), 1);
+  });
   await test('bezetting per dagdeel: lunch en avond apart geteld', async () => {
     const ctx = await browser.newContext({ viewport: { width: 1280, height: 900 }, locale: 'nl-NL', timezoneId: 'Europe/Amsterdam' }); const p = watch(await ctx.newPage());
     await fresh(p, '#directie'); await login(p, 'Mark');
@@ -1632,6 +1659,7 @@ async function test(name, fn) {
       db.entries.push({ id: 'ot1', employee_id: sanne.id, clock_in: at('13:48'), clock_out: at('23:40'), break_minutes: 0, break_started_at: null, flags: [], status: 'approved', overtime_status: 'approved', overtime_reason: 'Tot sluit' });`);
     await p.reload(); await p.waitForSelector('#view > *', { state: 'attached' }); await p.evaluate(() => document.querySelectorAll('dialog[open]').forEach(d => d.close()));
     await tab(p, 'klokken'); await p.click('[data-clockfilter=alle], button:has-text("Alles")').catch(() => {});
+    await p.waitForTimeout(400); if (!await p.$('[data-eedit="ot1"]')) await p.click('[data-act=prev]');   // maandag: gisteren viel vorige week
     await p.waitForSelector('[data-eedit="ot1"]');
     const card = await p.$eval('[data-eedit="ot1"]', b => b.closest('.req, .card, li, article').innerText);
     assert.ok(/Telt mee\s*14:00\s*–\s*23:30/i.test(card), 'telt niet vanaf 14:00: ' + card.replace(/\s+/g, ' '));
