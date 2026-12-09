@@ -494,9 +494,9 @@ async function test(name, fn) {
     const cells = (pg, sel) => pg.$$eval(sel, a => a.map(x => x.textContent.replace(/\s+/g, ' ').trim()));
     const mgrRow = await cells(shared, 'tr.moneyrow td'), mgrFoot = await cells(shared, 'tfoot td');
     // shiftleader: zelfde bedragen, of geen bedrag op een dag met minder dan 3 mensen (anders is een loon af te leiden)
-    // shiftleader: bedragen afgerond op € 25 per dag (zo is uit een proefdienst geen loon af te leiden), dus hooguit 7 × € 12,50 verschil per week
+    // shiftleader: bedragen met één gemiddeld uurloon en afgerond op € 25 per dag (zo is geen persoonlijk loon af te leiden): zelfde orde van grootte als de directie
     const eur = x => Number((String(x).match(/€ ([\d.]+)/) || [])[1]?.replace(/\./g, ''));
-    const same = (a, b, what) => { assert.strictEqual(a.length, b.length, what); let shown = 0; b.forEach((x, i) => { if (x === a[i] || (/€ [1-9]/.test(x) && Math.abs(eur(x) - eur(a[i])) <= 88)) { if (/€ [1-9]/.test(x)) shown++; } else assert.ok(!/€ [1-9]/.test(x), `${what}: ${x} ≠ ${a[i]}`); }); assert.ok(shown > 0, what + ': geen enkel bedrag'); };
+    const same = (a, b, what) => { assert.strictEqual(a.length, b.length, what); let shown = 0; b.forEach((x, i) => { if (x === a[i] || (/€ [1-9]/.test(x) && Math.abs(eur(x) - eur(a[i])) <= Math.max(88, eur(a[i]) * 0.35))) { if (/€ [1-9]/.test(x)) shown++; } else assert.ok(!/€ [1-9]/.test(x), `${what}: ${x} ≠ ${a[i]}`); }); assert.ok(shown > 0, what + ': geen enkel bedrag'); };
     await setDemoDb(shared, `const d = db.employees.find(x => x.name === 'Daan Jansen'); d.role = 'planner'; d.plan_mode = 'ja'; d.active = true;`);
     const p = watch(await browser.newPage({ viewport: { width: 1360, height: 900 } }));
     await p.goto(URL + '#personeel'); await p.waitForSelector('[data-demo]');
@@ -909,7 +909,7 @@ async function test(name, fn) {
   await test('profiel: nieuwe medewerker maakt profiel af, telefoonlijst en noodcontact voor de leiding', async () => {
     const ctx = await browser.newContext({ viewport: { width: 390, height: 844 } }); const p = watch(await ctx.newPage());
     await fresh(p, '#personeel'); await login(p, 'Sanne');
-    await setDemoDb(p, `const s = db.employees.find(e => e.name.startsWith('Sanne')); db.profiles ||= {}; db.profiles[s.id] = { employee_id: s.id, emergency: [], share_phone: false };`);
+    await setDemoDb(p, `const s = db.employees.find(e => e.name.startsWith('Sanne')); db.profiles ||= {}; db.profiles[s.id] = { employee_id: s.id, emergency: [], share_phone: false }; if (db.private?.[s.id]) db.private[s.id].birth_date = null;`);
     await p.reload(); if (await p.$('[data-demo]')) await login(p, 'Sanne');
     await p.waitForSelector('dialog:has-text("Maak je profiel af")');
     await p.fill('dialog [name=phone]', 'abc'); await p.fill('dialog [name=birth_date]', '2001-04-12'); await p.selectOption('dialog [name=shirt_size]', 'M');

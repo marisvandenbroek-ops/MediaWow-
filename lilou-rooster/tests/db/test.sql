@@ -1127,5 +1127,49 @@ select t_fails($q$select swap_decide('60000000-0000-0000-0000-000000000065', tru
 reset role; set role authenticated; select as_user(2);
 select t_fails($q$select swap_respond('60000000-0000-0000-0000-000000000066', true)$q$, 'ruil tegen een dienst die al geweest is: niet accepteren');
 reset role;
+\echo '== Update 66: tweede controleronde beveiliging'
+reset role;
+insert into employee_private (employee_id, hourly_wage) values ('a0000000-0000-0000-0000-000000000002', 14), ('a0000000-0000-0000-0000-000000000003', 20), ('a0000000-0000-0000-0000-000000000004', 25)
+  on conflict (employee_id) do update set hourly_wage = excluded.hourly_wage;
+insert into shifts (employee_id, date, start_time, end_time, position, published) values
+  ('a0000000-0000-0000-0000-000000000002', '2027-06-07', '10:00', '18:00', 'Keuken', true),
+  ('a0000000-0000-0000-0000-000000000003', '2027-06-07', '10:00', '12:00', 'Bediening', true),
+  ('a0000000-0000-0000-0000-000000000004', '2027-06-07', '10:00', '12:00', 'Bediening', true);
+set role authenticated; select as_user(4);
+create temp table t66 as select cost from team_costs('2027-06-07', '2027-06-07') where pos = '*' and kind = 'plan';
+reset role; set role authenticated; select as_user(1);
+create temp table t66m as select sum(cost) cost from team_costs('2027-06-07', '2027-06-07') where kind = 'plan';
+reset role;
+-- lonen omwisselen: het gemiddelde blijft gelijk, de echte kosten niet
+update employee_private set hourly_wage = 20 where employee_id = 'a0000000-0000-0000-0000-000000000002';
+update employee_private set hourly_wage = 14 where employee_id = 'a0000000-0000-0000-0000-000000000003';
+set role authenticated; select as_user(1);
+select t_ok((select sum(cost) from team_costs('2027-06-07', '2027-06-07') where kind = 'plan') <> (select cost from t66m), 'directie: echte kosten volgen het persoonlijke loon');
+reset role; set role authenticated; select as_user(4);
+select t_ok((select cost from team_costs('2027-06-07', '2027-06-07') where pos = '*' and kind = 'plan') = (select cost from t66) and (select cost > 0 from t66), 'shiftleader: kosten met gemiddeld uurloon, geen persoonlijk loon af te leiden');
+-- eigen dienst van vandaag: ook niet via concept/publiceren
+select t_fails($q$update shifts set published = false where employee_id = 'a0000000-0000-0000-0000-000000000004' and date = today_nl()$q$, 'shiftleader zet eigen dienst van vandaag niet op concept');
+reset role;
+insert into shifts (id, employee_id, date, start_time, end_time, published) values
+  ('50000000-0000-0000-0000-000000000070', 'a0000000-0000-0000-0000-000000000003', today_nl() - 1, '10:00', '23:59', false),
+  ('50000000-0000-0000-0000-000000000071', 'a0000000-0000-0000-0000-000000000003', today_nl(), '00:00', '00:01', true),
+  ('50000000-0000-0000-0000-000000000072', 'a0000000-0000-0000-0000-000000000004', today_nl(), '00:02', '23:59', false);
+set role authenticated; select as_user(4);
+select publish_week(today_nl() - 1, today_nl());
+reset role;
+select t_ok((select not published from shifts where id = '50000000-0000-0000-0000-000000000070'), 'shiftleader publiceert geen concept uit het verleden');
+select t_ok((select not published from shifts where id = '50000000-0000-0000-0000-000000000072'), 'shiftleader publiceert niet de eigen conceptdienst van vandaag');
+set role authenticated; select as_user(4);
+select t_fails($q$update shifts set end_time = '23:59' where id = '50000000-0000-0000-0000-000000000071'$q$, 'shiftleader verlengt geen dienst die al afgelopen is');
+update shifts set note = 'bedankt' where id = '50000000-0000-0000-0000-000000000071';
+reset role;
+select t_ok((select note = 'bedankt' from shifts where id = '50000000-0000-0000-0000-000000000071'), 'notitie bij een afgelopen dienst mag wel');
+-- geboortedatum
+insert into employee_private (employee_id, birth_date) values ('a0000000-0000-0000-0000-000000000002', '2011-03-01') on conflict (employee_id) do update set birth_date = '2011-03-01';
+set role authenticated; select as_user(2);
+select t_fails($q$select save_my_profile('0612345678', '2000-01-01', '[]'::jsonb, null, false)$q$, 'medewerker wijzigt eigen geboortedatum niet (jeugdregels)');
+select save_my_profile('0612345678', '2011-03-01', '[]'::jsonb, null, false);
+reset role;
+select t_ok((select birth_date = '2011-03-01' from employee_private where employee_id = 'a0000000-0000-0000-0000-000000000002'), 'profiel opslaan met dezelfde geboortedatum werkt');
 \echo ''
 \echo 'ALLE DATABASETESTS GESLAAGD'

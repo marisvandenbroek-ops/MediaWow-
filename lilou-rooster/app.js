@@ -240,7 +240,7 @@ function demoStore() {
     if (!old && mine(nu)) throw new Error('Je eigen dienst van vandaag past de directie aan.');
     if (old && !nu && mine(old)) throw new Error('Je eigen dienst van vandaag past de directie aan.');
     const nw = old && nu ? { ...old, ...nu } : null;
-    if (nw && (mine(old) || mine(nw)) && ['employee_id', 'start_time', 'end_time', 'date', 'break_minutes'].some(k => String(nw[k] ?? '').slice(0, 5) !== String(old[k] ?? '').slice(0, 5))) throw new Error('Je eigen dienst van vandaag past de directie aan.');
+    if (nw && (mine(old) || mine(nw)) && ['employee_id', 'start_time', 'end_time', 'date', 'break_minutes', 'published'].some(k => String(nw[k] ?? '').slice(0, 5) !== String(old[k] ?? '').slice(0, 5))) throw new Error('Je eigen dienst van vandaag past de directie aan.');
   };
   let db;
   try { db = JSON.parse(localStorage.getItem(KEY)); } catch (e) { /* ignore */ }
@@ -317,6 +317,7 @@ function demoStore() {
       const okTel = t => /^[0-9 +()-]{6,20}$/.test(String(t || '').trim());
       if (!okTel(v.phone)) throw new Error('Vul een geldig telefoonnummer in.');
       if (!v.birth_date || v.birth_date < '1930-01-01' || v.birth_date > iso(addDays(new Date(), -365.25 * 13))) throw new Error('Vul een geldige geboortedatum in.');
+      if ((db.private || {})[mem]?.birth_date && db.private[mem].birth_date !== v.birth_date) throw new Error('Je geboortedatum wijzigt de directie. Klopt hij niet? Geef het door.');
       const em = (v.emergency || []).filter(x => (x.name || '').trim() || (x.phone || '').trim());
       if (em.some(x => !(x.name || '').trim() || !okTel(x.phone))) throw new Error('Vul bij een noodcontact een naam en een geldig telefoonnummer in.');
       const e = db.employees.find(x => x.id === mem); e.phone = v.phone.trim();   // eigen nummer
@@ -1386,6 +1387,10 @@ async function handleSession(r) {
   renderShell();
   checkProfile().then(() => { setTimeout(checkRules, 600); setTimeout(checkNewCards, 2500); });
   syncPush();
+  // De app rekent met de tijd van het apparaat; op reis in een andere tijdzone kloppen tijden en uren niet
+  try { const d = new Date(), off = z => new Date(d.toLocaleString('en-US', { timeZone: z })).getTime();
+    if (canPlan() && Math.abs(off('Europe/Amsterdam') - off(Intl.DateTimeFormat().resolvedOptions().timeZone)) > 60e3) setTimeout(() => toast('Je apparaat staat op een andere tijdzone dan Nederland. Tijden en uren kunnen daardoor afwijken.', 'error'), 1500);
+  } catch (e) { /* oudere browser: geen controle */ }
 }
 // Afspraken nog niet gelezen en akkoord: elke dag één keer een herinnering (niet voor de directie)
 // Wat er per versie van de afspraken veranderd is (korte pop-up met direct akkoord)
@@ -1479,7 +1484,7 @@ async function profileDialog(p, first = false) {
   const dlgP = openDialog(first ? 'Maak je profiel af' : 'Mijn profiel', `
     ${first ? `<p style="margin:0">Welkom${S.me?.name ? ', ' + esc(S.me.name.split(' ')[0]) : ''}! Vul dit één keer in. Aanpassen kan later altijd via <strong>Meer → Mijn profiel</strong>.</p>` : ''}
     <div class="row keep"><label class="field">Telefoonnummer<input type="tel" name="phone" required maxlength="20" value="${esc(p.phone || '')}" placeholder="06 12345678"></label>
-      <label class="field">Geboortedatum<input type="date" name="birth_date" required value="${esc(p.birth_date || '')}"></label></div>
+      <label class="field">Geboortedatum<input type="date" name="birth_date" required value="${esc(p.birth_date || '')}" ${p.birth_date ? 'readonly title="Je geboortedatum wijzigt de directie"' : ''}></label></div>
     <label class="field">Maat blouse<select name="shirt_size" required><option value="">Kies je maat</option>${SIZES.map(z => `<option ${p.shirt_size === z ? 'selected' : ''}>${z}</option>`).join('')}</select></label>
     <fieldset class="choice"><legend>Noodcontact</legend><p class="hint" style="margin:0 0 6px">Wie bellen we als je op je werk onwel wordt of iets overkomt?</p>
       ${ice(em[0], 0)}
@@ -2123,6 +2128,7 @@ async function viewWeek(el, editable) {
   const people = emps.filter(e => e.active !== false || shifts.some(s => s.employee_id === e.id));
   const days = [...Array(7)].map((_, i) => addDays(S.week, i));
   const today = todayIso();
+  const canEd = ds => editable && (isMgr() || ds >= today);   // shiftleader: het verleden alleen bekijken
   const concept = shifts.filter(s => !s.published).length;
   // Concepten in alle komende weken (voor "Alles publiceren")
   const future = editable ? (await store.shifts(iso(mondayOf(new Date())), iso(addDays(new Date(), 400)))).filter(s => !s.published) : [];
@@ -2189,7 +2195,7 @@ async function viewWeek(el, editable) {
         return `<${tag} class="chip afd ${s.published ? '' : 'concept'} ${w ? 'atw' : ''}" style="--c:${afdColor(shiftAfd(s, e, afdShifts))};--ct:${afdTint(shiftAfd(s, e, afdShifts))}" ${editable ? `data-shift="${s.id}"` : ''} title="${w ? esc('⚠ ' + w.join('\n⚠ ')) : s.note ? esc(s.note) : ''}"><b>${w ? '⚠ ' : ''}${hm(s.start_time)}–${hm(s.end_time)}</b><small>${esc(s.position || '')}${s.published ? '' : ' · concept'}</small></${tag}>`;
       }).join('');
       const dst = editable ? dayStatus(e.id, ds, leaves, avail) : null;
-      return `<td class="cell ${editable ? 'editable' : ''} ${ds === today ? 'today' : ''} ${dst?.off ? 'off off-' + dst.kind : dst?.kind === 'aangevraagd' ? 'off-pending' : ''}" data-emp="${e.id}" data-date="${ds}" ${dst?.off ? `title="${esc(e.name)}: ${esc(dst.label)}"` : ''}>${editable ? avHTML(e.id, ds) : ''}${lv}${chips}${editable ? '<button class="add" data-add aria-label="Dienst toevoegen">+</button>' : ''}</td>`;
+      return `<td class="cell ${canEd(ds) ? 'editable' : ''} ${ds === today ? 'today' : ''} ${dst?.off ? 'off off-' + dst.kind : dst?.kind === 'aangevraagd' ? 'off-pending' : ''}" data-emp="${e.id}" data-date="${ds}" ${dst?.off ? `title="${esc(e.name)}: ${esc(dst.label)}"` : ''}>${editable ? avHTML(e.id, ds) : ''}${lv}${chips}${canEd(ds) ? '<button class="add" data-add aria-label="Dienst toevoegen">+</button>' : ''}</td>`;
     }).join('');
     return `<tr class="${e.id === S.me.id ? 'me' : ''} afdrow-p" style="--a:${afdColor(homeAfd(e, afdShifts))}"><th class="who"><div class="who-inner"><span class="dot" style="background:${esc(e.color || COLORS[0])}"></span><div><strong>${esc(e.name)}${leadPill(e)}</strong>${editable || e.id === S.me.id ? `<small class="${over || under ? 'over' : ''}"><span class="nw">${fmtH(hours)}${ctTxt}</span>${over ? ' · boven contract' : under ? ' · onder minimum' : ''}</small>` : e.position ? `<small>${esc(e.position)}</small>` : ''}</div></div></th>${cells}</tr>`;
   };
@@ -2219,7 +2225,7 @@ async function viewWeek(el, editable) {
         ? `<button class="chip open ${s.published ? '' : 'concept'}" data-shift="${s.id}"><b>${hm(s.start_time)}–${hm(s.end_time)}</b><small>${esc(s.position || 'Open')} · ${n} aanmelding${n === 1 ? '' : 'en'}</small></button>`
         : `<button class="chip open" data-goopen><b>${hm(s.start_time)}–${hm(s.end_time)}</b><small>${esc(s.position || 'Open')} · ${mineApp ? 'aangemeld' : 'meld je aan'}</small></button>`;
     }).join('');
-    return `<td class="cell ${editable ? 'editable' : ''} ${ds === today ? 'today' : ''}" data-emp="" data-date="${ds}">${chips}${editable ? '<button class="add" data-add aria-label="Open dienst toevoegen">+</button>' : ''}</td>`;
+    return `<td class="cell ${canEd(ds) ? 'editable' : ''} ${ds === today ? 'today' : ''}" data-emp="" data-date="${ds}">${chips}${canEd(ds) ? '<button class="add" data-add aria-label="Open dienst toevoegen">+</button>' : ''}</td>`;
   }).join('')}</tr>` : '';
 
   const foot = days.map(d => {
@@ -2457,8 +2463,11 @@ async function viewWeek(el, editable) {
     const cell = ev.target.closest('td.cell.editable');
     if (cell && (ev.target.closest('[data-add]') || ev.target === cell)) {
       const e = emps.find(x => x.id === cell.dataset.emp);
-      const t = CFG.diensten[0] || { start: '09:00', end: '17:00', pauze: 30 };
-      return shiftDialog({ employee_id: e?.id || null, date: cell.dataset.date, start_time: t.start, end_time: t.end, break_minutes: t.pauze || 0, position: e?.position || '', note: '' }, emps, shifts, leaves, avail, apps, privs, around);
+      const t0 = CFG.diensten[0] || { start: '09:00', end: '17:00', pauze: 30 };
+      const prevS = e ? [...(around || []), ...shifts].filter(x => x.employee_id === e.id).sort((a, b) => b.date.localeCompare(a.date)) : [];
+      const like = prevS.find(x => dayIdx(parse(x.date)) === dayIdx(parse(cell.dataset.date))) || prevS[0];
+      const t = like ? { start: hm(like.start_time), end: hm(like.end_time), pauze: 0 } : t0;
+      return shiftDialog({ employee_id: e?.id || null, date: cell.dataset.date, start_time: t.start, end_time: t.end, break_minutes: t.pauze || 0, position: like?.position || e?.position || '', note: '' }, emps, shifts, leaves, avail, apps, privs, around);
     }
   };
   {
@@ -5524,8 +5533,11 @@ function kpiAgg(rows, omzet, revOf) {
 // Zelfde uitkomst als team_costs() in de database (gebruikt door de demo)
 function teamCostsOf(db, from, to) {
   const st = db.settings || {}, privs = db.private || {}, emp = Object.fromEntries(db.employees.map(e => [e.id, e])), out = {};
+  // shiftleader: één gemiddeld uurloon (van minstens 3 mensen), zodat er geen persoonlijk loon uit af te leiden valt
+  const waged = db.employees.filter(e => e.active !== false && Number(privs[e.id]?.hourly_wage) > 0).map(e => Number(privs[e.id].hourly_wage));
+  const avgW = waged.length >= 3 ? waged.reduce((a, b) => a + b, 0) / waged.length : 0;
   const add = (kind, x, pos, draft = false) => {   // draft: conceptdienst, voor de shiftleader zonder bedrag (net als de server)
-    const w = Number(privs[x.employee_id]?.hourly_wage), c = draft ? null : costOf(x, w, st), h = shiftHours(x), key = x.date + '|' + kind + '|' + pos;
+    const w0 = Number(privs[x.employee_id]?.hourly_wage), w = isMgr() ? w0 : w0 > 0 ? avgW : 0, c = draft ? null : costOf(x, w, st), h = shiftHours(x), key = x.date + '|' + kind + '|' + pos;
     const r = (out[key] ||= { date: x.date, kind, pos, hours: 0, cost: 0, cost_hours: 0, no_wage: 0, emps: new Set() });
     r.hours += h; if (c) { r.cost += loonkosten(c.bruto, st).totaal; r.cost_hours += h; r.emps.add(x.employee_id); } else r.no_wage++;
   };
@@ -6441,6 +6453,11 @@ const setLang = l => {
   location.reload();
 };
 const EN = {
+  'Deze dienst is al afgelopen. Dat past de directie aan.': 'This shift has already ended. Management changes that.',
+  'Deze dienst is al begonnen. Alleen de eindtijd kun je nog aanpassen.': 'This shift has already started. You can only change the end time.',
+  'Je geboortedatum wijzigt de directie. Klopt hij niet? Geef het door.': 'Your date of birth can only be changed by management. Is it wrong? Let them know.',
+  'Je apparaat staat op een andere tijdzone dan Nederland. Tijden en uren kunnen daardoor afwijken.': 'Your device is set to a different time zone than the Netherlands. Times and hours may be off.',
+  'geen dienst': 'no shift', 'Geen registraties deze week.': 'No records this week.',
   'Contactgegevens, geboortedatum, functies en contracturen van het hele team.': 'Contact details, date of birth, positions and contract hours of the whole team.',
   'Geen verbinding. Controleer je internet en probeer het opnieuw.': 'No connection. Check your internet and try again.',
   'Vast maandloon': 'Fixed monthly salary', 'Dienst': 'Shift', 'Deze dienst is al begonnen of geweest.': 'This shift has already started or ended.',
