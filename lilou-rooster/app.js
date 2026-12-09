@@ -3110,7 +3110,7 @@ async function viewDashboard(el) {
   const swapsWait = lead ? 0 : swapsAll.filter(w => w.status === 'accepted').length;
   const noWageN = lead ? 0 : planned.filter(x => !Number(privs[x.employee_id]?.hourly_wage) && !monthly(privs[x.employee_id]) && byId[x.employee_id]?.role !== 'manager').length;
   const inNow = openE.filter(x => !x.clock_out);
-  const pendEnts = lead ? ents : await soft(store.entries(iso(addDays(parse(bizToday()), -14)), todayIso()), ents);   // ook het weekend van vorige week (maandag!)
+  const pendEnts = lead ? ents : await soft(store.entries(iso(addDays(parse(bizToday()), -42)), todayIso()), ents);   // ook het weekend van vorige week (maandag!)
   const entPend = pendEnts.filter(x => x.status === 'pending' && x.clock_out).length;
   const entDev = pendEnts.filter(x => x.status === 'pending' && x.clock_out && (x.flags?.length || x.overtime_status === 'requested')).length;
   const staffing = st.staffing || {};
@@ -3226,12 +3226,14 @@ async function viewDashboard(el) {
   const pendList = lead ? [] : reqs.filter(r => r.status === 'pending').sort((a, b) => a.start_date.localeCompare(b.start_date));
   const swapList = lead ? [] : swapsAll.filter(w => w.status === 'accepted');
   const shOf = id => ahead.find(x => x.id === id) || shifts.find(x => x.id === id);
+  const klokRow = att.find(x => x[1] === 'klokken');
   const todo = [
+    klokRow && `<button type="button" class="hrow" data-goto2="klokken"><span class="hn num">${entPend}</span><span class="ht"><strong>${esc(String(klokRow[0]).replace(/^\d+\s+/, ''))}</strong></span><span class="chev" aria-hidden="true">›</span></button>`,
     ...pendList.map(r => `<div class="hrow act"><span class="ht"><strong>${esc(fnm(r.employee_id))} · ${esc(REQ[r.type] || r.type)}</strong><small>${reqDates(r)}${r.note ? ' · ' + esc(r.note) : ''}</small></span>
       ${r.type === 'ziek' ? `<button type="button" class="btn sm" data-hok="${r.id}">Verwerken</button>` : `<button type="button" class="btn sm" data-hno="${r.id}">Nee</button><button type="button" class="btn sm primary" data-hok="${r.id}">Ja</button>`}</div>`),
     ...swapList.map(w => { const x = shOf(w.shift_id); return `<div class="hrow act"><span class="ht"><strong>${esc(fnm(w.from_employee))} ruilt met ${esc(fnm(w.taken_by || w.to_employee))}</strong><small>${x ? esc(fmtShort(x.date)) + ' · ' + hm(x.start_time) + '–' + hm(x.end_time) : 'ruilverzoek'}</small></span><button type="button" class="btn sm" data-swno2="${w.id}">Nee</button><button type="button" class="btn sm primary" data-swok2="${w.id}">Ja</button></div>`; }),
     concepts && `<div class="hrow act"><span class="ht"><strong>${S.dashWeek.getTime() === mondayOf(new Date()).getTime() ? 'Deze week' : esc(wl.title)}: ${concepts} ${concepts === 1 ? 'dienst' : 'diensten'} nog niet gepubliceerd</strong><small>Het team ziet ze pas na publiceren</small></span><button type="button" class="btn sm primary" data-hpub>Publiceer</button></div>`,
-    ...att.filter(([, v]) => !['aanvragen:verlof', 'aanvragen:ruilen', 'planning'].includes(v) || (v === 'planning' && /bezetting/.test(att.find(x => x[1] === v)?.[0] || ''))).map(([t, v]) => {
+    ...att.filter(([, v]) => !['aanvragen:verlof', 'aanvragen:ruilen', 'planning', 'klokken'].includes(v) || (v === 'planning' && /bezetting/.test(att.find(x => x[1] === v)?.[0] || ''))).map(([t, v]) => {
       const m = String(t).match(/^(\d+)(×)?\s+(.*)$/);
       return `<button type="button" class="hrow" data-goto2="${v}">${m ? `<span class="hn num">${m[1]}${m[2] || ''}</span><span class="ht"><strong>${esc(m[3])}</strong></span>` : `<span class="ht"><strong>${esc(t)}</strong></span>`}<span class="chev" aria-hidden="true">›</span></button>`;
     }),
@@ -5496,6 +5498,8 @@ function costOf(sh, wage, st = {}) {
 }
 // Vast maandloon (bijv. directie): per kalenderdag 12/365 van het maandloon, los van de diensten
 const monthly = p => Number(p?.monthly_salary) || 0;
+// Welk deel van een maandloon valt in de periode: per dag 1/(dagen in die maand)
+function monthParts(from, to) { let t = 0; for (let d = parse(from), e = parse(to); d <= e; d = addDays(d, 1)) t += 1 / new Date(d.getFullYear(), d.getMonth() + 1, 0).getDate(); return t; }
 let INACTIVE = new Set();   // wie uit dienst is, telt niet mee in het vaste maandloon (bijgewerkt bij elke medewerkerslijst)
 const vastBruto = (privs, days = 1) => Object.values(privs || {}).reduce((t, p) => t + (INACTIVE.has(p.employee_id) ? 0 : monthly(p)), 0) * 12 / 365 * days;
 // Loonkosten: bruto + vakantiegeld + werkgeverslasten (indicatie)
@@ -5513,8 +5517,9 @@ function kpiAgg(rows, omzet, revOf) {
   const stars = rows.filter(r => r.pos === '*'), hidden = stars.filter(r => r.cost == null).length;
   const cost = stars.length && hidden === stars.length ? null : sum('cost');
   // dagen zonder zichtbaar bedrag tellen niet mee in de omzet, anders lijkt het percentage te gunstig
+  const omzetAll = omzet;
   if (hidden && revOf) omzet = [...new Set(stars.filter(r => r.cost != null).map(r => r.date))].reduce((t, d) => t + (Number(revOf(d)) || 0), 0);
-  return { hours, cost, hidden, noWage: sum('no_wage'), omzet: omzet || 0, pct: omzet && cost != null ? cost / omzet * 100 : null, prod: omzet && hours ? omzet / hours : null, perHour: ch && cost != null ? cost / ch : null };
+  return { hours, cost, hidden, noWage: sum('no_wage'), omzet: omzet || 0, pct: omzet && cost != null ? cost / omzet * 100 : null, prod: omzetAll && hours ? omzetAll / hours : null, perHour: ch && cost != null ? cost / ch : null };
 }
 // Zelfde uitkomst als team_costs() in de database (gebruikt door de demo)
 function teamCostsOf(db, from, to) {
@@ -5707,7 +5712,8 @@ async function viewHours(el) {
     ? done.filter(x => x.status === 'approved').map(x => entryAsShift(x, matchShift(x, matchShifts), stH))
     : S.onlyPub ? allShifts.filter(s => s.published) : allShifts;
   const entPending = done.filter(x => x.status === 'pending').length;
-  const weeks = daysBetween(from, to) / 7;
+  const tdy = todayIso(), running = S.hsrc === 'gewerkt' && from <= tdy && tdy < to;   // lopende periode: contracturen tot en met vandaag
+  const weeks = daysBetween(from, running ? tdy : to) / 7;
   const approved = reqs.filter(r => r.status === 'approved');
 
   const onLeave = (empId, ds) => approved.some(r => r.employee_id === empId && ['vakantie', 'vrij', 'ziek'].includes(r.type) && !lvPart(r) && r.start_date <= ds && r.end_date >= ds);
@@ -5727,11 +5733,11 @@ async function viewHours(el) {
     const contract = e.contract_hours && !isFlex(e) ? Math.max(0, Number(e.contract_hours) * weeks - 0) : null;
     const wage = Number(privs[e.id]?.hourly_wage) || 0;
     const cs = wage ? mine.map(x => costOf(x, wage, stH)).reduce((a, c) => ({ base: a.base + c.base, toeslag: a.toeslag + c.toeslag, bruto: a.bruto + c.bruto }), { base: 0, toeslag: 0, bruto: 0 }) : null;
-    const mnd = monthly(privs[e.id]), mndBruto = mnd ? mnd * 12 / 365 * daysBetween(from, to) : 0;   // vast maandloon: naar rato van de periode
+    const mnd = monthly(privs[e.id]), mndBruto = mnd ? mnd * monthParts(from, to) : 0;   // vast maandloon: hele maand = het maandloon, anders naar rato van de dagen
     const lk = cs ? loonkosten(cs.bruto + mndBruto, stH) : mnd ? loonkosten(mndBruto, stH) : null;
     const verlofUren = lv.filter(r => (r.type === 'vakantie' || r.type === 'vrij') && r.leave_hours).reduce((t, r) => t + Number(r.leave_hours) * overlapDays(r, from, to) / daysBetween(r.start_date, r.end_date), 0);
     const target = contract != null ? Math.max(0, contract - verlofUren - ziekUren) : null;
-    return { e, mine, n: mine0.length, h, pauze, ...sp, verlof, verlofUren, ziek, contract: target, diff: target != null ? h - target : null, wage, mnd, cs, lk };
+    return { e, mine, n: mine0.length, h, pauze, ...sp, verlof, verlofUren, ziek, contract: target, diff: target != null ? h - target : null, wage, mnd, mndBruto, cs, lk };
   }).filter(r => r.n || r.verlof || r.ziek || r.e.active !== false);
   const T = rows.reduce((t, r) => ({ n: t.n + r.n, h: t.h + r.h, avond: t.avond + r.avond, nacht: t.nacht + r.nacht, zondag: t.zondag + r.zondag, feestdag: t.feestdag + r.feestdag, bruto: t.bruto + (r.lk?.bruto || 0), totaal: t.totaal + (r.lk?.totaal || 0) }), { n: 0, h: 0, avond: 0, nacht: 0, zondag: 0, feestdag: 0, bruto: 0, totaal: 0 });
   const conceptCount = allShifts.filter(s => !s.published).length;
@@ -5769,8 +5775,9 @@ async function viewHours(el) {
       rows.forEach(r => r.mine.forEach(x => {
         const k = x.position || r.e.position || 'Overig', c = r.wage ? costOf(x, r.wage, stH) : null;
         per[k] ||= { uren: 0, bruto: 0, zonderLoon: 0 };
-        per[k].uren += shiftHours(x); if (c) per[k].bruto += c.bruto; else per[k].zonderLoon += shiftHours(x);
+        per[k].uren += shiftHours(x); if (c) per[k].bruto += c.bruto; else if (!r.mnd) per[k].zonderLoon += shiftHours(x);
       }));
+      const vast = rows.reduce((t, r) => t + (r.mndBruto || 0), 0); if (vast) per['Vast maandloon'] = { uren: 0, bruto: vast, zonderLoon: 0 };
       const lines = Object.entries(per).sort().map(([k, v]) => { const l = loonkosten(v.bruto, stH); return [from, to, k, r2(v.uren), r2(l.bruto), r2(l.vg), r2(l.wg), r2(l.totaal), v.zonderLoon ? `${fmtH(v.zonderLoon)} zonder uurloon` : '']; });
       const tot = Object.values(per).reduce((t, v) => ({ uren: t.uren + v.uren, bruto: t.bruto + v.bruto }), { uren: 0, bruto: 0 }), lt = loonkosten(tot.bruto, stH);
       return [['Periode van', 'Periode tot', 'Kostenplaats (functie)', 'Uren', 'Bruto loon', 'Vakantiegeld', 'Werkgeverslasten (indicatie)', 'Totale loonkosten', 'Opmerking'], ...lines, [from, to, 'TOTAAL', r2(tot.uren), r2(lt.bruto), r2(lt.vg), r2(lt.wg), r2(lt.totaal), '']];
@@ -6327,7 +6334,7 @@ async function viewClockMgr(el) {
   const todayShift = shifts.find(s => s.employee_id === S.me.id && s.date === today);
 
   // Signalen
-  const notIn = shifts.filter(s => s.date === today && s.published && shiftWindow(s)[0].getTime() + 10 * 60e3 < now.getTime() && shiftWindow(s)[1] > now && !awayDuring(reqsK, s)
+  const notIn = shifts.filter(s => s.employee_id && s.date === today && s.published && shiftWindow(s)[0].getTime() + 10 * 60e3 < now.getTime() && shiftWindow(s)[1] > now && !awayDuring(reqsK, s)
     && !open.some(o => o.employee_id === s.employee_id) && !entries.some(x => x.employee_id === s.employee_id && tDate(x.clock_in) === today));
   const forgot = open.filter(o => (now - new Date(o.clock_in)) / 3600000 > 12);
   const pending = entries.filter(x => x.status === 'pending');
