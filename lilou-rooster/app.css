@@ -773,7 +773,7 @@ code { font-size: 12px; background: var(--surface-2); padding: 1px 5px; border-r
   table.grid { min-width: 820px; }
   .row.three { grid-template-columns: 1fr 1fr; }
   .daylist li { grid-template-columns: 58px 1fr auto; padding: 12px 14px; gap: 10px; }
-  #toasts { bottom: calc(84px + env(safe-area-inset-bottom)); }
+  #toasts { bottom: auto; top: calc(12px + env(safe-area-inset-top)); }   /* telefoon: bovenaan, niet over de klokknop */
   .hide-sm { display: none; }
 }
 @media (max-width: 420px) {
