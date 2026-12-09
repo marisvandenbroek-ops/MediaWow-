@@ -242,7 +242,7 @@ async function test(name, fn) {
   await test('export levert een echt CSV-bestand op (urenoverzicht en loonkosten)', async () => {
     const ctx = await browser.newContext({ acceptDownloads: true, viewport: { width: 1360, height: 900 } }); const p = watch(await ctx.newPage());
     await fresh(p, '#directie'); await login(p, 'Mark'); await tab(p, 'uren'); await p.waitForSelector('.exports');
-    for (const [k, header] of [['payroll', 'Gewerkte uren (netto)'], ['kosten', 'Kostenplaats (functie)'], ['klok', 'Telt mee (u)']]) {
+    for (const [k, header] of [['payroll', 'Gewerkte uren (netto)'], ['kosten', 'Kostenplaats (functie)'], ['klok', 'Telt mee (u)'], ['team', 'Geboortedatum;Leeftijd']]) {
       if (!(await p.isVisible(`[data-csv=${k}]`))) await p.click('details.moreexp summary');
       const [dl] = await Promise.all([p.waitForEvent('download'), p.click(`[data-csv=${k}]`)]);
       const txt = fs.readFileSync(await dl.path(), 'utf8');
@@ -1527,6 +1527,7 @@ async function test(name, fn) {
       const sanne = db.employees.find(e => e.name.startsWith('Sanne')); const x = new Date(); x.setDate(x.getDate() - 2); const ds = x.toLocaleDateString('sv-SE');
       const at = t => new Date(ds + 'T' + t).toISOString();
       db.shifts = db.shifts.filter(s => !(s.employee_id === sanne.id && s.date === ds));
+      db.entries = db.entries.filter(e => !(e.employee_id === sanne.id && new Date(e.clock_in).toLocaleDateString('sv-SE') === ds));   // geen andere kloktijd die overlapt
       db.shifts.push({ ...db.shifts[0], id: 'am1', employee_id: sanne.id, date: ds, start_time: '16:30', end_time: '21:30', published: true, note: null });
       db.entries.push({ id: 'am1e', employee_id: sanne.id, clock_in: at('16:31'), clock_out: at('22:04'), break_minutes: 0, break_started_at: null, flags: [], reason: null, status: 'pending', manager_note: null, edited: false,
         overtime_status: 'requested', overtime_reason: 'langer gebleven', corr_status: 'requested', corr_in: at('16:31'), corr_out: at('22:04'), corr_break: 30, corr_reason: '30 min pauze gehad' });

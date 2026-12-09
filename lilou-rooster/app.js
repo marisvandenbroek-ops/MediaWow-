@@ -5753,8 +5753,8 @@ async function viewHours(el) {
     return [['Medewerker', 'Soort', 'Van', 'Tot en met', 'Dagen totaal', 'Dagen in periode', 'Status', 'Toelichting', 'Reactie leidinggevende', 'Aangevraagd op'],
       ...reqs.filter(r => overlaps(r.start_date, r.end_date, from, to)).map(r => [byId[r.employee_id]?.name || '', REQ[r.type], r.start_date, r.end_date, lvPart(r) ? 0 : daysBetween(r.start_date, r.end_date), lvPart(r) ? 0 : overlapDays(r, from, to), STATUS[r.status], (lvPart(r) ? `${hm(r.from_time)}–${hm(r.to_time)}${r.note ? ' · ' : ''}` : '') + (r.note || ''), r.manager_note || '', (r.created_at || '').slice(0, 10)])];
   };
-  const team = () => [['Naam', 'E-mail', 'Telefoon', 'Functie', 'Rol', 'Contracttype', 'Contract u/week', 'Minimum u/week', 'Einddatum contract', 'Actief', 'Account geactiveerd'],
-    ...emps.map(e => [e.name, e.email, e.phone || '', e.position || '', e.role === 'manager' ? 'Directie' : e.role === 'planner' ? 'Shiftleader' : 'Medewerker', CT[e.contract_type || 'vast'], e.contract_hours ?? '', e.contract_min_hours ?? '', e.contract_end || '', e.active === false ? 'nee' : 'ja', e.user_id ? 'ja' : 'nee'])];
+  const team = () => [['Naam', 'E-mail', 'Telefoon', 'Geboortedatum', 'Leeftijd', 'Functie', 'Rol', 'Contracttype', 'Contract u/week', 'Minimum u/week', 'Einddatum contract', 'Actief', 'Account geactiveerd'],
+    ...emps.map(e => { const bd = privs[e.id]?.birth_date || ''; return [e.name, e.email, e.phone || '', bd, bd ? ageOn(bd, todayIso()) : '', e.position || '', e.role === 'manager' ? 'Directie' : e.role === 'planner' ? 'Shiftleader' : 'Medewerker', CT[e.contract_type || 'vast'], e.contract_hours ?? '', e.contract_min_hours ?? '', e.contract_end || '', e.active === false ? 'nee' : 'ja', e.user_id ? 'ja' : 'nee']; })];
   const EXPORTS = {
     payroll: ['Urenoverzicht voor salarisadministratie', 'Per medewerker: gewerkte uren, avond-/nacht-/zondag-/feestdaguren, verlof- en ziektedagen. Dit bestand stuur je naar je salarisverwerker.', payroll, `salaris-${slug}`],
     detail: ['Alle diensten (detail)', 'Elke dienst als losse regel met tijden, pauze en toeslaguren. Handig voor controle of voor je accountant.', detail, `diensten-${slug}`],
@@ -5775,7 +5775,7 @@ async function viewHours(el) {
       const tot = Object.values(per).reduce((t, v) => ({ uren: t.uren + v.uren, bruto: t.bruto + v.bruto }), { uren: 0, bruto: 0 }), lt = loonkosten(tot.bruto, stH);
       return [['Periode van', 'Periode tot', 'Kostenplaats (functie)', 'Uren', 'Bruto loon', 'Vakantiegeld', 'Werkgeverslasten (indicatie)', 'Totale loonkosten', 'Opmerking'], ...lines, [from, to, 'TOTAAL', r2(tot.uren), r2(lt.bruto), r2(lt.vg), r2(lt.wg), r2(lt.totaal), '']];
     }, `loonkosten-${slug}`],
-    team: ['Medewerkerslijst', 'Contactgegevens, functies en contracturen van het hele team.', team, 'medewerkers'],
+    team: ['Medewerkerslijst', 'Contactgegevens, geboortedatum, functies en contracturen van het hele team.', team, 'medewerkers'],
   };
 
   el.innerHTML = `
@@ -6434,6 +6434,7 @@ const setLang = l => {
   location.reload();
 };
 const EN = {
+  'Contactgegevens, geboortedatum, functies en contracturen van het hele team.': 'Contact details, date of birth, positions and contract hours of the whole team.',
   'Geen verbinding. Controleer je internet en probeer het opnieuw.': 'No connection. Check your internet and try again.',
   'Vast maandloon': 'Fixed monthly salary', 'Dienst': 'Shift', 'Deze dienst is al begonnen of geweest.': 'This shift has already started or ended.',
   'De dienst waartegen geruild wordt is al begonnen of geweest.': 'The shift offered in exchange has already started or ended.',
