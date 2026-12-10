@@ -1,0 +1,38 @@
+<!doctype html><html lang="nl"><head><meta charset="utf-8">
+<!-- LILOU cadeaubon. #feed1 / #feed2 (1080x1350), #story (1080x1920). Foto's: lunch-reel/foto (niet in repo). -->
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:opsz,wght@9..40,400;9..40,500;9..40,600&display=block" rel="stylesheet">
+<style>
+@font-face{font-family:Vonca;src:url(../lunch-reel/fonts/Vonca-Light.woff) format('woff');font-weight:300}
+*{margin:0;padding:0;box-sizing:border-box}
+body{background:#17110E;color:#FFFDF8;overflow:hidden}
+.k{position:relative;overflow:hidden;background:var(--img) var(--fx) var(--fy)/cover no-repeat}
+.dark::before{content:'';position:absolute;inset:0;background:linear-gradient(180deg,rgba(23,17,14,.55) 0%,rgba(23,17,14,0) 22%,rgba(23,17,14,0) 45%,rgba(23,17,14,.82) 70%,rgba(23,17,14,.94) 100%)}
+.c{position:absolute;left:0;right:0;text-align:center}
+.cap{font-family:'DM Sans';font-weight:600;letter-spacing:.42em;padding-left:.42em;text-transform:uppercase}
+.v{font-family:Vonca;font-weight:300;line-height:1;letter-spacing:-.01em}
+.s{font-family:'DM Sans';font-weight:400}
+.light::before{content:'';position:absolute;inset:0;background:linear-gradient(180deg,rgba(255,253,248,.92) 0%,rgba(255,253,248,.8) 24%,rgba(255,253,248,0) 42%)}
+.rule{position:absolute;left:50%;width:64px;margin-left:-32px;height:1px;background:#E3AC90}
+</style></head><body>
+
+<div id="feed1" class="k dark" hidden style="width:1080px;height:1350px;--img:url(../lunch-reel/foto/ann-107.jpg);--fx:50%;--fy:30%">
+  <img class="c" src="logo-o-ivoor-900.png" style="left:504px;top:64px;width:72px">
+  <div class="c cap" style="top:836px;font-size:24px;color:#E3AC90">De cadeaubon van LILOU</div>
+  <div class="c v" style="top:884px;font-size:250px">Cadeau.</div>
+  <div class="c s" style="top:1150px;font-size:40px">Geef een avond bij LILOU weg.</div>
+  <div class="c cap" style="top:1250px;font-size:22px;color:#F3D9C8">lilou-ede.nl/cadeaubon</div>
+</div>
+
+<div id="feed2" class="k light" hidden style="width:1080px;height:1350px;--img:url(../lunch-reel/foto/jim-108.jpg);--fx:50%;--fy:100%;color:#17110E">
+  <div class="c cap" style="top:96px;font-size:24px;color:#8F2509">Voor de feestdagen</div>
+  <div class="c v" style="top:146px;font-size:112px">Voor wie alles<br>al heeft.</div>
+</div>
+
+<div id="story" class="k dark" hidden style="width:1080px;height:1920px;--img:url(../lunch-reel/foto/ann-107.jpg);--fx:50%;--fy:30%">
+  <img class="c" src="logo-o-ivoor-900.png" style="left:498px;top:150px;width:84px">
+  <div class="c cap" style="top:1196px;font-size:28px;color:#E3AC90">De cadeaubon van LILOU</div>
+  <div class="c v" style="top:1252px;font-size:270px">Cadeau.</div>
+  <div class="c s" style="top:1540px;font-size:44px">Geef een avond bij LILOU weg.</div>
+</div>
+<script>document.getElementById(location.hash.slice(1)).hidden=false</script>
+</body></html>
