@@ -1,0 +1,79 @@
+<!doctype html><html lang="nl"><head><meta charset="utf-8">
+<!-- LILOU kerstsoep reel 1080x1920. Tijdlijn op de beat van house-groovy (60/123 s). Render: node render.js -->
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:opsz,wght@9..40,400;9..40,500;9..40,600&display=block" rel="stylesheet">
+<style>
+@font-face{font-family:Vonca;src:url(../lunch-reel/fonts/Vonca-Light.woff) format('woff');font-weight:300}
+*{margin:0;padding:0;box-sizing:border-box}
+:root{--b:.4878s}
+body{width:1080px;height:1920px;overflow:hidden;color:#FFFDF8;
+ background:radial-gradient(120% 70% at 50% 45%,#A83210 0%,#8F2509 45%,#5E1706 100%)}
+.a{position:absolute;animation-fill-mode:both;animation-play-state:paused}
+.c{left:0;right:0;text-align:center}
+.cap{font-family:'DM Sans';font-weight:600;letter-spacing:.42em;padding-left:.42em;text-transform:uppercase}
+.v{font-family:Vonca;font-weight:300;line-height:1}
+.s{font-family:'DM Sans';font-weight:400}
+.snow{position:absolute;border-radius:50%;background:#FFFDF8;animation:fall linear infinite;animation-play-state:paused}
+@keyframes fall{from{transform:translate(0,-60px)}to{transform:translate(var(--dx),2000px)}}
+@keyframes fade{from{opacity:0}to{opacity:1}}
+@keyframes fadeout{from{opacity:1}to{opacity:0}}
+@keyframes rise{from{opacity:0;transform:translateY(90px)}to{opacity:1;transform:none}}
+@keyframes up{from{opacity:0;transform:translateY(40px)}to{opacity:1;transform:none}}
+@keyframes drop{0%{transform:translateY(-1500px) rotate(-6deg)}70%{transform:translateY(24px) rotate(1deg)}85%{transform:translateY(-8px)}100%{transform:none}}
+@keyframes outL{from{transform:none;opacity:1}to{transform:translateX(-1200px) rotate(-8deg);opacity:1}}
+@keyframes inR{from{transform:translateX(1200px) rotate(8deg)}to{transform:none}}
+@keyframes toL{from{transform:none}to{transform:translate(-238px,-40px) scale(.58)}}
+@keyframes toR{from{transform:translateX(1200px) translate(238px,-40px) scale(.58)}to{transform:translate(238px,-40px) scale(.58)}}
+@keyframes shrinkR{from{transform:none}to{transform:translate(238px,-40px) scale(.58)}}
+@keyframes fromL{from{transform:translate(-1400px,-40px) scale(.58)}to{transform:translate(-238px,-40px) scale(.58)}}
+@keyframes soepup{from{transform:none}to{transform:translateY(-40px) scale(.86)}}
+.tub{left:150px;top:610px;width:780px;filter:drop-shadow(0 40px 40px rgba(40,8,2,.55))}
+.info{top:1420px}
+</style></head><body>
+<div id="sky"></div>
+<img class="a c" src="logo-o-ivoor-900.png" style="left:498px;right:auto;top:150px;width:84px;animation:fade .5s 0s">
+<div class="a c cap" style="top:290px;font-size:28px;color:#F3D9C8;animation:fade .6s .15s">Pre-order · Kerst 2026</div>
+<div id="soep" class="a c" style="top:330px;animation:soepup .6s calc(var(--b)*16) cubic-bezier(.6,0,.3,1)">
+  <div class="a c v" style="position:relative;font-size:420px;animation:rise .9s .25s cubic-bezier(.2,.7,.2,1)">Soep.</div>
+</div>
+
+<!-- truffel -->
+<div class="a" style="left:0;top:0;width:1080px;height:1920px;animation:outL .55s calc(var(--b)*9) cubic-bezier(.6,0,.9,.4)">
+  <img class="a tub" src="truffel.png" style="animation:drop .9s calc(var(--b)*2 - .55s) cubic-bezier(.3,.6,.4,1)">
+</div>
+<div class="a c info" style="animation:fadeout .25s calc(var(--b)*9)">
+  <div class="a c v" style="position:relative;font-size:92px;animation:up .5s calc(var(--b)*3)">Knolselderij truffelsoep</div>
+  <div class="a c cap" style="position:relative;margin-top:34px;font-size:26px;color:#F3D9C8;animation:up .5s calc(var(--b)*3 + .12s)">Knolselderij · truffel · kalfswang</div>
+  <div class="a c v" style="position:relative;margin-top:44px;font-size:84px;color:#E3AC90;animation:up .5s calc(var(--b)*4)">€ 34,95</div>
+</div>
+
+<!-- bisque -->
+<div class="a" style="left:0;top:0;width:1080px;height:1920px;animation:shrinkR .6s calc(var(--b)*16) cubic-bezier(.6,0,.3,1)">
+  <img class="a tub" src="bisque.png" style="animation:inR .6s calc(var(--b)*9 + .2s) cubic-bezier(.2,.8,.3,1)">
+</div>
+<div class="a c info" style="animation:fadeout .25s calc(var(--b)*16)">
+  <div class="a c v" style="position:relative;font-size:92px;animation:up .5s calc(var(--b)*10 + .2s)">Bisque van kreeft</div>
+  <div class="a c cap" style="position:relative;margin-top:34px;font-size:26px;color:#F3D9C8;animation:up .5s calc(var(--b)*10 + .32s)">Coquille · tomaat · venkel</div>
+  <div class="a c v" style="position:relative;margin-top:44px;font-size:84px;color:#E3AC90;animation:up .5s calc(var(--b)*11 + .2s)">€ 39,95</div>
+</div>
+
+<!-- truffel terug, eindbeeld -->
+<div class="a" style="left:0;top:0;width:1080px;height:1920px;animation:fade .01s calc(var(--b)*16)">
+  <img class="a tub" src="truffel.png" style="animation:fromL .6s calc(var(--b)*16) cubic-bezier(.2,.8,.3,1)">
+</div>
+<div class="a c" style="top:1230px;animation:fade .01s calc(var(--b)*17)">
+  <div class="a c v" style="position:relative;font-size:92px;animation:up .5s calc(var(--b)*17)">Soep voor de kerst.</div>
+  <div class="a c s" style="position:relative;margin-top:30px;font-size:40px;animation:up .5s calc(var(--b)*17 + .15s)">1 liter, met garnituur, voor 4 personen.</div>
+  <div class="a" style="position:relative;left:50%;width:64px;margin:52px 0 0 -32px;height:1px;background:#E3AC90;animation:fade .5s calc(var(--b)*18)"></div>
+  <div class="a c cap" style="position:relative;margin-top:52px;font-size:28px;color:#F3D9C8;animation:up .5s calc(var(--b)*18)">Afhalen 18 t/m 24 december</div>
+  <div class="a c cap" style="position:relative;margin-top:30px;font-size:28px;animation:up .5s calc(var(--b)*18 + .15s)">Bestel via lilou-ede.nl/soep</div>
+</div>
+<script>
+// deterministische sneeuw
+let r=7;const R=()=>(r=(r*16807)%2147483647)/2147483647;
+const sky=document.getElementById('sky');
+for(let i=0;i<90;i++){const d=document.createElement('div');d.className='snow';const z=R();const sz=2+z*5;
+d.style.cssText=`left:${R()*1080}px;top:0;width:${sz}px;height:${sz}px;opacity:${.15+z*.45};--dx:${(R()-.5)*160}px;animation-duration:${14-z*8}s;animation-delay:-${R()*14}s;filter:blur(${(1-z)*1.2}px)`;sky.appendChild(d)}
+window.seek=t=>{for(const a of document.getAnimations()){a.pause();if(a.animationName!=="fall")a.effect.updateTiming({fill:"both"});a.currentTime=t*1000}}
+window.seek(0)
+</script>
+</body></html>
