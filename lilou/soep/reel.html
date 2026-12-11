@@ -32,8 +32,8 @@ body{width:1080px;height:1920px;overflow:hidden;color:#FFFDF8;
 <div id="sky"></div>
 <img class="a c intro" src="logo-o-ivoor-900.png" style="left:498px;right:auto;top:150px;width:84px;animation:fade .5s 0s">
 <div class="a c cap" style="top:290px;font-size:28px;color:#F3D9C8;animation:fade .6s .15s">Voor thuis · Kerst 2026</div>
-<div class="a c intro" style="top:600px;animation:fadeout .3s 1.6s">
-  <div class="a c v intro" style="position:relative;font-size:140px;line-height:1.1;animation:up .6s .15s cubic-bezier(.2,.7,.2,1)">Loopt je<br>kerstmenu<br>in de soep?</div>
+<div class="a c intro" style="top:520px;animation:fadeout .3s 2.1s">
+  <div class="a c v intro" style="position:relative;font-size:140px;line-height:1.1;animation:up .6s .15s cubic-bezier(.2,.7,.2,1)">Thuis ook<br>genieten van<br>een beetje<br>LILOU.</div>
 </div>
 <div id="soep" class="a c" style="top:330px;animation:soepup .6s calc(var(--b)*16) cubic-bezier(.6,0,.3,1)">
   <div class="a c v" style="position:relative;font-size:420px;animation:rise .9s .25s cubic-bezier(.2,.7,.2,1)">Soep.</div>
@@ -64,7 +64,7 @@ body{width:1080px;height:1920px;overflow:hidden;color:#FFFDF8;
   <img class="a tub" src="truffel.png" style="animation:fromL .6s calc(var(--b)*16) cubic-bezier(.2,.8,.3,1)">
 </div>
 <div class="a c" style="top:1230px;animation:fade .01s calc(var(--b)*17)">
-  <div class="a c v" style="position:relative;font-size:92px;animation:up .5s calc(var(--b)*17)">Een beetje LILOU, thuis.</div>
+  <div class="a c v" style="position:relative;font-size:92px;animation:up .5s calc(var(--b)*17)">Soep voor de kerst.</div>
   <div class="a c s" style="position:relative;margin-top:30px;font-size:40px;animation:up .5s calc(var(--b)*17 + .15s)">1 liter, inclusief garnituur, voor 4 personen.</div>
   <div class="a" style="position:relative;left:50%;width:64px;margin:52px 0 0 -32px;height:1px;background:#E3AC90;animation:fade .5s calc(var(--b)*18)"></div>
   <div class="a c cap" style="position:relative;margin-top:52px;font-size:28px;color:#F3D9C8;animation:up .5s calc(var(--b)*18)">Afhalen 18 t/m 24 december</div>
@@ -76,7 +76,7 @@ let r=7;const R=()=>(r=(r*16807)%2147483647)/2147483647;
 const sky=document.getElementById('sky');
 for(let i=0;i<90;i++){const d=document.createElement('div');d.className='snow';const z=R();const sz=2+z*5;
 d.style.cssText=`left:${R()*1080}px;top:0;width:${sz}px;height:${sz}px;opacity:${.15+z*.45};--dx:${(R()-.5)*160}px;animation-duration:${14-z*8}s;animation-delay:-${R()*14}s;filter:blur(${(1-z)*1.2}px)`;sky.appendChild(d)}
-const OFF=4*60/123;window.seek=t=>{for(const a of document.getAnimations()){a.pause();if(a.animationName==="fall"){a.currentTime=t*1000;continue}a.effect.updateTiming({fill:"both"});const i=a.effect.target.classList.contains("intro");a.currentTime=(i?t:t-OFF)*1000}}
+const OFF=5*60/123;window.seek=t=>{for(const a of document.getAnimations()){a.pause();if(a.animationName==="fall"){a.currentTime=t*1000;continue}a.effect.updateTiming({fill:"both"});const i=a.effect.target.classList.contains("intro");a.currentTime=(i?t:t-OFF)*1000}}
 window.seek(0)
 </script>
 </body></html>
