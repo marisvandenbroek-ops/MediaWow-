@@ -29,7 +29,7 @@ async function test(name, fn) {
   if (process.env.ONLY && !process.env.ONLY.split('|').some(o => name.includes(o))) return;
   try { await fn(); passed++; console.log('  ok  ' + name); }
   catch (e) {
-    console.log('  FOUT ' + name + '\n       ' + e.message.split('\n')[0]); process.exitCode = 1;
+    console.log('  FOUT ' + name + '\n       ' + e.message.split('\n').slice(0, 6).join(' / ') + (process.env.STACK ? e.stack : '')); process.exitCode = 1;
     if (SHOTS) for (const [i, p] of pages.entries()) await p.screenshot({ path: path.join(SHOTS, `fout-${passed}-${i}.png`) }).catch(() => {});
     // open vensters sluiten zodat volgende tests niet blokkeren
     for (const p of pages) await p.evaluate(() => document.querySelectorAll('dialog[open]').forEach(d => d.close())).catch(() => {});
@@ -1156,6 +1156,52 @@ async function test(name, fn) {
     const { db } = await demoDb(p); const g = id => db.entries.find(x => x.id === id);
     assert.equal(g('le1').status, 'approved'); assert.equal(g('le1').overtime_status, 'approved');
     assert.equal(g('le2').status, 'pending', 'eigen uren zijn goedgekeurd'); assert.equal(g('le3').corr_status, 'approved');
+    await ctx.close(); pages.splice(pages.indexOf(p), 1);
+  });
+
+  await test('eerder begonnen: bij goedkeuren vraagt de app of het klopt; ja telt mee, nee niet (ook in het Engels)', async () => {
+    const ctx = await browser.newContext({ viewport: { width: 1280, height: 900 }, locale: 'nl-NL', timezoneId: 'Europe/Amsterdam' }); const p = watch(await ctx.newPage());
+    await fresh(p, '#directie'); await login(p, 'Mark');
+    await setDemoDb(p, `const sanne = db.employees.find(e => e.name.startsWith('Sanne'));
+      const dISO = n => { const d = new Date(Date.now() - n * 864e5); return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); };
+      const at = (n, hm) => new Date(dISO(n) + 'T' + hm + ':00').toISOString();
+      db.settings.overtime_round = 5;
+      db.shifts = db.shifts.filter(x => x.employee_id !== sanne.id); db.entries = db.entries.filter(x => x.employee_id !== sanne.id);
+      const base = { break_minutes: 0, break_set: true, break_started_at: null, flags: [], reason: null, status: 'pending', manager_note: null, edited: false, employee_id: sanne.id };
+      [[3, 'ea1', '15:58'], [4, 'ea2', '16:20'], [5, 'ea3', '16:52']].forEach(([n, id, cin]) => {
+        db.shifts.push({ id: 's' + id, employee_id: sanne.id, date: dISO(n), start_time: '17:00', end_time: '22:00', break_minutes: 0, position: 'Bediening', note: '', published: true });
+        db.entries.push({ ...base, id, clock_in: at(n, cin), clock_out: at(n, '22:00') });
+      });`);
+    await p.reload(); await p.waitForSelector('#view > *', { state: 'attached' }); await p.waitForTimeout(400);
+    await tab(p, 'klokken'); await p.waitForSelector('[data-eok="ea1"]');
+    assert.match(await p.locator('.entry:has([data-eok="ea1"])').innerText(), /Ingeklokt om 15:58, de dienst begon om 17:00\. Bij goedkeuren kies je of dat meetelt\./);
+    assert.ok(!/Bij goedkeuren kies je/.test(await p.locator('.entry:has([data-eok="ea3"])').innerText()), '8 minuten te vroeg geeft al een vraag');
+    await p.click('[data-eok="ea1"]'); await p.waitForSelector('dialog[open] [data-early-yes]');
+    assert.match(await p.locator('dialog[open]').innerText(), /Klopt het dat Sanne eerder is begonnen\? Ingeklokt om 15:58, de dienst begon om 17:00\./);
+    assert.match(await p.locator('dialog[open] [data-early-yes]').innerText(), /Ja, telt vanaf 16:00/);   // naar beneden afgerond per 5 minuten
+    await p.click('dialog[open] [data-early-yes]'); await p.waitForSelector('.toast:has-text("eerder begonnen telt mee")');
+    // sluiten zonder keuze: er gebeurt niets
+    await p.click('[data-eok="ea2"]'); await p.waitForSelector('dialog[open] [data-early-no]'); await p.click('dialog[open] [data-close]'); await p.waitForTimeout(300);
+    assert.equal((await demoDb(p)).db.entries.find(x => x.id === 'ea2').status, 'pending', 'venster sluiten keurt toch goed');
+    // Engels
+    await p.evaluate(() => localStorage.setItem('lilou-lang', 'en')); await p.reload(); await p.waitForSelector('#view > *', { state: 'attached' }); await p.waitForTimeout(400);
+    await tab(p, 'klokken'); await p.waitForSelector('[data-eok="ea2"]');
+    assert.match(await p.locator('.entry:has([data-eok="ea2"])').innerText(), /Clocked in at 16:20, the shift started at 17:00\. When approving you choose whether that counts\./);
+    await p.click('[data-eok="ea2"]'); await p.waitForSelector('dialog[open] [data-early-no]');
+    const en = await p.locator('dialog[open]').innerText();
+    assert.match(en, /Started earlier\?/); assert.match(en, /Is it right that Sanne started earlier\? Clocked in at 16:20, the shift started at 17:00\./);
+    assert.match(en, /Yes, counts from 16:20/); assert.match(en, /No, counts from 17:00/);
+    await p.click('dialog[open] [data-early-no]'); await p.waitForSelector('.toast:has-text("Approved")');
+    await p.evaluate(() => localStorage.setItem('lilou-lang', 'nl')); await p.reload(); await p.waitForSelector('#view > *', { state: 'attached' }); await p.waitForTimeout(400);
+    const { db } = await demoDb(p); const g = id => db.entries.find(x => x.id === id);
+    assert.equal(g('ea1').status, 'approved'); assert.equal(g('ea1').early_ok, true);
+    assert.equal(g('ea2').status, 'approved'); assert.equal(g('ea2').early_ok, false);
+    // de kaart laat zien vanaf wanneer het telt: ea1 16:00–22:00 (6 u), ea2 17:00–22:00 (5 u)
+    await tab(p, 'klokken'); await p.click('[data-cf="all"]'); await p.waitForTimeout(300);
+    let txt = await p.textContent('#view');
+    if (!/Eerder begonnen telt mee \(vanaf 16:00\)/.test(txt)) { await p.click('[data-act="prev"]'); await p.waitForTimeout(400); txt = await p.textContent('#view'); }
+    assert.match(txt, /Eerder begonnen telt mee \(vanaf 16:00\)/);
+    assert.match(txt, /Telt mee\s*16:00.{1,3}22:00\s*6\su\s·\s\+1\su\st\.o\.v\.\splanning/);
     await ctx.close(); pages.splice(pages.indexOf(p), 1);
   });
 

@@ -1171,5 +1171,23 @@ select t_fails($q$select save_my_profile('0612345678', '2000-01-01', '[]'::jsonb
 select save_my_profile('0612345678', '2011-03-01', '[]'::jsonb, null, false);
 reset role;
 select t_ok((select birth_date = '2011-03-01' from employee_private where employee_id = 'a0000000-0000-0000-0000-000000000002'), 'profiel opslaan met dezelfde geboortedatum werkt');
+\echo '== Update 67: eerder begonnen telt mee na bevestiging'
+reset role;
+insert into shifts (id, employee_id, date, start_time, end_time, break_minutes, published) values
+  ('50000000-0000-0000-0000-000000000080', 'a0000000-0000-0000-0000-000000000003', '2027-06-16', '17:00', '22:00', 0, true);
+insert into time_entries (id, employee_id, clock_in, clock_out, status, break_minutes, break_set) values
+  ('60000000-0000-0000-0000-000000000580', 'a0000000-0000-0000-0000-000000000003', timestamp '2027-06-16 15:58' at time zone 'Europe/Amsterdam', timestamp '2027-06-16 22:00' at time zone 'Europe/Amsterdam', 'pending', 0, true);
+update settings set overtime_round = 5 where id = 1;
+set role authenticated; select as_user(1);
+select t_ok((select sum(hours) from team_costs('2027-06-16', '2027-06-16') where kind = 'work' and pos <> '*') = 5, 'te vroeg inklokken telt zonder bevestiging niet mee');
+reset role; set role authenticated; select as_user(2);
+select t_fails($q$select lead_decide_entry('60000000-0000-0000-0000-000000000580', 'approved', null, null, true)$q$, 'medewerker bevestigt eerder beginnen niet zelf');
+reset role; set role authenticated; select as_user(4);
+select lead_decide_entry('60000000-0000-0000-0000-000000000580', 'approved', null, null, true);
+reset role;
+select t_ok((select early_ok and status = 'approved' from time_entries where id = '60000000-0000-0000-0000-000000000580'), 'shiftleader bevestigt: eerder begonnen');
+set role authenticated; select as_user(1);
+select t_ok((select sum(hours) from team_costs('2027-06-16', '2027-06-16') where kind = 'work' and pos <> '*') = 6, 'bevestigd eerder begin telt mee, naar beneden afgerond (15:58 wordt 16:00)');
+reset role;
 \echo ''
 \echo 'ALLE DATABASETESTS GESLAAGD'
