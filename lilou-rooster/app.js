@@ -4267,7 +4267,7 @@ async function viewMine(el, mode) {
   if (lean || klok) el.innerHTML = lean ? `
     ${segTabs('mijn')}
     ${sickNow ? `<div class="sickbanner"><div><strong>${ico('therm')}Je bent ziek gemeld</strong><span>sinds ${esc(fmtLong(sickNow.start_date))}. Beterschap! Tik op de knop zodra je weer kunt werken.</span></div><button class="btn primary" data-better="${sickNow.id}">Ik ben weer beter</button></div>` : ''}
-    <div class="mlean">${nextHTML}${rosterHTML}${boardNew || ''}${rulesH}${boardH}</div>` : `
+    <div class="mlean">${boardNew || ''}${nextHTML}${rosterHTML}${rulesH}${boardH}</div>` : `
     <div class="page-head"><div><h1>Klokken</h1></div></div>
     <div class="klokstaff">${sickHide ? '<div class="card pad"><p class="hint" style="margin:0">Je bent ziek gemeld. Inklokken kan weer zodra je beter bent gemeld.</p></div>' : clockHTML}
     ${listsTop}${teamHTML}${repCard}
