@@ -23,10 +23,10 @@ def grade(im, blur_top=0.0, blur_r=10):
     return Image.fromarray((np.clip(a,0,1)*255).astype('uint8'))
 CROPS={ # naam: (bron, box, blur_top, uitvoer)
  'zaal':('zaal.jpg',(0,0,1920,2400),0,(1080,1350)),
- 'paling':('schuin-b.jpg',(120,470,800,1194),0.4,(1080,1150)),
- 'tartaar':('hoog.jpg',(1140,480,1920,1310),0.35,(1080,1150)),
- 'cappuccino':('schuin-b.jpg',(745,740,1265,1294),0.35,(1080,1150)),
- 'cesar':('schuin-b.jpg',(0,1200,880,2137),0.25,(1080,1150)),
+ 'paling':('schuin-b.jpg',(120,470,800,1320),0.4,(1080,1350)),
+ 'tartaar':('hoog.jpg',(1140,430,1920,1405),0.35,(1080,1350)),
+ 'cappuccino':('schuin-b.jpg',(745,700,1265,1350),0.35,(1080,1350)),
+ 'cesar':('schuin-b.jpg',(30,1130,910,2230),0.25,(1080,1350)),
  'boven':('boven.jpg',(120,400,1840,1992),0,(1080,1000)),
 }
 for n,(src,box,bt,sz) in CROPS.items():
