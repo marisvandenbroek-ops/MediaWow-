@@ -2482,3 +2482,5 @@ main:has(.fab) { padding-bottom: 96px; }
 .mlean { display: grid; gap: 14px; max-width: 640px; margin-inline: auto; }
 .mlean > * { margin: 0; min-width: 0; }
 .klokstaff > * { margin: 0; min-width: 0; }
+/* medewerker: Meer (ziek melden, telefoonlijst, afspraken) ook op een breed scherm bereikbaar */
+@media (min-width: 761px) { .tabs.staff .tab-more { display: inline-flex; } .tabs.staff .tab[data-tab="aanvragen"] { display: none; } }

@@ -134,7 +134,7 @@ async function test(name, fn) {
       db.shifts.push({ id: 't-shift', employee_id: e.id, date: ds, start_time: hm(st), end_time: hm(en), break_minutes: 0, position: 'Bediening', note: '', published: true });
       db.entries = db.entries.filter(x => !(x.employee_id === e.id && !x.clock_out));
       db.entries.push({ id: 't-entry', employee_id: e.id, clock_in: new Date(now - 160*60000).toISOString(), clock_out: null, break_minutes: 0, break_started_at: null, flags: [], status: 'open', edited: false });`);
-    await mob.reload(); await mob.waitForSelector('[data-clock=uit]'); await mob.click('[data-demoloc=wifi]'); await mob.waitForSelector('[data-clock=uit]');
+    await mob.reload(); await mob.click('[data-tab=klokken]'); await mob.waitForSelector('[data-clock=uit]'); await mob.click('[data-demoloc=wifi]'); await mob.waitForSelector('[data-clock=uit]');
     await mob.click('[data-clock=uit]'); await mob.waitForSelector('dialog[open] [data-otno]');
     // twee grote knoppen; 'langer gewerkt' vraagt eerst wat je hebt gedaan
     await mob.click('dialog[open] [data-otyes]'); await mob.click('dialog[open] button[value=save]'); assert.ok(await mob.$('dialog[open] [name=why]'), 'uitklokken zonder reden is gelukt');
@@ -150,7 +150,7 @@ async function test(name, fn) {
       db.shifts = db.shifts.filter(s => s.id !== 't-shift'); db.entries = db.entries.filter(x => x.id !== 't-entry');
       db.shifts.push({ id: 't-shift2', employee_id: e.id, date: ds, start_time: hm(st), end_time: hm(en), break_minutes: 0, position: 'Bediening', note: '', published: true });
       db.entries.push({ id: 't-entry2', employee_id: e.id, clock_in: st.toISOString(), clock_out: null, break_minutes: 0, break_started_at: null, flags: [], status: 'open', edited: false });`);
-    await mob.reload(); await mob.waitForSelector('[data-clockcard]');
+    await mob.reload(); await mob.click('[data-tab=klokken]'); await mob.waitForSelector('[data-clockcard]');
     const { db } = await demoDb(mob); const x = db.entries.find(e => e.id === 't-entry2');
     assert.ok(x.clock_out && x.flags.includes('auto_uit'), 'niet automatisch uitgeklokt');
     assert.ok(db.notifications.some(n => n.title === 'Automatisch uitgeklokt'), 'geen melding');
@@ -161,7 +161,7 @@ async function test(name, fn) {
     // zorg dat Daan altijd een komende dienst heeft, welke dag of tijd het ook is
     await setDemoDb(mob, `const d = db.employees.find(e => e.name.startsWith('Daan')); const t = new Date(Date.now() + 2 * 864e5);
       db.shifts.push({ id: 'test-daan-' + Date.now(), employee_id: d.id, date: t.toISOString().slice(0, 10), start_time: '17:00', end_time: '23:00', break_minutes: 30, position: 'Bar', note: '', published: true });`);
-    await mob.reload(); await mob.waitForSelector('[data-clockcard], [data-demo]');
+    await mob.reload(); await mob.waitForSelector('.segtabs, [data-demo]');
     await logout(mob, '#personeel'); await login(mob, 'Daan');
     await tab(mob, 'diensten'); await mob.click('[data-fab]'); await mob.click('dialog[open] [data-fabswap]'); await mob.waitForSelector('dialog [name=shift_id]');
     const disabled = await mob.$$eval('dialog [name=shift_id] option[disabled]', o => o.length);
@@ -194,7 +194,7 @@ async function test(name, fn) {
     await mob.evaluate(() => document.querySelectorAll('dialog[open]').forEach(x => x.close()));
   });
   await test('ziek melden via de knop "Ik ben ziek"', async () => {
-    await tab(mob, 'mijn'); await mob.click('[data-sick]'); await mob.waitForSelector('dialog .warnbox:has-text("Eerst bellen")');
+    await mob.click('[data-more]'); await mob.click('[data-msick]'); await mob.waitForSelector('dialog .warnbox:has-text("Eerst bellen")');
     const before = (await demoDb(mob)).db.requests.filter(r => r.type === 'ziek').length;
     await mob.click('dialog button[value=save]'); await mob.waitForSelector('.toast:has-text("Ziekmelding verstuurd")');
     const { db } = await demoDb(mob);
@@ -660,7 +660,7 @@ async function test(name, fn) {
   await test('lijsten: medewerker vinkt af, directie ziet wie en hoe laat; te warme koeling geeft melding', async () => {
     const ctx = await browser.newContext({ viewport: { width: 390, height: 844 } }); const p = watch(await ctx.newPage());
     await fresh(p, '#personeel'); await login(p, 'Sanne');
-    await p.click('[data-golists]'); await p.waitForSelector('details.lcard[open] [data-tick]');
+    await p.click('[data-tab=klokken]'); await p.click('[data-golists]'); await p.waitForSelector('details.lcard[open] [data-tick]');
     const first = (await p.textContent('details.lcard[open] .lrow .lbl')).trim();
     await p.click('details.lcard[open] button[data-tick] >> nth=0');
     await p.waitForSelector('details.lcard[open] .lrow.done .who:has-text("Sanne")');
@@ -744,7 +744,7 @@ async function test(name, fn) {
   await test('mijn uren: medewerker ziet eigen gewerkte uren per week', async () => {
     const ctx = await browser.newContext({ viewport: { width: 390, height: 844 } }); const p = watch(await ctx.newPage());
     await fresh(p, '#personeel'); await login(p, 'Sanne');
-    await p.click('[data-gohours]'); await p.waitForSelector('.mhsum');
+    await p.click('[data-tab=klokken]'); await p.click('[data-gohours]'); await p.waitForSelector('.mhsum');
     const { db } = await demoDb(p); const sanne = db.employees.find(e => e.name.startsWith('Sanne'));
     const mine = db.entries.filter(e => e.employee_id === sanne.id && e.clock_out && e.clock_in.slice(0, 7) === new Date().toISOString().slice(0, 7)).length;
     if (mine) await p.waitForSelector('.mhrow');
@@ -764,9 +764,9 @@ async function test(name, fn) {
   await test('afspraken: medewerker leest en tekent in de app, directie ziet wie en laat opnieuw tekenen', async () => {
     const ctx = await browser.newContext({ viewport: { width: 390, height: 844 } }); const p = watch(await ctx.newPage());
     await fresh(p, '#personeel'); await login(p, 'Sanne');
-    await p.click('[data-nood]'); await p.waitForSelector('dialog .nood[href="tel:112"]');
+    await p.click('[data-more]'); await p.click('[data-mnood]'); await p.waitForSelector('dialog .nood[href="tel:112"]');
     await p.click('dialog[open] [data-close]');
-    await p.waitForSelector('.rulesbanner'); await p.click('[data-rulesread]');
+    await p.click('[data-tab=mijn]'); await p.waitForSelector('.rulesbanner'); await p.click('[data-rulesread]');
     await p.waitForSelector('dialog.rulesview iframe');
     const fr = await (await p.$('dialog.rulesview iframe')).contentFrame(); await fr.waitForSelector('#allergenen');
     assert.ok(await fr.evaluate(() => document.documentElement.classList.contains('framed') && getComputedStyle(document.querySelector('.back')).display === 'none'), 'terug-link zichtbaar in de app');
@@ -853,7 +853,7 @@ async function test(name, fn) {
   await test('ziek: standaard tot je je beter meldt (niet alleen vandaag)', async () => {
     const ctx = await browser.newContext({ viewport: { width: 390, height: 844 } }); const p = watch(await ctx.newPage());
     await fresh(p, '#personeel'); await login(p, 'Noor');
-    await p.click('[data-sick]'); await p.waitForSelector('dialog [name=open_end]:checked');
+    await p.click('[data-more]'); await p.click('[data-msick]'); await p.waitForSelector('dialog [name=open_end]:checked');
     await p.click('dialog button[value=save]'); await p.waitForSelector('.sickbanner');
     const { db } = await demoDb(p); const noor = db.employees.find(e => e.name.startsWith('Noor'));
     const r = db.requests.filter(x => x.employee_id === noor.id && x.type === 'ziek').pop();
@@ -978,7 +978,7 @@ async function test(name, fn) {
     await p.click('dialog.menulist [data-mlclose]'); await p.waitForSelector('dialog.menulist', { state: 'detached' });
     const s2 = watch(await ctx.newPage()); await s2.setViewportSize({ width: 390, height: 844 });
     await s2.goto(URL + '#personeel'); await s2.waitForSelector('[data-demo]'); await login(s2, 'Sanne');
-    await s2.click('[data-gokaarten]'); await s2.click('.kcard:has-text("Testkaart") [data-kopen]');
+    await s2.click('[data-tab=kaarten]'); await s2.click('.kcard:has-text("Testkaart") [data-kopen]');
     await s2.waitForSelector('dialog.viewer[open] canvas.viewer-page', { timeout: 15000 });
     await s2.click('dialog.viewer [data-vclose]'); await s2.waitForSelector('dialog.viewer', { state: 'detached' });
     await s2.click('.kcard:has-text("Menukaart") [data-kopen]');   // standaardkaart uit de map kaarten/: als lijst met filter
@@ -1070,9 +1070,9 @@ async function test(name, fn) {
     await p.evaluate(() => document.querySelectorAll('dialog[open]').forEach(d => d.close()));
     await p.click('[data-tab=meer], [data-more]'); await p.waitForSelector('[data-mlang]'); await p.click('[data-mlang]');
     await p.waitForSelector('[data-mlang]'); await p.evaluate(() => document.querySelectorAll('dialog[open]').forEach(d => d.close()));   // je blijft op Meer
-    await p.click('[data-tab=mijn]'); await p.waitForSelector('[data-clock=uit]'); await p.waitForTimeout(500); await p.evaluate(() => document.querySelectorAll('dialog[open]').forEach(d => d.close()));
+    await p.click('[data-tab=klokken]'); await p.waitForSelector('[data-clock=uit]'); await p.waitForTimeout(500); await p.evaluate(() => document.querySelectorAll('dialog[open]').forEach(d => d.close()));
     const nav = await p.textContent('nav, .tabbar, body');
-    assert.ok(/My schedule/.test(nav) && /Checklists/.test(nav), 'menu niet in het Engels');
+    assert.ok(/Schedule/.test(nav) && /Checklists/.test(nav), 'menu niet in het Engels');
     assert.equal((await p.textContent('[data-clock=uit]')).trim(), 'Clock out');
     const safe = await p.evaluate(async () => { const d = document.createElement('div'); d.innerHTML = '<select><option>Bediening</option></select><p>Met de hand afwassen</p><p>Kassa t/m zo opmaken</p>'; document.body.append(d); await new Promise(r => setTimeout(r, 50));
       const r = [d.querySelector('select').value, d.querySelector('option').textContent, d.querySelectorAll('p')[0].textContent, d.querySelectorAll('p')[1].textContent]; d.remove(); return r; });
@@ -1286,7 +1286,7 @@ async function test(name, fn) {
     await setDemoDb(s2, `const e = db.employees.find(x => x.name.startsWith('Sanne')); const b = new Date(Date.now() - 5 * 3600e3), bd = b.getFullYear() + '-' + String(b.getMonth() + 1).padStart(2, '0') + '-' + String(b.getDate()).padStart(2, '0');
       db.shifts.push({ id: 'rep-2', employee_id: e.id, date: bd, start_time: '00:00', end_time: '23:59', break_minutes: 0, position: 'Bediening', note: '', published: true });`);
     await s2.reload(); await s2.waitForSelector('[data-demo]'); await login(s2, 'Sanne');
-    await s2.waitForSelector('[data-drepnew]'); await s2.click('[data-drepnew]'); await s2.waitForSelector('dialog[open] textarea[name=notes]');
+    await s2.click('[data-tab=klokken]'); await s2.waitForSelector('[data-drepnew]'); await s2.click('[data-drepnew]'); await s2.waitForSelector('dialog[open] textarea[name=notes]');
     await s2.fill('dialog[open] textarea[name=notes]', 'Bediening liep soepel.'); await s2.click('dialog[open] button[value=save]'); await s2.waitForSelector('.toast:has-text("Dagrapport verstuurd")');
     const all = Object.values((await demoDb(s2)).db.dayreports);
     assert.strictEqual(all.length, 2, 'rapport van de medewerker overschrijft dat van de shiftleader');
@@ -1429,7 +1429,7 @@ async function test(name, fn) {
   await test('beschikbaarheid: tijden opslaan, verplicht invullen en terugzien op het startscherm', async () => {
     const ctx = await browser.newContext({ viewport: { width: 390, height: 844 } }); const p = watch(await ctx.newPage());
     await fresh(p, '#personeel'); await login(p, 'Sanne');
-    await p.click('.avwk >> nth=1'); await p.waitForSelector('#avform');
+    await tab(p, 'beschikbaar'); await p.click('.avwk >> nth=1'); await p.waitForSelector('#avform');
     if (!(await p.isChecked('[name="on-0"]'))) await p.click('[data-avday="0"] .avsw');
     await p.fill('[name="f-0"]', ''); await p.click('#avform button[value=save]'); await p.waitForSelector('.toast:has-text("begin- en eindtijd")');
     await p.fill('[name="f-0"]', '18:00'); await p.fill('[name="t-0"]', '01:00');
@@ -1440,8 +1440,8 @@ async function test(name, fn) {
     assert.ok(a && a.from_time === '18:00' && a.to_time === '01:00', JSON.stringify(a));
     await p.click('[data-w="1"]'); await p.waitForSelector('[data-copyprev]'); await p.click('[data-copyprev]');
     assert.equal(await p.inputValue('[name="f-0"]'), '18:00', 'tijden niet overgenomen met Zelfde als vorige week');
-    await tab(p, 'mijn'); await p.waitForSelector('.avhome');
-    assert.ok((await p.textContent('.avhome')).includes('18:00'), 'tijden niet op het startscherm');
+    await tab(p, 'mijn'); await tab(p, 'beschikbaar'); await p.waitForSelector('.avhome');
+    assert.ok((await p.textContent('.avhome')).includes('18:00'), 'tijden niet in het overzicht bij Beschikbaar');
     await ctx.close();
   });
   await test('ruilknop zonder komende diensten legt uit waarom het niet kan', async () => {
@@ -1499,7 +1499,6 @@ async function test(name, fn) {
     await fresh(p, '#personeel'); await login(p, 'Sanne');
     assert.strictEqual(await p.$('a[href^="https://recepten.lilou-ede.nl"]'), null, 'bediening ziet recepten');
     await logout(p, '#personeel'); await login(p, 'Noor');
-    await p.waitForSelector('a.lhome[href^="https://recepten.lilou-ede.nl"]');
     await p.click('[data-more]'); await p.waitForSelector('main#view a.mrow[href^="https://recepten.lilou-ede.nl"]');
     await ctx.close();
   });
@@ -1545,10 +1544,20 @@ async function test(name, fn) {
     assert.deepStrictEqual(tabs, ['Mijn', 'Team', 'Open', 'Beschikbaar'], 'tabjes: ' + tabs.join(' · '));
     // Mijn: kaart Volgende dienst, geen klok
     await p.waitForSelector('.nextcard'); assert.ok(/Volgende dienst/.test(await p.textContent('.nextcard')) && /17:00\s–\s23:00/.test(await p.textContent('.nextcard')), 'kaart volgende dienst klopt niet');
+    // Mijn is alleen het rooster: geen begroeting, tegels of klok; wel van week wisselen, maand en agenda
+    assert.ok(!(await p.$('#view .greet, #view .hstats, #view .homemore, #view .avhome, #view [data-sick]')), 'Mijn is nog te druk');
+    assert.ok(await p.$('#view [data-hnav="1"]') && await p.$('#view [data-hmode=maand]') && await p.$('#view [data-ics]'), 'weekwissel, maand of agenda ontbreekt');
+    await p.click('#view [data-hnav="1"]'); await p.waitForSelector('.hr-nav .label:has-text("Volgende week")');
+    await p.click('#view [data-hnav="0"]'); await p.waitForSelector('.hr-nav .label:has-text("Deze week")');
     assert.ok(!(await p.$('#view [data-clock]')), 'klok staat nog op Mijn op een vrije dag');
     await p.click('.nextcard'); await p.waitForSelector('dialog[open] [data-sdics]'); assert.ok(await p.$('dialog[open] [data-sdswap]'), 'tik op de kaart: geen ruilknop'); await p.click('dialog[open] [data-close]');
     // Klokken: de klok en een doorklik naar Mijn uren
     await p.click('[data-tab=klokken]'); await p.waitForSelector('#view [data-clock=in]'); assert.ok(await p.$('.tab[data-tab=klokken].active'), 'Klokken niet actief in de menubalk');
+    assert.ok(await p.$('#view [data-golists]'), 'lijsten van vandaag staan niet bij Klokken');
+    // Meer: verlof, mijn uren en ziek melden
+    await p.click('[data-more]'); await p.waitForSelector('#view [data-msick]');
+    assert.ok(await p.$('#view [data-mgo=aanvragen]') && await p.$('#view [data-mgo=mijnuren]') && await p.$('#view [data-mphones]') && await p.$('#view [data-mrules]'), 'Meer mist verlof, uren, telefoonlijst of afspraken');
+    await p.click('[data-tab=klokken]'); await p.waitForSelector('#view [data-gohours]');
     await p.click('#view [data-gohours]'); await p.waitForSelector('#view h1:has-text("Mijn uren")');
     // Open: teller, eigen verzoeken (ook verlof) en de plusknop
     await p.click('[data-tab=mijn]'); await p.click('.segtabs [data-gotab=diensten]'); await p.waitForSelector('.segtabs [data-gotab=diensten].on');
@@ -1600,7 +1609,7 @@ async function test(name, fn) {
       db.shifts.push({ id: 'cs2', employee_id: sanne.id, date: d(2), start_time: '12:00', end_time: '16:00', break_minutes: 0, position: 'Bediening', note: '', published: true });
       db.entries.push({ id: 'ce1', employee_id: sanne.id, clock_in: at(d(1), '16:00'), clock_out: at(d(1), '20:00'), break_minutes: 0, break_started_at: null, flags: ['auto_uit'], reason: null, status: 'pending', manager_note: null, edited: false });
       localStorage.setItem(k, JSON.stringify(db)); });
-    await p.reload(); await p.waitForSelector('[data-gohours]'); await p.click('[data-gohours]'); await p.waitForSelector('[data-corr="ce1"]');
+    await p.reload(); await p.click('[data-tab=klokken]'); await p.waitForSelector('[data-gohours]'); await p.click('[data-gohours]'); await p.waitForSelector('[data-corr="ce1"]');
     assert.ok(await p.$('[data-corrshift="cs2"]'), 'vergeten dienst staat niet bij "Niet geklokt"');
     await p.click('[data-corr="ce1"]'); await p.fill('dialog[open] [name=end]', '21:30');
     await p.click('dialog[open] button[value=save]'); assert.ok(await p.$('dialog[open]'), 'doorgeven zonder reden is gelukt');
@@ -1633,7 +1642,7 @@ async function test(name, fn) {
       const ent = (id, ds, a, b) => ({ id, employee_id: sanne.id, clock_in: at(ds, a), clock_out: at(ds, b), break_minutes: 0, break_started_at: null, flags: [], reason: null, status: 'pending', manager_note: null, edited: false });
       db.entries.push(ent('pe1', d(1), '16:00', '20:00'), ent('pe2', d(2), '12:00', '19:00'), ent('pe3', d(3), '11:00', '22:00'));
       localStorage.setItem(k, JSON.stringify(db)); });
-    await p.reload(); await p.waitForSelector('[data-gohours]'); await p.click('[data-gohours]'); await p.waitForSelector('[data-corr="pe1"]');
+    await p.reload(); await p.click('[data-tab=klokken]'); await p.waitForSelector('[data-gohours]'); await p.click('[data-gohours]'); await p.waitForSelector('[data-corr="pe1"]');
     const row = id => p.$eval(`.mhrow:has([data-corr="${id}"])`, el => el.textContent.replace(/\s+/g, ' '));
     const r1 = await row('pe1'), r2 = await row('pe2');
     assert.ok(/4 u/.test(r1) && !/pauze/.test(r1), 'korte dienst (4 uur): geplande pauze wordt toch afgetrokken: ' + r1);

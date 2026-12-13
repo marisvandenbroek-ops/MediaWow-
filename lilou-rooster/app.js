@@ -1545,7 +1545,7 @@ function renderShell() {
     ${store.demo ? '<div class="demo-banner">Demo-modus<span class="hide-sm"> · gegevens worden alleen in deze browser bewaard</span></div>' : ''}
     <header class="topbar"><div class="topbar-inner">
       <div class="brand">${CFG.logo ? `<div class="stack-brand"><img class="wordmark light" src="${esc(CFG.logo)}" alt="${esc(CFG.bedrijf)}"><img class="wordmark dark" src="${esc(CFG.logoDark || CFG.logo)}" alt="${esc(CFG.bedrijf)}"><div class="sub">Rooster · ${isMgr() ? 'Leiding' : S.me.role === 'planner' ? 'Shiftleader' : esc(S.me.position || 'Team')}</div></div>` : `<div class="logo">${letter}</div><div><strong>${esc(CFG.appName)}</strong><small>${isMgr() ? 'Leidinggevende' : esc(S.me.position || 'Medewerker')}</small></div>`}</div>
-      <nav class="tabs" aria-label="Hoofdmenu">${tabsFor().map(([k, l]) => `<button class="tab" data-tab="${k}">${navIco(k)}<span class="tl">${l}</span><span class="ts">${l === 'Uren & export' ? 'Uren' : l === 'Mijn rooster' ? 'Rooster' : l === 'Menukaarten' ? 'Kaarten' : l}</span>${(isMgr() ? k === 'aanvragen' : k === 'diensten') ? '<span class="count hidden" data-count></span>' : ''}</button>`).join('')}<button class="tab tab-more" data-more aria-label="Meer" aria-haspopup="dialog"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="5" cy="12" r="1.2"/><circle cx="12" cy="12" r="1.2"/><circle cx="19" cy="12" r="1.2"/></svg><span class="tl">Meer</span><span class="ts">Meer</span></button></nav>
+      <nav class="tabs ${canPlan() ? '' : 'staff'}" aria-label="Hoofdmenu">${tabsFor().map(([k, l]) => `<button class="tab" data-tab="${k}">${navIco(k)}<span class="tl">${l}</span><span class="ts">${l === 'Uren & export' ? 'Uren' : l === 'Mijn rooster' ? 'Rooster' : l === 'Menukaarten' ? 'Kaarten' : l}</span>${(isMgr() ? k === 'aanvragen' : k === 'diensten') ? '<span class="count hidden" data-count></span>' : ''}</button>`).join('')}<button class="tab tab-more" data-more aria-label="Meer" aria-haspopup="dialog"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="5" cy="12" r="1.2"/><circle cx="12" cy="12" r="1.2"/><circle cx="19" cy="12" r="1.2"/></svg><span class="tl">Meer</span><span class="ts">Meer</span></button></nav>
       <div class="userbox"><div class="who"><strong>${esc(S.me.name)}</strong><small>${esc(S.me.email)}</small></div>${langFlag()}<button class="btn ghost icon bell" data-bell title="Meldingen" aria-label="Meldingen">${ICON.bell}<span class="ncount hidden" data-ncount></span></button><button class="btn ghost icon" data-usermenu title="Mijn account" aria-label="Mijn account" aria-haspopup="menu" aria-expanded="false">${ico('user')}</button></div>
     </div></header>
     <main id="view"></main>
@@ -4084,6 +4084,29 @@ async function leadTaskHTML() {
   const extra = [corr ? `${corr} doorgegeven ${corr === 1 ? 'tijd' : 'tijden'}` : '', ot ? `${ot}× overuren` : ''].filter(Boolean).join(' · ');
   return `<button type="button" class="card lhome taskcard" data-golead="${iso(mondayOf(new Date(oldest)))}"><span><strong>${ico('clock')}${open.length === 1 ? '1 werktijd wacht op goedkeuring' : `${open.length} werktijden wachten op goedkeuring`}</strong><small>${extra ? extra + ' · ' : ''}${weeks > 1 ? `in ${weeks} weken, de oudste eerst · ` : ''}Tik om te controleren en goed te keuren</small></span><span class="chev">›</span></button>`;
 }
+// Beschikbaarheid in het kort: volgende week en de week erna, met de uiterste datum
+async function availHomeHTML() {
+  try {
+      const base = mondayOf(new Date()), isMon = new Date().getDay() === 1;
+    const w1 = addDays(base, 7), w2 = addDays(base, 14), target = isMon ? w1 : w2, dl = addDays(target, -7);
+    const avs = (await store.availability(iso(w1), iso(addDays(w2, 6))).catch(() => [])).filter(a => a.employee_id === S.me.id);
+    const SH = { hele_dag: 'hele dag', ochtend: '11–20', middag: '13–22', avond: '16–sluit', niet: 'niet' };
+    const wkRow = (mon, label) => {
+      const days = [...Array(7)].map((_, i) => { const ds = iso(addDays(mon, i)); return { ds, d: addDays(mon, i), a: avs.find(a => a.date === ds) }; });
+      const n = days.filter(x => x.a).length, isT = iso(mon) === iso(target);
+      const st = n === 7 ? '<span class="pill ok">✓ doorgegeven</span>'
+        : isT ? `<span class="pill warn">${n ? `${n} van 7 · ` : ''}uiterlijk ${esc(fmt(dl, { weekday: 'short', day: 'numeric', month: 'short' }))}</span>`
+        : n ? `<span class="pill">${n} van 7</span>` : '<span class="pill">nog leeg</span>';
+      return `<button type="button" class="avwk" data-goto="beschikbaar" data-avweek="${iso(mon)}" aria-label="Beschikbaarheid ${label} doorgeven">
+        <span class="avwk-h"><span><strong>${label}</strong><small>wk ${weekNr(mon)} · ${fmt(mon, { day: 'numeric', month: 'short' })} – ${fmt(addDays(mon, 6), { day: 'numeric', month: 'short' })}</small></span>${st}</span>
+        <span class="avdays">${days.map((x, i) => `<span class="avd av-${x.a ? x.a.kind : 'leeg'}"><small>${DAG[i]}</small><b>${x.d.getDate()}</b><i>${x.a ? (x.a.kind === 'tijden' && x.a.from_time ? `${hm(x.a.from_time)}<br>${hm(x.a.to_time)}` : SH[x.a.kind] || '') : '?'}</i></span>`).join('')}</span></button>`;
+    };
+    return `<section class="card hcard avhome"><div class="hhead"><h2>Mijn beschikbaarheid</h2><button type="button" class="linkbtn" data-goto="beschikbaar" data-avweek="${iso(target)}">Doorgeven ›</button></div>
+      ${wkRow(w1, 'Volgende week')}${wkRow(w2, 'Week erna')}
+      <p class="hint avlegend"><span class="lg"><span class="avd-dot ok"></span>beschikbaar</span><span class="lg"><span class="avd-dot bad"></span>niet</span><span class="lg"><span class="avd-dot"></span>nog niet doorgegeven</span></p></section>`;
+  } catch (x) { return ''; }
+}
+
 // mode 'klok' = het scherm Klokken van de medewerker (klok, lijsten van vandaag, wie werkt er, dagrapport)
 async function viewMine(el, mode) {
   const start = mondayOf(new Date());
@@ -4217,28 +4240,7 @@ async function viewMine(el, mode) {
     } catch (x) { statsHTML = ''; }
   }
   // Beschikbaarheid: volgende week en de week erna, met de deadline (uiterlijk maandag voor de week erna)
-  let availHTML = '';
-  if (!sel && isFlex(S.me)) {
-    try {
-      const base = mondayOf(new Date()), isMon = new Date().getDay() === 1;
-      const w1 = addDays(base, 7), w2 = addDays(base, 14), target = isMon ? w1 : w2, dl = addDays(target, -7);
-      const avs = (await store.availability(iso(w1), iso(addDays(w2, 6))).catch(() => [])).filter(a => a.employee_id === S.me.id);
-      const SH = { hele_dag: 'hele dag', ochtend: '11–20', middag: '13–22', avond: '16–sluit', niet: 'niet' };
-      const wkRow = (mon, label) => {
-        const days = [...Array(7)].map((_, i) => { const ds = iso(addDays(mon, i)); return { ds, d: addDays(mon, i), a: avs.find(a => a.date === ds) }; });
-        const n = days.filter(x => x.a).length, isT = iso(mon) === iso(target);
-        const st = n === 7 ? '<span class="pill ok">✓ doorgegeven</span>'
-          : isT ? `<span class="pill warn">${n ? `${n} van 7 · ` : ''}uiterlijk ${esc(fmt(dl, { weekday: 'short', day: 'numeric', month: 'short' }))}</span>`
-          : n ? `<span class="pill">${n} van 7</span>` : '<span class="pill">nog leeg</span>';
-        return `<button type="button" class="avwk" data-goto="beschikbaar" data-avweek="${iso(mon)}" aria-label="Beschikbaarheid ${label} doorgeven">
-          <span class="avwk-h"><span><strong>${label}</strong><small>wk ${weekNr(mon)} · ${fmt(mon, { day: 'numeric', month: 'short' })} – ${fmt(addDays(mon, 6), { day: 'numeric', month: 'short' })}</small></span>${st}</span>
-          <span class="avdays">${days.map((x, i) => `<span class="avd av-${x.a ? x.a.kind : 'leeg'}"><small>${DAG[i]}</small><b>${x.d.getDate()}</b><i>${x.a ? (x.a.kind === 'tijden' && x.a.from_time ? `${hm(x.a.from_time)}<br>${hm(x.a.to_time)}` : SH[x.a.kind] || '') : '?'}</i></span>`).join('')}</span></button>`;
-      };
-      availHTML = `<section class="card hcard avhome"><div class="hhead"><h2>Mijn beschikbaarheid</h2><button type="button" class="linkbtn" data-goto="beschikbaar" data-avweek="${iso(target)}">Doorgeven ›</button></div>
-        ${wkRow(w1, 'Volgende week')}${wkRow(w2, 'Week erna')}
-        <p class="hint avlegend"><span class="lg"><span class="avd-dot ok"></span>beschikbaar</span><span class="lg"><span class="avd-dot bad"></span>niet</span><span class="lg"><span class="avd-dot"></span>nog niet doorgegeven</span></p></section>`;
-    } catch (x) { availHTML = ''; }
-  }
+  const availHTML = !sel && !lean && !klok && isFlex(S.me) ? await availHomeHTML() : '';
   const rosterHTML = sel ? '' : `<section class="homeroster" data-hroster>
     <div class="hr-top">${lean ? `<button class="btn sm hr-ics" data-ics>${ico('cal')}Agenda</button>` : '<h2>Mijn rooster</h2>'}<div class="seg" role="group" aria-label="Weergave"><button type="button" class="${S.homeMode === 'week' ? 'on' : ''}" data-hmode="week">Week</button><button type="button" class="${S.homeMode === 'maand' ? 'on' : ''}" data-hmode="maand">Maand</button></div></div>
     <div class="weeknav hr-nav"><button class="btn icon" data-hnav="-1" aria-label="${S.homeMode === 'maand' ? 'Vorige maand' : 'Vorige week'}">‹</button><div class="label">${navTitle}</div><button class="btn icon" data-hnav="1" aria-label="${S.homeMode === 'maand' ? 'Volgende maand' : 'Volgende week'}">›</button></div>
@@ -4529,7 +4531,7 @@ function sickDialog() {
       const end = open ? (start > todayIso() ? start : todayIso()) : fd.get('end_date');
       if (end < start) throw new Error('De einddatum ligt voor de begindatum');
       await store.saveRequest({ employee_id: S.me.id, type: 'ziek', start_date: start, end_date: end, open_end: open, note: String(fd.get('note') || '').trim() || null });
-      toast('Ziekmelding verstuurd. Beterschap!'); rerender();
+      toast('Ziekmelding verstuurd. Beterschap!'); if (S.view === 'meer') go('mijn'); else rerender();   // vanaf Meer: naar het rooster, daar staat 'Ik ben weer beter'
     },
   });
 }
@@ -5299,8 +5301,10 @@ async function viewBeschikbaar(el) {
       ${work ? `<small class="hint avwork">Ingepland: ${hm(work.start_time)}–${hm(work.end_time)}</small>` : ''}</div>`;
   }).join('');
   const avDl = addDays(mon, -7), avLate = iso(avDl) < todayIso();
+  const avTop = canPlan() ? '' : await availHomeHTML();
   el.innerHTML = `
     ${isMgr() ? '' : segTabs('beschikbaar')}
+    ${avTop}
     <div class="page-head"><div><h1>Beschikbaarheid</h1><p>Geef per week door wanneer je kunt werken. De directie ziet dit bij het plannen.</p></div>${avLate ? '' : `<span class="pill ${filled === 7 ? 'ok' : 'warn'} avdl">${filled === 7 ? '✓ doorgegeven' : `Doorgeven uiterlijk ${esc(fmt(avDl, { weekday: 'short', day: 'numeric', month: 'short' }))}`}</span>`}</div>
     <div class="toolbar"><div class="weeknav">
       <button class="btn icon" data-w="-1" aria-label="Vorige week">‹</button>
@@ -5356,6 +5360,7 @@ async function viewBeschikbaar(el) {
     if (m[1] === 'n') $('.avnb', row).classList.toggle('has', !!ev.target.value.trim()); else row.dataset.kind = '';
   });
   el.onclick = ev => {
+    const aw = ev.target.closest('[data-avweek]'); if (aw) { S.avWeek = parse(aw.dataset.avweek); return rerender(); }
     const an = ev.target.closest('[data-addnote]'); if (an) { const inp = f[`n-${an.dataset.addnote}`]; if (inp.hidden || inp.value.trim()) { inp.hidden = false; inp.focus(); } else inp.hidden = true; return; }
     const q = ev.target.closest('[data-q]'); if (q) { const [i, k] = q.dataset.q.split('|'); return setDay(Number(i), true, k); }
     const w = ev.target.closest('[data-w]'); if (w) { S.avWeek = addDays(S.avWeek, 7 * Number(w.dataset.w)); return rerender(); }
