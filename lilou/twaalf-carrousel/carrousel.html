@@ -1,0 +1,39 @@
+<!doctype html><html lang="nl"><head><meta charset="utf-8">
+<!-- LILOU Le 12 O'Clock carrousel, 6 slides 1080x1350 (#s1..#s6). Foto's: werk/ (gegradeerd uit bron/, niet in repo). -->
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:opsz,wght@9..40,400;9..40,500;9..40,600&display=block" rel="stylesheet">
+<style>
+@font-face{font-family:Vonca;src:url(../lunch-reel/fonts/Vonca-Light.woff) format('woff');font-weight:300}
+*{margin:0;padding:0;box-sizing:border-box}
+body{background:#FFFDF8;color:#17110E;overflow:hidden}
+.k{position:relative;width:1080px;height:1350px;overflow:hidden;background:#FFFDF8}
+.ph{position:absolute;left:0;top:0;width:1080px;display:block}
+.c{position:absolute;left:0;right:0;text-align:center}
+.cap{font-family:'DM Sans';font-weight:600;letter-spacing:.42em;padding-left:.42em;text-transform:uppercase}
+.v{font-family:Vonca;font-weight:300;line-height:1}
+.s{font-family:'DM Sans';font-weight:400}
+.band{position:absolute;left:0;right:0;bottom:0;height:200px;background:#FFFDF8;display:flex;align-items:center;justify-content:center;gap:34px}
+.num{font-family:Vonca;font-weight:300;font-size:60px;color:#8F2509;line-height:1}
+.bar{width:1px;height:64px;background:#E3AC90}
+.nm{font-family:Vonca;font-weight:300;font-size:60px;line-height:1}
+.scrim::after{content:'';position:absolute;left:0;right:0;top:0;height:640px;background:linear-gradient(180deg,rgba(23,17,14,.78) 0%,rgba(23,17,14,.5) 45%,rgba(23,17,14,0) 100%)}
+.top{z-index:2}
+</style></head><body>
+<div id="s1" class="k scrim" hidden>
+  <img class="ph" src="werk/zaal.jpg">
+  <img class="c top" src="logo-o-ivoor-900.png" style="left:504px;right:auto;top:70px;width:72px">
+  <div class="c cap top" style="top:180px;font-size:24px;color:#F3D9C8">Lunch bij LILOU</div>
+  <div class="c v top" style="top:232px;font-size:136px;color:#FFFDF8">Le 12 O’Clock</div>
+  <div class="c s top" style="top:400px;font-size:36px;color:#FFFDF8">Vier klassiekers voor € 32,50</div>
+</div>
+<div id="s2" class="k" hidden><img class="ph" src="werk/paling.jpg"><div class="band"><span class="num">I</span><span class="bar"></span><span class="nm">Toast met gerookte paling</span></div></div>
+<div id="s3" class="k" hidden><img class="ph" src="werk/tartaar.jpg"><div class="band"><span class="num">II</span><span class="bar"></span><span class="nm">Steak tartare</span></div></div>
+<div id="s4" class="k" hidden><img class="ph" src="werk/cappuccino.jpg"><div class="band"><span class="num">III</span><span class="bar"></span><span class="nm">Cappuccino van knolselderij</span></div></div>
+<div id="s5" class="k" hidden><img class="ph" src="werk/cesar.jpg"><div class="band"><span class="num">IV</span><span class="bar"></span><span class="nm">Salade César</span></div></div>
+<div id="s6" class="k" hidden>
+  <img class="ph" src="werk/boven.jpg">
+  <div class="c cap" style="top:1046px;font-size:22px;color:#8F2509">Woensdag t/m zondag · vanaf 12:00</div>
+  <div class="c v" style="top:1094px;font-size:104px">Le 12 O’Clock</div>
+  <div class="c v" style="top:1222px;font-size:64px;color:#8F2509">€ 32,50</div>
+</div>
+<script>document.getElementById(location.hash.slice(1)).hidden=false</script>
+</body></html>
