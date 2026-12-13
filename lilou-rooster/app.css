@@ -2389,3 +2389,13 @@ table.grid .chip.afd.concept { background: var(--surface); border-style: dashed;
 
 /* overurenvenster: de twee grote knoppen echt verbergen na 'Ik heb langer gewerkt' */
 .otbig[hidden] { display: none; }
+
+/* Publiceren: lijst met diensten en wie een mail krijgt */
+.publist { list-style: none; margin: 0; padding: 0; max-height: 46vh; overflow: auto; border: 1px solid var(--line, #e6dccf); border-radius: 12px; }
+.publist li { display: flex; gap: 10px; align-items: baseline; padding: 9px 12px; border-bottom: 1px solid var(--line, #e6dccf); font-size: .95rem; }
+.publist li:last-child { border-bottom: 0; }
+.publist .pd { min-width: 5.4em; color: var(--muted, #7d6359); }
+.publist .pt { white-space: nowrap; font-variant-numeric: tabular-nums; }
+.publist strong { margin-left: auto; text-align: right; }
+.publist .more { color: var(--muted, #7d6359); }
+.pubmail { margin: 0; }

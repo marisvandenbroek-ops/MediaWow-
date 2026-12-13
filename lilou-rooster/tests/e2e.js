@@ -1205,6 +1205,36 @@ async function test(name, fn) {
     await ctx.close(); pages.splice(pages.indexOf(p), 1);
   });
 
+  await test('publiceren: eerst zien welke diensten het zijn en wie een mail krijgt (ook in het Engels)', async () => {
+    const ctx = await browser.newContext({ viewport: { width: 1280, height: 900 }, locale: 'nl-NL', timezoneId: 'Europe/Amsterdam' }); const p = watch(await ctx.newPage());
+    await fresh(p, '#directie'); await login(p, 'Mark');
+    await setDemoDb(p, `const sanne = db.employees.find(e => e.name.startsWith('Sanne')); sanne.email = sanne.email || 'sanne@example.com';
+      const d = new Date(); d.setDate(d.getDate() - ((d.getDay() + 6) % 7) + 6);   // zondag van deze week
+      const ds = d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
+      db.shifts.forEach(x => { x.published = true; });
+      db.shifts = db.shifts.filter(x => !(x.employee_id === sanne.id && x.date === ds));
+      db.shifts.push({ id: 'pub1', employee_id: sanne.id, date: ds, start_time: '17:00', end_time: '23:00', break_minutes: 30, position: 'Bediening', note: '', published: false });
+      db.shifts.push({ id: 'pub2', employee_id: null, date: ds, start_time: '18:00', end_time: '22:00', break_minutes: 0, position: 'Bediening', note: '', published: false });`);
+    await p.reload(); await p.waitForSelector('#view > *', { state: 'attached' }); await p.waitForTimeout(400);
+    await tab(p, 'planning'); await p.waitForSelector('[data-act=publish]'); await p.click('[data-act=publish]');
+    await p.waitForSelector('dialog[open] .publist');
+    let t = await p.locator('dialog[open]').innerText();
+    assert.match(t, /Je publiceert 2 diensten:/); assert.match(t, /17:00–23:00\s*Sanne Bakker/); assert.match(t, /18:00–22:00\s*Open dienst/);
+    assert.match(t, /Krijgt een mail:\s*Sanne Bakker/);
+    await p.click('dialog[open] .dlg-foot [data-close]'); await p.waitForTimeout(300);
+    assert.equal((await demoDb(p)).db.shifts.find(x => x.id === 'pub1').published, false, 'annuleren publiceert toch');
+    await p.evaluate(() => localStorage.setItem('lilou-lang', 'en')); await p.reload(); await p.waitForSelector('#view > *', { state: 'attached' }); await p.waitForTimeout(400);
+    await tab(p, 'planning'); await p.waitForSelector('[data-act=publish]'); await p.click('[data-act=publish]');
+    await p.waitForSelector('dialog[open] .publist');
+    t = await p.locator('dialog[open]').innerText();
+    assert.match(t, /You are publishing 2 shifts:/); assert.match(t, /Gets an email:\s*Sanne Bakker/); assert.match(t, /Open shift/);
+    assert.ok(!/Je publiceert|Krijgt een mail|Annuleren|Open dienst/.test(t), 'Nederlands in het Engelse venster: ' + t);
+    await p.click('dialog[open] [data-pubyes]'); await p.waitForTimeout(600);
+    assert.equal((await demoDb(p)).db.shifts.find(x => x.id === 'pub1').published, true);
+    await p.evaluate(() => localStorage.setItem('lilou-lang', 'nl'));
+    await ctx.close(); pages.splice(pages.indexOf(p), 1);
+  });
+
   await test('dagrapport: shiftleader vult in, directie leest het met de cijfers', async () => {
     const ctx = await browser.newContext({ viewport: { width: 390, height: 844 } }); const p = watch(await ctx.newPage());
     await fresh(p, '#personeel'); await login(p, 'Daan');
