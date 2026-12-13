@@ -1235,6 +1235,32 @@ async function test(name, fn) {
     await ctx.close(); pages.splice(pages.indexOf(p), 1);
   });
 
+  await test('planning telefoon: Niet inzetbaar is compact (voornaam, alleen ziek/vakantie/vrij erbij)', async () => {
+    const ctx = await browser.newContext({ viewport: { width: 390, height: 844 }, locale: 'nl-NL', timezoneId: 'Europe/Amsterdam' }); const p = watch(await ctx.newPage());
+    await fresh(p, '#directie'); await login(p, 'Mark');
+    await setDemoDb(p, `const t = new Date().toLocaleDateString('sv-SE'); const by = n => db.employees.find(e => e.name.startsWith(n));
+      const sanne = by('Sanne'), noor = by('Noor'), daan = by('Daan'); noor.contract_type = 'nuluren';
+      db.shifts = db.shifts.filter(x => x.date !== t || ![sanne.id, noor.id, daan.id].includes(x.employee_id));
+      db.requests = db.requests.filter(r => ![sanne.id, noor.id, daan.id].includes(r.employee_id));
+      db.availability = db.availability.filter(a => a.date !== t);
+      const rq = (e, type) => ({ id: 'ni' + e.id, employee_id: e.id, type, start_date: t, end_date: t, from_time: null, to_time: null, status: 'approved', note: '', manager_note: null, created_at: new Date().toISOString() });
+      db.requests.push(rq(sanne, 'ziek'), rq(daan, 'vakantie'));
+      db.availability.push({ employee_id: noor.id, date: t, kind: 'niet', note: null });`);
+    await p.reload(); await p.waitForSelector('#view > *', { state: 'attached' }); await p.waitForTimeout(400);
+    await tab(p, 'planning'); await p.waitForSelector('.mleaves');
+    const t = (await p.locator('.mleaves').innerText()).replace(/\s+/g, ' ');
+    assert.match(t, /Niet inzetbaar/i); assert.match(t, /Sanne ziek/); assert.match(t, /Daan vakantie/); assert.match(t, /Noor/);
+    assert.ok(!/Ziekmelding|niet beschikbaar|Bakker/i.test(t), 'te lang: ' + t);
+    assert.match(await p.getAttribute('.mleaves .leave.sick', 'title'), /Sanne Bakker · Ziekmelding/);
+    if (process.env.E2E_SHOTS) await p.locator('.mleaves').screenshot({ path: require('path').join(process.env.E2E_SHOTS, 'nietinzetbaar.png') });
+    await p.evaluate(() => localStorage.setItem('lilou-lang', 'en')); await p.reload(); await p.waitForSelector('#view > *', { state: 'attached' }); await p.waitForTimeout(400);
+    await tab(p, 'planning'); await p.waitForSelector('.mleaves');
+    const en = (await p.locator('.mleaves').innerText()).replace(/\s+/g, ' ');
+    assert.match(en, /Sanne sick/); assert.match(en, /Daan holiday/); assert.ok(!/ziek|vakantie|inzetbaar/i.test(en), 'Nederlands: ' + en);
+    await p.evaluate(() => localStorage.setItem('lilou-lang', 'nl'));
+    await ctx.close(); pages.splice(pages.indexOf(p), 1);
+  });
+
   await test('dagrapport: shiftleader vult in, directie leest het met de cijfers', async () => {
     const ctx = await browser.newContext({ viewport: { width: 390, height: 844 } }); const p = watch(await ctx.newPage());
     await fresh(p, '#personeel'); await login(p, 'Daan');
@@ -1635,6 +1661,7 @@ async function test(name, fn) {
     await m.reload(); await m.waitForSelector('#view > *', { state: 'attached' }); await m.evaluate(() => document.querySelectorAll('dialog[open]').forEach(d => d.close()));
     await tab(m, 'planning'); await m.click('[data-act=next], [data-w="1"]').catch(() => {}); await m.waitForTimeout(800);
     assert.ok(!/Mehmet[^·]*· niet beschikbaar/.test(await m.textContent('#view')), 'niet beschikbaar van vaste medewerker telt mee');
+    assert.equal(await m.locator('.mleaves .leave.niet:has-text("Mehmet")').count(), 0, 'niet beschikbaar van vaste medewerker staat bij Niet inzetbaar');
     await ctx.close(); pages.splice(pages.indexOf(p), 1); pages.splice(pages.indexOf(m), 1);
   });
   await test('taal wisselen: je blijft op dezelfde pagina', async () => {

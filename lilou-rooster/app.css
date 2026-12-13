@@ -2399,3 +2399,9 @@ table.grid .chip.afd.concept { background: var(--surface); border-style: dashed;
 .publist strong { margin-left: auto; text-align: right; }
 .publist .more { color: var(--muted, #7d6359); }
 .pubmail { margin: 0; }
+
+/* Niet inzetbaar: compacte labels (voornaam, reden alleen als die iets toevoegt) */
+.mleaves { gap: 5px; }
+.mleaves .leave { display: inline-flex; gap: 5px; align-items: baseline; padding: 3px 9px; border-radius: 999px; font-size: 12.5px; }
+.mleaves .leave b { font-weight: 600; }
+.mleaves .leave i { font-style: normal; font-weight: 500; opacity: .8; }
