@@ -2478,3 +2478,7 @@ main:has(.fab) { padding-bottom: 96px; }
 .klokstaff .lhome { width: 100%; text-align: left; }
 .avdl { white-space: nowrap; }
 @media (max-width: 760px) { .page-head [data-newswap] { display: none; } }
+.hr-top .hr-ics { margin: 0; }
+.mlean { display: grid; gap: 14px; max-width: 640px; margin-inline: auto; }
+.mlean > * { margin: 0; min-width: 0; }
+.klokstaff > * { margin: 0; min-width: 0; }

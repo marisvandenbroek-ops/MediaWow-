@@ -1669,7 +1669,7 @@ async function renderView(view, el) {
     else if (view === 'aanvragen') await (isMgr() ? viewRequestsMgr(el) : viewRequestsStaff(el));
     else if (view === 'team') await viewTeam(el);
     else if (view === 'uren') await viewHours(el);
-    else if (view === 'klokken') await (canPlan() ? viewClockMgr(el) : viewClockStaff(el));
+    else if (view === 'klokken') await (canPlan() ? viewClockMgr(el) : viewMine(el, 'klok'));
     else if (view === 'diensten') await viewDiensten(el);
     else if (view === 'beschikbaar') await viewBeschikbaar(el);
     else if (view === 'lijsten') await viewLijsten(el);
@@ -1681,29 +1681,6 @@ async function renderView(view, el) {
   }
 }
 const rerender = () => go(S.view);
-
-// Klokken voor de medewerker: de klok en een doorklik naar de eigen uren
-async function viewClockStaff(el) {
-  const today = todayIso(), nowMs = Date.now();
-  const [all, reqs, emps, open] = await Promise.all([store.shifts(iso(addDays(new Date(), -1)), iso(addDays(new Date(), 28))), store.requests().catch(() => []), store.employees().catch(() => []), store.openEntries().catch(() => [])]);
-  const mine = all.filter(s => s.employee_id === S.me.id && s.published).sort((a, b) => shiftWindow(a)[0] - shiftWindow(b)[0]);
-  const todayShift = mine.find(s => { const w = shiftWindow(s); return w[0] <= nowMs && w[1] > nowMs; })
-    || mine.find(s => s.date === today && shiftWindow(s)[0] > nowMs)
-    || [...mine].reverse().find(s => (s.date === today || s.date === bizToday()) && shiftWindow(s)[1] <= nowMs && nowMs - shiftWindow(s)[1] < 5 * 3600e3)
-    || mine.find(s => s.date === today);
-  const nextAfter = mine.find(s => s !== todayShift && shiftWindow(s)[0] > nowMs);
-  const nameOf = Object.fromEntries(emps.map(e => [e.id, e.name.split(' ')[0]]));
-  const mates = todayShift ? [...new Set(all.filter(x => x.date === todayShift.date && x.employee_id !== S.me.id && x.published).map(x => nameOf[x.employee_id]).filter(Boolean))] : [];
-  const sickNow = reqs.find(r => r.employee_id === S.me.id && r.type === 'ziek' && r.status !== 'rejected' && r.start_date <= today && !r.recovered_at && (r.end_date >= today || r.open_end));
-  const clocked = open.some(e => e.employee_id === S.me.id);
-  const clock = sickNow && !clocked ? '<div class="card pad"><p class="hint" style="margin:0">Je bent ziek gemeld. Inklokken kan weer zodra je beter bent gemeld.</p></div>' : await clockHero(todayShift, { mates, next: nextAfter });
-  el.innerHTML = `
-    <div class="page-head"><div><h1>Klokken</h1></div></div>
-    <div class="klokstaff">${clock}
-    <button type="button" class="card lhome" data-gohours><span><strong>${ico('clock')}Mijn uren</strong><small>Per week, met je kloktijden en wat is goedgekeurd</small></span><span class="chev">›</span></button></div>`;
-  bindClock(el);
-  el.onclick = ev => { if (clockClicks(ev)) return; if (ev.target.closest('[data-gohours]')) return go('mijnuren'); };
-}
 
 /* ================= Kaarten (menukaart, wijnkaart) ================= */
 // Een app-kaart (pdf) lezen als lijst: kopjes (groot), gerechten/wijnen (middel), beschrijving, prijs en allergenen.
@@ -2002,10 +1979,10 @@ async function viewMeer(el) {
   const ini = esc(S.me.name.split(' ').filter(Boolean).map(w => w[0]).slice(0, 2).join('').toUpperCase());
   const role = isMgr() ? 'Directie' : S.me.role === 'planner' ? 'Shiftleader' : esc(S.me.position || 'Team');
   const row = (attr, iconHTML, label, sub) => `<button type="button" class="mrow" ${attr}><span class="mic">${iconHTML}</span><span class="mt">${label}${sub ? `<small>${sub}</small>` : ''}</span><span class="chev" aria-hidden="true">›</span></button>`;
-  const SUB = { team: isMgr() ? 'Medewerkers, contracten en lonen' : 'Wie werkt wanneer', planning: canPlan() ? 'Rooster maken' : 'Het rooster van iedereen', beschikbaar: 'Wanneer je kunt werken', kaarten: 'Menu, lunch, bites en wijn', aanvragen: isMgr() ? 'Verlof en ruilen' : 'Vrij vragen', lijsten: 'Afvinken en registraties', uren: 'Gewerkte uren en export voor de salarisadministratie', klokken: 'In- en uitklokken', diensten: 'Ruilen en open diensten' };
+  const SUB = { team: isMgr() ? 'Medewerkers, contracten en lonen' : 'Wie werkt wanneer', planning: canPlan() ? 'Rooster maken' : 'Het rooster van iedereen', beschikbaar: 'Wanneer je kunt werken', kaarten: 'Menu, lunch, bites en wijn', aanvragen: isMgr() ? 'Verlof en ruilen' : 'Vrij vragen en je verlofsaldo', lijsten: 'Afvinken en registraties', uren: 'Gewerkte uren en export voor de salarisadministratie', klokken: 'In- en uitklokken', diensten: 'Ruilen en open diensten' };
   const main = [
     ...rest.map(([k, l]) => row(`data-mgo="${k}"`, navIco(k), esc(l), SUB[k] || '')),
-    ...(isMgr() ? [] : [row('data-mgo="mijnuren"', ico('clock'), 'Mijn uren', 'Gewerkt en goedgekeurd')]),
+    ...(isMgr() ? [] : [row('data-mgo="mijnuren"', ico('clock'), 'Mijn uren', 'Gewerkt en goedgekeurd'), row('data-msick', ico('therm'), 'Ziek melden', 'Je melding gaat naar de directie')]),
     ...(isMgr() ? [row('data-mgo="instellingen"', ICON.settings, 'Instellingen', 'Functies, lijsten, locatie')] : []),
     ...(canRecipes() ? [recipeLink('mrow', `<span class="mic">${ico('clip')}</span><span class="mt">Recepten<small>Opent de receptenapp</small></span><span class="chev" aria-hidden="true">↗</span>`)] : []),
   ];
@@ -2024,6 +2001,7 @@ async function viewMeer(el) {
   el.onclick = ev => {
     const g = ev.target.closest('[data-mgo]'); if (g) return go(g.dataset.mgo);
     if (ev.target.closest('[data-mrules]')) return rulesViewer();
+    if (ev.target.closest('[data-msick]')) return sickDialog();
     if (ev.target.closest('[data-mlang]')) return setLang(LANG === 'en' ? 'nl' : 'en');
     if (ev.target.closest('[data-mnood]')) return noodDialog();
     if (ev.target.closest('[data-mprofile]')) return profileDialog();
@@ -4106,9 +4084,12 @@ async function leadTaskHTML() {
   const extra = [corr ? `${corr} doorgegeven ${corr === 1 ? 'tijd' : 'tijden'}` : '', ot ? `${ot}× overuren` : ''].filter(Boolean).join(' · ');
   return `<button type="button" class="card lhome taskcard" data-golead="${iso(mondayOf(new Date(oldest)))}"><span><strong>${ico('clock')}${open.length === 1 ? '1 werktijd wacht op goedkeuring' : `${open.length} werktijden wachten op goedkeuring`}</strong><small>${extra ? extra + ' · ' : ''}${weeks > 1 ? `in ${weeks} weken, de oudste eerst · ` : ''}Tik om te controleren en goed te keuren</small></span><span class="chev">›</span></button>`;
 }
-async function viewMine(el) {
+// mode 'klok' = het scherm Klokken van de medewerker (klok, lijsten van vandaag, wie werkt er, dagrapport)
+async function viewMine(el, mode) {
   const start = mondayOf(new Date());
-  const sel = S.mineWeek || null; // null = komende weken, anders maandag van gekozen week
+  const klok = mode === 'klok';
+  const sel = klok ? null : S.mineWeek || null;
+  const lean = !canPlan() && !sel && !klok;   // medewerker: Mijn is alleen het rooster // null = komende weken, anders maandag van gekozen week
   S.homeMode ||= 'week'; S.homeWeek ||= start; S.homeMonth ||= todayIso().slice(0, 7);
   const hm0 = parse(S.homeMonth + '-01'), hmFrom = mondayOf(hm0), hmTo = addDays(mondayOf(new Date(hm0.getFullYear(), hm0.getMonth() + 1, 0)), 6);
   const want = sel ? [sel, addDays(sel, 6)] : S.homeMode === 'maand' ? [hmFrom, hmTo] : [S.homeWeek, addDays(S.homeWeek, 6)];
@@ -4154,9 +4135,8 @@ async function viewMine(el) {
   const repMine = !sel && (mine.some(s => s.date === bdM) || isMgr()) ? await store.dayReports(bdM, bdM).then(l => ({ r: l.find(x => x.employee_id === S.me.id) || null })).catch(() => null) : null;
   const repCard = repMine ? `<section class="homesec"><div class="hs-head"><h2>Dagrapport</h2></div><button type="button" class="card lhome" data-drepnew="${bdM}"><span><strong>${ico('file')}${repMine.r ? 'Dagrapport ingevuld ✓' : 'Hoe ging de dienst?'}</strong><small>${repMine.r ? 'Tik om aan te passen' : 'Vul na de dienst het dagrapport in voor de directie'}</small></span><span class="chev">›</span></button></section>` : '';
   const sickHide = sickNow && !(await store.openEntries().catch(() => [])).some(e => e.employee_id === S.me.id);   // ziek gemeld: geen inklokknop (wel uitklokken als je nog ingeklokt staat)
-  // medewerker: de klok staat onder Klokken; op Mijn alleen op een werkdag of als je nog ingeklokt staat
-  const clockOff = !canPlan() && !todayShift && !sel && !(await store.openEntries().catch(() => [])).some(e => e.employee_id === S.me.id);
-  const nextHTML = sel || !next || !(clockOff || sickHide) ? '' : `<div class="nextcard tapable" data-sdet="${next.id}" role="button" tabindex="0"><small>Volgende dienst</small><strong>${esc(fmtLong(next.date).replace(/^./, c => c.toUpperCase()))}</strong><span class="nc-time">${hm(next.start_time)} – ${hm(next.end_time)}<em>${fmtH(shiftHours(next))}</em></span>${next.position || withWho(next).length ? `<span class="nc-sub">${esc(next.position || '')}${next.position && withWho(next).length ? ' · ' : ''}${withWho(next).length ? `met ${esc(withWho(next).slice(0, 3).join(', '))}${withWho(next).length > 3 ? ' e.a.' : ''}` : ''}</span>` : ''}</div>`;
+  const clockOff = lean;   // medewerker: de klok staat onder Klokken
+  const nextHTML = !lean || !next ? '' : `<div class="nextcard tapable" data-sdet="${next.id}" role="button" tabindex="0"><small>Volgende dienst</small><strong>${esc(fmtLong(next.date).replace(/^./, c => c.toUpperCase()))}</strong><span class="nc-time">${hm(next.start_time)} – ${hm(next.end_time)}<em>${fmtH(shiftHours(next))}</em></span>${next.position || withWho(next).length ? `<span class="nc-sub">${esc(next.position || '')}${next.position && withWho(next).length ? ' · ' : ''}${withWho(next).length ? `met ${esc(withWho(next).slice(0, 3).join(', '))}${withWho(next).length > 3 ? ' e.a.' : ''}` : ''}</span>` : ''}</div>`;
   const [clockHTML, boardH, rulesH, boardNew] = await Promise.all([sel || sickHide || clockOff ? '' : clockHero(todayShift, { mates: todayShift ? withWho(todayShift) : [], next: nextAfter }), boardHTML('rest').catch(() => ''), sel ? '' : rulesBannerHTML(), sel ? '' : boardHTML('unread').catch(() => '')]);
   const srow = (x, withDate) => `<li class="srow k-${shiftKind(x)} tapable" data-sdet="${x.id}" role="button" tabindex="0" aria-label="Dienst ${esc(fmtLong(x.date))} ${hm(x.start_time)}–${hm(x.end_time)} bekijken">${withDate ? `<span class="sdate ${x.date === today ? 'istoday' : ''}"><small>${x.date === today ? 'vandaag' : DAG[dayIdx(parse(x.date))]}</small><b>${parse(x.date).getDate()}</b></span>` : ''}<span class="sbar"></span><span class="sinfo"><strong>${esc(shiftKindLabel(x))}${x.position ? ` <span class="muted">· ${esc(x.position)}</span>` : ''}</strong><small>${hm(x.start_time)} – ${hm(x.end_time)}${withWho(x).length ? ` · met ${esc(withWho(x).slice(0, 3).join(', '))}${withWho(x).length > 3 ? ' e.a.' : ''}` : ''}</small></span><span class="shrs">${fmtH(shiftHours(x))}${withDate && shiftWindow(x)[0] > new Date() ? (swapOf(x.id) ? '<small class="swp">ruil loopt</small>' : `<button type="button" class="linkbtn swl" data-swap="${x.id}">Ruilen</button>`) : ''}</span></li>`;
   const upcoming = mine.filter(s => s.date >= today).slice(0, 4);   // vandaag telt mee, ook als de dienst al voorbij is
@@ -4260,7 +4240,7 @@ async function viewMine(el) {
     } catch (x) { availHTML = ''; }
   }
   const rosterHTML = sel ? '' : `<section class="homeroster" data-hroster>
-    <div class="hr-top"><h2>Mijn rooster</h2><div class="seg" role="group" aria-label="Weergave"><button type="button" class="${S.homeMode === 'week' ? 'on' : ''}" data-hmode="week">Week</button><button type="button" class="${S.homeMode === 'maand' ? 'on' : ''}" data-hmode="maand">Maand</button></div></div>
+    <div class="hr-top">${lean ? `<button class="btn sm hr-ics" data-ics>${ico('cal')}Agenda</button>` : '<h2>Mijn rooster</h2>'}<div class="seg" role="group" aria-label="Weergave"><button type="button" class="${S.homeMode === 'week' ? 'on' : ''}" data-hmode="week">Week</button><button type="button" class="${S.homeMode === 'maand' ? 'on' : ''}" data-hmode="maand">Maand</button></div></div>
     <div class="weeknav hr-nav"><button class="btn icon" data-hnav="-1" aria-label="${S.homeMode === 'maand' ? 'Vorige maand' : 'Vorige week'}">‹</button><div class="label">${navTitle}</div><button class="btn icon" data-hnav="1" aria-label="${S.homeMode === 'maand' ? 'Volgende maand' : 'Volgende week'}">›</button></div>
     ${(S.homeMode === 'maand' ? !curMonth : !curWeek) ? '<div class="hr-today"><button type="button" class="linkbtn" data-hnav="0">Terug naar vandaag</button></div>' : ''}
     ${S.homeMode === 'maand' ? monthHTML() : weekEmpty() ? '<p class="card wk-empty">Nog niet gepubliceerd. Je krijgt een melding zodra het rooster klaar is.</p>' : weekBlock(S.homeWeek, true, true)}
@@ -4281,8 +4261,16 @@ async function viewMine(el) {
     body = '';   // het startscherm blijft kort; alle weken staan onder 'Alles bekijken'
   }
 
-  const listsTop = !sel && todayShift && !sickNow ? await listsHomeHTML() : '';   // op een werkdag: de lijsten direct onder de klok
-  el.innerHTML = `
+  const listsTop = lean ? '' : klok ? (sickNow ? '' : await listsHomeHTML()) : !sel && todayShift && !sickNow ? await listsHomeHTML() : '';   // op een werkdag: de lijsten direct onder de klok
+  if (lean || klok) el.innerHTML = lean ? `
+    ${segTabs('mijn')}
+    ${sickNow ? `<div class="sickbanner"><div><strong>${ico('therm')}Je bent ziek gemeld</strong><span>sinds ${esc(fmtLong(sickNow.start_date))}. Beterschap! Tik op de knop zodra je weer kunt werken.</span></div><button class="btn primary" data-better="${sickNow.id}">Ik ben weer beter</button></div>` : ''}
+    <div class="mlean">${nextHTML}${rosterHTML}${boardNew || ''}${rulesH}${boardH}</div>` : `
+    <div class="page-head"><div><h1>Klokken</h1></div></div>
+    <div class="klokstaff">${sickHide ? '<div class="card pad"><p class="hint" style="margin:0">Je bent ziek gemeld. Inklokken kan weer zodra je beter bent gemeld.</p></div>' : clockHTML}
+    ${listsTop}${teamHTML}${repCard}
+    <button type="button" class="card lhome" data-gohours><span><strong>${ico('clock')}Mijn uren</strong><small>Per week, met je kloktijden en wat is goedgekeurd</small></span><span class="chev">›</span></button></div>`;
+  else el.innerHTML = `
     ${isMgr() || sel ? '' : segTabs('mijn')}
     <div class="page-head greet ${sel ? '' : 'center'}"><div>${sel ? '<button type="button" class="backlink" data-mf="all">‹ Terug</button>' : `<p class="g-date">${esc(fmtLong(todayIso()))}</p>`}<h1>${sel ? 'Je rooster' : `${new Date().getHours() < 5 || new Date().getHours() >= 17 ? 'Bonsoir' : 'Bonjour'}, ${esc(S.me.name.split(' ')[0])}.`}</h1>${sel ? '' : gSub ? `<p class="g-sub">${gSub}</p>` : ''}</div>
       <div class="head-actions"><button class="btn" data-ics>${ico('cal')}Agenda</button>${sickNow ? '' : `<button class="btn" data-sick>${ico('therm')}Ik ben ziek</button>`}</div></div>
@@ -6595,7 +6583,7 @@ const EN = {
   "Collega's die hun nummer delen, met Bellen en WhatsApp": 'Colleagues who share their number, with Call and WhatsApp',
   'Noodnummers': 'Emergency numbers', '112, gaslucht, huisartsenpost': '112, gas smell, out-of-hours doctor', 'Afspraken': 'Agreements',
   'Hoe we werken bij Lilou': 'How we work at Lilou', 'Het rooster van iedereen': "Everyone's schedule", 'Wanneer je kunt werken': 'When you can work',
-  'Menu, lunch, bites en wijn': 'Menu, lunch, bites and wine', 'Gewerkt en goedgekeurd': 'Worked and approved', 'Vrij vragen': 'Ask for time off',
+  'Menu, lunch, bites en wijn': 'Menu, lunch, bites and wine', 'Gewerkt en goedgekeurd': 'Worked and approved', 'Ziek melden': 'Report sick', 'Je melding gaat naar de directie': 'Your report goes to management', 'Vrij vragen en je verlofsaldo': 'Ask for time off and your leave balance', 'Vrij vragen': 'Ask for time off',
   'Per week, met je kloktijden en wat is goedgekeurd': 'Per week, with your clock times and what is approved',
   'Mijn': 'Mine', 'Open': 'Open', 'Kaarten': 'Menus', 'Volgende dienst': 'Next shift', 'Mijn verzoeken': 'My requests', 'Nieuw verzoek': 'New request',
   'Vakantie, een vrije dag of een paar uur': 'Holiday, a day off or a few hours', 'Dienst aanbieden': 'Offer a shift', 'Ruilen met een collega of je dienst overdragen': 'Swap with a colleague or hand over your shift',
