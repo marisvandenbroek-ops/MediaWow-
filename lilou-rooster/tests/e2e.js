@@ -43,7 +43,10 @@ async function test(name, fn) {
   const watch = p => { p.on('pageerror', e => errors.push(e.message)); pages.push(p); return p; };
   const fresh = async (page, hash) => { await page.goto(URL + hash); await page.evaluate(() => { localStorage.clear(); sessionStorage.clear(); }); await page.reload(); await page.waitForSelector('[data-demo]'); };
   // tabblad openen; op de telefoon staan sommige tabbladen onder 'Meer'
-  const tab = async (page, t) => { const b = await page.$(`[data-tab=${t}]`); if (b && await b.isVisible()) return b.click(); await page.click('[data-more]'); await page.click(`main#view [data-mgo=${t}]`); };
+  const tab = async (page, t) => { const b = await page.$(`[data-tab=${t}]`); if (b && await b.isVisible()) return b.click();
+    // medewerker: Team, Open en Beschikbaar zijn tabjes bovenin het Rooster
+    if (!b && ['planning', 'diensten', 'beschikbaar'].includes(t)) { if (!(await page.$(`[data-gotab=${t}]`))) await page.click('[data-tab=mijn]'); return page.click(`[data-gotab=${t}]`); }
+    await page.click('[data-more]'); await page.click(`main#view [data-mgo=${t}]`); };
   // na het inloggen: de dagelijkse herinnering voor de afspraken wegtikken (eigen test hieronder)
   const login = async (page, name) => { await page.click(`[data-demo]:has-text("${name}")`); await page.waitForSelector('#view > *', { state: 'attached' }); await page.waitForTimeout(200);
     await page.evaluate(() => { try { const id = window.__rooster?.S?.me?.id; if (id) localStorage.setItem('rulesNag:' + id, new Date().toISOString().slice(0, 10)); } catch (e) { /* */ } });
@@ -112,7 +115,7 @@ async function test(name, fn) {
 
   console.log('Klokken');
   await test('inklokken via wifi, uitklokken via gps', async () => {
-    await tab(mob, 'mijn'); await mob.click('[data-demoloc=wifi]'); await mob.click('[data-clock=in]'); await mob.waitForSelector('[data-clock=uit]');
+    await tab(mob, 'klokken'); await mob.click('[data-demoloc=wifi]'); await mob.click('[data-clock=in]'); await mob.waitForSelector('[data-clock=uit]');
     await mob.click('[data-demoloc=op]'); await mob.waitForSelector('[data-clock=uit]'); await mob.click('[data-clock=uit]');
     // na het einde van de demodienst vraagt de app terecht naar overuren: 'Nee' is al gekozen
     await mob.waitForSelector('[data-clock=in], dialog[open]:has-text("Heb je langer gewerkt")');
@@ -160,7 +163,7 @@ async function test(name, fn) {
       db.shifts.push({ id: 'test-daan-' + Date.now(), employee_id: d.id, date: t.toISOString().slice(0, 10), start_time: '17:00', end_time: '23:00', break_minutes: 30, position: 'Bar', note: '', published: true });`);
     await mob.reload(); await mob.waitForSelector('[data-clockcard], [data-demo]');
     await logout(mob, '#personeel'); await login(mob, 'Daan');
-    await tab(mob, 'diensten'); await mob.click('[data-newswap]'); await mob.waitForSelector('dialog [name=shift_id]');
+    await tab(mob, 'diensten'); await mob.click('[data-fab]'); await mob.click('dialog[open] [data-fabswap]'); await mob.waitForSelector('dialog [name=shift_id]');
     const disabled = await mob.$$eval('dialog [name=shift_id] option[disabled]', o => o.length);
     assert.ok(disabled >= 1, 'bezette dienst niet uitgeschakeld');
     const before = (await demoDb(mob)).db.swaps.length;
@@ -1082,7 +1085,7 @@ async function test(name, fn) {
     assert.ok(e.clock_out && e.overtime_status === 'requested', 'overuren niet aangevraagd');
     // terug naar Nederlands
     await p.click('[data-tab=meer], [data-more]'); await p.waitForSelector('[data-mlang]'); await p.click('[data-mlang]'); await p.waitForTimeout(800);
-    assert.ok(/Mijn rooster/.test(await p.textContent('body')), 'terug naar Nederlands lukt niet');
+    assert.ok(/Rooster/.test(await p.textContent('.tabs')) && /Afspraken/.test(await p.textContent('#view')), 'terug naar Nederlands lukt niet');
     await ctx.close(); pages.splice(pages.indexOf(p), 1);
   });
 
@@ -1446,8 +1449,8 @@ async function test(name, fn) {
     await fresh(p, '#personeel'); await login(p, 'Sanne');
     await setDemoDb(p, `const e = db.employees.find(x => x.name.startsWith('Sanne')); db.shifts = db.shifts.filter(s => s.employee_id !== e.id);`);
     await p.reload(); await p.waitForSelector('#view > *', { state: 'attached' });
-    await tab(p, 'diensten'); assert.ok(await p.isEnabled('[data-newswap]'), 'knop staat uit');
-    await p.click('[data-newswap]'); await p.waitForSelector('.toast:has-text("geen komende diensten")');
+    await tab(p, 'diensten'); assert.ok(await p.isEnabled('[data-fab]'), 'knop staat uit');
+    await p.click('[data-fab]'); await p.click('dialog[open] [data-fabswap]'); await p.waitForSelector('.toast:has-text("geen komende diensten")');
     await ctx.close();
   });
   await test('verlof intrekken: medewerker vraagt erom, directie trekt in', async () => {
@@ -1522,6 +1525,53 @@ async function test(name, fn) {
     assert.ok(found, 'geen dienst met dienstlabel in de team-dag');
     assert.ok((await p.$$('.mgrp-h')).length >= 1, 'geen afdelingskop');
     await p.click('.segtabs [data-gotab=mijn]'); await p.waitForSelector('.segtabs [data-gotab=mijn].on');
+    await ctx.close();
+  });
+  await test('nieuwe indeling: Rooster met tabjes Mijn, Team, Open en Beschikbaar; menubalk; Volgende dienst; plusknop (ook in het Engels)', async () => {
+    const ctx = await browser.newContext({ viewport: { width: 390, height: 844 } }); const p = watch(await ctx.newPage());
+    await fresh(p, '#personeel'); await login(p, 'Sanne');
+    // vandaag geen dienst, morgen wel: dan staat de kaart Volgende dienst bovenaan en de klok onder Klokken
+    await setDemoDb(p, `const e = db.employees.find(x => x.name.startsWith('Sanne')); const t = new Date().toLocaleDateString('sv-SE'), m = new Date(Date.now() + 864e5).toLocaleDateString('sv-SE');
+      db.shifts = db.shifts.filter(s => !(s.employee_id === e.id && (s.date === t || s.date === m))); db.entries = db.entries.filter(x => !(x.employee_id === e.id && !x.clock_out));
+      db.shifts.push({ id: 'nx1', employee_id: e.id, date: m, start_time: '17:00', end_time: '23:00', break_minutes: 0, position: e.position, note: '', published: true });
+      db.requests.push({ id: 'rq-new', employee_id: e.id, type: 'vrij', start_date: new Date(Date.now() + 20 * 864e5).toLocaleDateString('sv-SE'), end_date: new Date(Date.now() + 20 * 864e5).toLocaleDateString('sv-SE'), status: 'pending', note: '', created_at: new Date().toISOString() });`);
+    await p.reload(); await p.waitForSelector('#view > *', { state: 'attached' }); await p.waitForTimeout(500);
+    await p.evaluate(() => document.querySelectorAll('dialog[open]').forEach(d => d.close()));
+    // menubalk onderin
+    const bar = await p.$$eval('.tabs .tab', l => l.filter(b => b.offsetParent).map(b => b.querySelector('.ts').textContent));
+    assert.deepStrictEqual(bar, ['Rooster', 'Klokken', 'Lijsten', 'Kaarten', 'Meer'], 'menubalk: ' + bar.join(' · '));
+    // tabjes bovenin
+    const tabs = await p.$$eval('.segtabs [data-gotab]', l => l.map(b => b.firstChild.textContent));
+    assert.deepStrictEqual(tabs, ['Mijn', 'Team', 'Open', 'Beschikbaar'], 'tabjes: ' + tabs.join(' · '));
+    // Mijn: kaart Volgende dienst, geen klok
+    await p.waitForSelector('.nextcard'); assert.ok(/Volgende dienst/.test(await p.textContent('.nextcard')) && /17:00\s–\s23:00/.test(await p.textContent('.nextcard')), 'kaart volgende dienst klopt niet');
+    assert.ok(!(await p.$('#view [data-clock]')), 'klok staat nog op Mijn op een vrije dag');
+    await p.click('.nextcard'); await p.waitForSelector('dialog[open] [data-sdics]'); assert.ok(await p.$('dialog[open] [data-sdswap]'), 'tik op de kaart: geen ruilknop'); await p.click('dialog[open] [data-close]');
+    // Klokken: de klok en een doorklik naar Mijn uren
+    await p.click('[data-tab=klokken]'); await p.waitForSelector('#view [data-clock=in]'); assert.ok(await p.$('.tab[data-tab=klokken].active'), 'Klokken niet actief in de menubalk');
+    await p.click('#view [data-gohours]'); await p.waitForSelector('#view h1:has-text("Mijn uren")');
+    // Open: teller, eigen verzoeken (ook verlof) en de plusknop
+    await p.click('[data-tab=mijn]'); await p.click('.segtabs [data-gotab=diensten]'); await p.waitForSelector('.segtabs [data-gotab=diensten].on');
+    assert.ok(await p.$('.tab[data-tab=mijn].active'), 'Rooster niet actief op het tabje Open');
+    assert.ok(await p.$('[data-myreq=rq-new]'), 'verlofaanvraag staat niet bij Mijn verzoeken');
+    await p.click('[data-fab]'); await p.waitForSelector('dialog[open] [data-fabswap]'); await p.click('dialog[open] [data-fabvrij]');
+    await p.waitForSelector('#view h1:has-text("Verlof")'); await p.waitForSelector('dialog[open]'); assert.ok(/Vakantie/.test(await p.textContent('dialog[open]')), 'plusknop opent het aanvraagvenster niet');
+    await p.evaluate(() => document.querySelectorAll('dialog[open]').forEach(d => d.close()));
+    // Beschikbaar: tabjes en de uiterste datum
+    await p.click('[data-tab=mijn]'); await p.click('.segtabs [data-gotab=beschikbaar]'); await p.waitForSelector('.segtabs [data-gotab=beschikbaar].on');
+    await p.click('[data-w="1"]'); await p.waitForSelector('.avdl'); assert.ok(/Doorgeven uiterlijk/.test(await p.textContent('.avdl')), 'uiterste datum ontbreekt');
+    // een link naar #diensten (melding of mail) komt nog steeds op het goede scherm
+    await p.goto(p.url().replace(/#.*$/, '') + '#diensten'); await p.reload(); await p.waitForSelector('.segtabs [data-gotab=diensten].on');
+    // Engels
+    await p.evaluate(() => localStorage.setItem('lilou-lang', 'en')); await p.goto(p.url().replace(/#.*$/, '') + '#personeel'); await p.reload(); await p.waitForSelector('.nextcard'); await p.waitForTimeout(400);
+    await p.evaluate(() => document.querySelectorAll('dialog[open]').forEach(d => d.close()));
+    assert.ok(/Next shift/.test(await p.textContent('.nextcard')), 'Volgende dienst niet vertaald');
+    const tabsEn = await p.$$eval('.segtabs [data-gotab]', l => l.map(b => b.firstChild.textContent));
+    assert.deepStrictEqual(tabsEn, ['Mine', 'Team', 'Open', 'Availability'], 'tabjes Engels: ' + tabsEn.join(' · '));
+    await p.click('.segtabs [data-gotab=diensten]'); await p.waitForSelector('[data-fab]'); await p.waitForTimeout(300);
+    assert.ok(/My requests/.test(await p.textContent('#view')), 'Mijn verzoeken niet vertaald');
+    await p.click('[data-fab]'); await p.waitForSelector('dialog[open] [data-fabswap]'); await p.waitForTimeout(200);
+    assert.ok(/Ask for time off/.test(await p.textContent('dialog[open]')) && /Offer a shift/.test(await p.textContent('dialog[open]')), 'plusmenu niet vertaald');
     await ctx.close();
   });
   await test('telefoon: menubalk verdwijnt tijdens typen en staat daarna weer helemaal onderaan', async () => {
