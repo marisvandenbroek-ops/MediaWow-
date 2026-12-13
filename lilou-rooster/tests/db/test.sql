@@ -1189,5 +1189,8 @@ select t_ok((select early_ok and status = 'approved' from time_entries where id 
 set role authenticated; select as_user(1);
 select t_ok((select sum(hours) from team_costs('2027-06-16', '2027-06-16') where kind = 'work' and pos <> '*') = 6, 'bevestigd eerder begin telt mee, naar beneden afgerond (15:58 wordt 16:00)');
 reset role;
+
+\echo '== Update 68: kaasplateau met de nieuwe kazen'
+select t_ok((select items::text like '%Pierre Robert%' and items::text like '%Achelse Blauwe%' and items::text not like '%Époisses%' and jsonb_array_length(items) = 14 from menu_cards where file_path = 'static:kaarten/Lilou-kaasplateau-team.pdf'), 'kaasplateau: tekst hoort bij de nieuwe pdf');
 \echo ''
 \echo 'ALLE DATABASETESTS GESLAAGD'
