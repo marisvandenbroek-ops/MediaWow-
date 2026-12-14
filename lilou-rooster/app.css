@@ -2489,8 +2489,8 @@ main:has(.fab) { padding-bottom: 96px; }
 /* Meer (medewerker): vier tegels 'Snel naar' en groepjes */
 .mtiles { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
 .mtile { display: flex; align-items: center; gap: 12px; padding: 14px 12px; text-align: left; border: 1px solid var(--line); background: var(--surface); color: var(--text); font: inherit; cursor: pointer; min-height: 72px; min-width: 0; }
-.mtile .mic { flex: none; color: var(--accent); display: inline-flex; }
-.mtile .mic svg { width: 26px; height: 26px; }
+.mtile .mic { flex: none; color: var(--accent); width: 40px; height: 40px; display: grid; place-items: center; }
+.mtile .mic svg, .mtile .mic .ico { width: 22px; height: 22px; margin: 0; vertical-align: 0; display: block; }
 .mtile .mt { display: flex; flex-direction: column; min-width: 0; }
 .mtile strong { font-size: 15.5px; line-height: 1.2; }
 .mtile small { color: var(--muted); font-size: 12.5px; line-height: 1.25; }
