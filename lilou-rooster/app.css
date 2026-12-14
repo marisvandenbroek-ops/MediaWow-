@@ -2485,3 +2485,24 @@ main:has(.fab) { padding-bottom: 96px; }
 /* medewerker: Meer (ziek melden, telefoonlijst, afspraken) ook op een breed scherm bereikbaar */
 @media (min-width: 761px) { .tabs.staff .tab-more { display: inline-flex; } .tabs.staff .tab[data-tab="aanvragen"] { display: none; } }
 .rstat.away { color: var(--warn, #a6650f); font-weight: 600; }
+
+/* Meer (medewerker): vier tegels 'Snel naar' en groepjes */
+.mtiles { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.mtile { display: flex; align-items: center; gap: 12px; padding: 14px 12px; text-align: left; border: 1px solid var(--line); background: var(--surface); color: var(--text); font: inherit; cursor: pointer; min-height: 72px; min-width: 0; }
+.mtile .mic { flex: none; color: var(--accent); display: inline-flex; }
+.mtile .mic svg { width: 26px; height: 26px; }
+.mtile .mt { display: flex; flex-direction: column; min-width: 0; }
+.mtile strong { font-size: 15.5px; line-height: 1.2; }
+.mtile small { color: var(--muted); font-size: 12.5px; line-height: 1.25; }
+@media (min-width: 761px) { .mtiles { grid-template-columns: repeat(4, 1fr); } }
+/* Mijn: smalle regel naar Klokken tijdens je dienst */
+.klokstrip { display: flex; align-items: center; gap: 10px; width: 100%; padding: 12px 14px; border-radius: 12px; border: 1px solid var(--line); background: var(--surface); color: var(--text); font: inherit; font-size: 14.5px; font-weight: 600; cursor: pointer; text-align: left; }
+.klokstrip .ks-dot { width: 9px; height: 9px; border-radius: 50%; background: var(--warn); flex: none; }
+.klokstrip.on .ks-dot { background: var(--ok); }
+.klokstrip .ks-t { flex: 1; min-width: 0; }
+.klokstrip .ks-go { color: var(--accent); white-space: nowrap; }
+/* leesbaarheid: grijs in de tabjes iets donkerder; Week/Maand in dezelfde stijl als de tabjes */
+.segtabs button { color: #66665f; }
+@media not (prefers-color-scheme: dark) { :root:not([data-theme="dark"]) .seg button.on { background: #fff; color: #912508; box-shadow: 0 1px 3px rgba(28, 28, 30, .14); } :root:not([data-theme="dark"]) .seg { background: #ececea; border-color: transparent; } }
+:root[data-theme="light"] .seg button.on { background: #fff; color: #912508; box-shadow: 0 1px 3px rgba(28, 28, 30, .14); }
+:root[data-theme="light"] .seg { background: #ececea; border-color: transparent; }

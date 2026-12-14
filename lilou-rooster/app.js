@@ -1546,7 +1546,7 @@ function renderShell() {
     ${store.demo ? '<div class="demo-banner">Demo-modus<span class="hide-sm"> · gegevens worden alleen in deze browser bewaard</span></div>' : ''}
     <header class="topbar"><div class="topbar-inner">
       <div class="brand">${CFG.logo ? `<div class="stack-brand"><img class="wordmark light" src="${esc(CFG.logo)}" alt="${esc(CFG.bedrijf)}"><img class="wordmark dark" src="${esc(CFG.logoDark || CFG.logo)}" alt="${esc(CFG.bedrijf)}"><div class="sub">Rooster · ${isMgr() ? 'Leiding' : S.me.role === 'planner' ? 'Shiftleader' : esc(S.me.position || 'Team')}</div></div>` : `<div class="logo">${letter}</div><div><strong>${esc(CFG.appName)}</strong><small>${isMgr() ? 'Leidinggevende' : esc(S.me.position || 'Medewerker')}</small></div>`}</div>
-      <nav class="tabs ${canPlan() ? '' : 'staff'}" aria-label="Hoofdmenu">${tabsFor().map(([k, l]) => `<button class="tab" data-tab="${k}">${navIco(k)}<span class="tl">${l}</span><span class="ts">${l === 'Uren & export' ? 'Uren' : l === 'Mijn rooster' ? 'Rooster' : l === 'Menukaarten' ? 'Kaarten' : l}</span>${(isMgr() ? k === 'aanvragen' : k === 'diensten') ? '<span class="count hidden" data-count></span>' : ''}</button>`).join('')}<button class="tab tab-more" data-more aria-label="Meer" aria-haspopup="dialog"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="5" cy="12" r="1.2"/><circle cx="12" cy="12" r="1.2"/><circle cx="19" cy="12" r="1.2"/></svg><span class="tl">Meer</span><span class="ts">Meer</span></button></nav>
+      <nav class="tabs ${canPlan() ? '' : 'staff'}" aria-label="Hoofdmenu">${tabsFor().map(([k, l]) => `<button class="tab" data-tab="${k}">${navIco(k)}<span class="tl">${l}</span><span class="ts">${l === 'Uren & export' ? 'Uren' : l === 'Mijn rooster' ? 'Rooster' : l === 'Menukaarten' ? 'Kaarten' : l}</span>${(isMgr() ? k === 'aanvragen' : canPlan() ? k === 'diensten' : k === 'mijn') ? '<span class="count hidden" data-count></span>' : ''}</button>`).join('')}<button class="tab tab-more" data-more aria-label="Meer" aria-haspopup="dialog"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="5" cy="12" r="1.2"/><circle cx="12" cy="12" r="1.2"/><circle cx="19" cy="12" r="1.2"/></svg><span class="tl">Meer</span><span class="ts">Meer</span></button></nav>
       <div class="userbox"><div class="who"><strong>${esc(S.me.name)}</strong><small>${esc(S.me.email)}</small></div>${langFlag()}<button class="btn ghost icon bell" data-bell title="Meldingen" aria-label="Meldingen">${ICON.bell}<span class="ncount hidden" data-ncount></span></button><button class="btn ghost icon" data-usermenu title="Mijn account" aria-label="Mijn account" aria-haspopup="menu" aria-expanded="false">${ico('user')}</button></div>
     </div></header>
     <main id="view"></main>
@@ -1677,6 +1677,7 @@ async function renderView(view, el) {
     else if (view === 'mijnuren') await viewMyHours(el);
     else if (view === 'kaarten') await viewKaarten(el);
     else if (view === 'meer') await viewMeer(el);
+    else if (view === 'nieuws' && !isMgr()) await viewNieuws(el);
     else if (view === 'instellingen' && isMgr()) await viewSettings(el);
     else if (view === 'overzicht' && canPlan()) await viewDashboard(el);
   }
@@ -2005,6 +2006,7 @@ function menuCardDialog(c = {}) {
 
 /* ================= Meer (telefoon): eigen pagina, zoals Shiftbase en bankapps ================= */
 async function viewMeer(el) {
+  if (!canPlan()) return viewMeerStaff(el);
   const rest = tabsFor().slice(4);
   const ini = esc(S.me.name.split(' ').filter(Boolean).map(w => w[0]).slice(0, 2).join('').toUpperCase());
   const role = isMgr() ? 'Directie' : S.me.role === 'planner' ? 'Shiftleader' : esc(S.me.position || 'Team');
@@ -2038,6 +2040,61 @@ async function viewMeer(el) {
     if (ev.target.closest('[data-mphones]')) return phonesDialog();
     if (ev.target.closest('[data-mout]')) return signOut();
   };
+}
+// Meer voor de medewerker: vier grote tegels voor wat je het vaakst zoekt, de rest in groepjes
+async function viewMeerStaff(el) {
+  const ini = esc(S.me.name.split(' ').filter(Boolean).map(w => w[0]).slice(0, 2).join('').toUpperCase());
+  const tdy = todayIso();
+  const reqs = await store.requests().catch(() => []);
+  const sick = reqs.find(r => r.employee_id === S.me.id && r.type === 'ziek' && r.status !== 'rejected' && r.start_date <= tdy && !r.recovered_at && (r.end_date >= tdy || r.open_end));
+  const tile = (attr, icon, label, sub) => `<button type="button" class="card mtile" ${attr}><span class="mic">${icon}</span><span class="mt"><strong>${label}</strong><small>${sub}</small></span></button>`;
+  const row = (attr, iconHTML, label, sub) => `<button type="button" class="mrow" ${attr}><span class="mic">${iconHTML}</span><span class="mt">${label}${sub ? `<small>${sub}</small>` : ''}</span><span class="chev" aria-hidden="true">›</span></button>`;
+  el.innerHTML = `
+    <div class="page-head"><div><h1>Meer</h1></div></div>
+    <button type="button" class="card meer-me" data-mprofile><span class="ms-av" aria-hidden="true">${ini}</span><span class="mt"><strong>${esc(S.me.name)}</strong><small>${esc(S.me.position || 'Team')} · Mijn profiel</small></span><span class="chev" aria-hidden="true">›</span></button>
+    <h2 class="meer-h">Snel naar</h2>
+    <div class="mtiles">
+      ${tile('data-mgo="aanvragen"', ico('cal'), 'Verlof', 'Aanvragen en saldo')}
+      ${tile('data-mgo="mijnuren"', ico('clock'), 'Mijn uren', 'Gewerkte uren')}
+      ${sick ? tile(`data-mbetter="${sick.id}"`, ico('therm'), 'Beter melden', 'Je bent ziek gemeld') : tile('data-msick', ico('therm'), 'Ziek melden', 'Direct doorgeven')}
+      ${tile('data-mphones', ico('phone'), 'Telefoonlijst', 'Collega\'s bellen of appen')}
+    </div>
+    <h2 class="meer-h">Informatie</h2>
+    <div class="card meer-list">
+      ${row('data-mgo="nieuws"', ico('chat'), 'Nieuws', 'Mededelingen van ' + esc(CFG.bedrijf || 'ons'))}
+      ${canRecipes() ? recipeLink('mrow', `<span class="mic">${ico('clip')}</span><span class="mt">Recepten<small>Opent de receptenapp</small></span><span class="chev" aria-hidden="true">↗</span>`) : ''}
+    </div>
+    <h2 class="meer-h">Werken bij ${esc(CFG.bedrijf || 'ons')}</h2>
+    <div class="card meer-list">
+      ${row('data-mrules', ico('book'), 'Afspraken', 'Hoe we werken bij ' + esc(CFG.bedrijf || 'ons'))}
+      ${row('data-mnood', ico('alert'), 'Noodnummers', '112, gaslucht, huisartsenpost')}
+    </div>
+    <h2 class="meer-h">Instellingen</h2>
+    <div class="card meer-list">
+      ${row('data-mlang data-noi18n', '<span aria-hidden="true" style="font-size:18px">🌐</span>', 'Taal / Language', LANG === 'en' ? 'English · tap for Nederlands' : 'Nederlands · tik voor English')}
+      ${row('data-mout', ICON.logout, 'Uitloggen', '')}
+    </div>`;
+  el.onclick = async ev => {
+    const g = ev.target.closest('[data-mgo]'); if (g) return go(g.dataset.mgo);
+    if (ev.target.closest('[data-mrules]')) return rulesViewer();
+    if (ev.target.closest('[data-msick]')) return sickDialog();
+    const bt = ev.target.closest('[data-mbetter]');
+    if (bt) { if (!await ask('Ben je weer beter? De directie krijgt een melding en je ziekmelding stopt vandaag.', 'Ik ben weer beter')) return; try { await store.sickRecover(bt.dataset.mbetter); toast('Fijn dat je weer beter bent!'); rerender(); } catch (x) { toast(errMsg(x), 'error'); } return; }
+    if (ev.target.closest('[data-mlang]')) return setLang(LANG === 'en' ? 'nl' : 'en');
+    if (ev.target.closest('[data-mnood]')) return noodDialog();
+    if (ev.target.closest('[data-mprofile]')) return profileDialog();
+    if (ev.target.closest('[data-mphones]')) return phonesDialog();
+    if (ev.target.closest('[data-mout]')) return signOut();
+  };
+}
+// Nieuws: alle mededelingen van het prikbord op één plek (ook wat je al gelezen hebt)
+async function viewNieuws(el) {
+  const html = await boardHTML('all').catch(() => '');
+  el.innerHTML = `
+    <div class="page-head"><div><button type="button" class="backlink" data-nwback>‹ Terug</button><h1>Nieuws</h1></div></div>
+    <div class="mlean">${html || '<div class="card empty">Er zijn nog geen mededelingen.</div>'}</div>`;
+  const boardClick = bindBoard(el);
+  el.onclick = async ev => { if (ev.target.closest('[data-nwback]')) return go('meer'); await boardClick(ev); };
 }
 /* (oud) Meer als lade — niet meer in gebruik */
 function moreSheet() {
@@ -4191,6 +4248,14 @@ async function viewMine(el, mode) {
   const repCard = repMine ? `<section class="homesec"><div class="hs-head"><h2>Dagrapport</h2></div><button type="button" class="card lhome" data-drepnew="${bdM}"><span><strong>${ico('file')}${repMine.r ? 'Dagrapport ingevuld ✓' : 'Hoe ging de dienst?'}</strong><small>${repMine.r ? 'Tik om aan te passen' : 'Vul na de dienst het dagrapport in voor de directie'}</small></span><span class="chev">›</span></button></section>` : '';
   const sickHide = sickNow && !(await store.openEntries().catch(() => [])).some(e => e.employee_id === S.me.id);   // ziek gemeld: geen inklokknop (wel uitklokken als je nog ingeklokt staat)
   const clockOff = lean;   // medewerker: de klok staat onder Klokken
+  // tijdens je dienst (vanaf een half uur ervoor) of zolang je ingeklokt staat: één regel die naar Klokken wijst
+  let klokStrip = '';
+  if (lean && !sickNow) {
+    const inNow = (await store.openEntries().catch(() => [])).some(e => e.employee_id === S.me.id);
+    const w = todayShift ? shiftWindow(todayShift) : null, soon = w && nowMs >= w[0] - 30 * 60e3 && nowMs < w[1];
+    if (inNow) klokStrip = `<button type="button" class="klokstrip on" data-goto="klokken"><span class="ks-dot"></span><span class="ks-t">Je bent ingeklokt</span><span class="ks-go">Naar Klokken ›</span></button>`;
+    else if (soon) klokStrip = `<button type="button" class="klokstrip" data-goto="klokken"><span class="ks-dot"></span><span class="ks-t">${nowMs < w[0] ? 'Je dienst begint om' : 'Je dienst is begonnen om'} ${hm(todayShift.start_time)}</span><span class="ks-go">Inklokken ›</span></button>`;
+  }
   const nextHTML = !lean || !next ? '' : `<div class="nextcard tapable" data-sdet="${next.id}" role="button" tabindex="0"><small>Volgende dienst</small><strong>${esc(fmtLong(next.date).replace(/^./, c => c.toUpperCase()))}</strong><span class="nc-time">${hm(next.start_time)} – ${hm(next.end_time)}<em>${fmtH(shiftHours(next))}</em></span>${next.position || withWho(next).length ? `<span class="nc-sub">${esc(next.position || '')}${next.position && withWho(next).length ? ' · ' : ''}${withWho(next).length ? `met ${esc(withWho(next).slice(0, 3).join(', '))}${withWho(next).length > 3 ? ' e.a.' : ''}` : ''}</span>` : ''}</div>`;
   const [clockHTML, boardH, rulesH, boardNew] = await Promise.all([sel || sickHide || clockOff ? '' : clockHero(todayShift, { mates: todayShift ? withWho(todayShift) : [], next: nextAfter }), boardHTML('rest').catch(() => ''), sel ? '' : rulesBannerHTML(), sel ? '' : boardHTML('unread').catch(() => '')]);
   const srow = (x, withDate) => `<li class="srow k-${shiftKind(x)} tapable" data-sdet="${x.id}" role="button" tabindex="0" aria-label="Dienst ${esc(fmtLong(x.date))} ${hm(x.start_time)}–${hm(x.end_time)} bekijken">${withDate ? `<span class="sdate ${x.date === today ? 'istoday' : ''}"><small>${x.date === today ? 'vandaag' : DAG[dayIdx(parse(x.date))]}</small><b>${parse(x.date).getDate()}</b></span>` : ''}<span class="sbar"></span><span class="sinfo"><strong>${esc(shiftKindLabel(x))}${x.position ? ` <span class="muted">· ${esc(x.position)}</span>` : ''}</strong><small>${hm(x.start_time)} – ${hm(x.end_time)}${withWho(x).length ? ` · met ${esc(withWho(x).slice(0, 3).join(', '))}${withWho(x).length > 3 ? ' e.a.' : ''}` : ''}</small></span><span class="shrs">${fmtH(shiftHours(x))}${withDate && shiftWindow(x)[0] > new Date() ? (swapOf(x.id) ? '<small class="swp">ruil loopt</small>' : `<button type="button" class="linkbtn swl" data-swap="${x.id}">Ruilen</button>`) : ''}</span></li>`;
@@ -4299,9 +4364,9 @@ async function viewMine(el, mode) {
   if (lean || klok) el.innerHTML = lean ? `
     ${segTabs('mijn')}
     ${sickNow ? `<div class="sickbanner"><div><strong>${ico('therm')}Je bent ziek gemeld</strong><span>sinds ${esc(fmtLong(sickNow.start_date))}. Beterschap! Tik op de knop zodra je weer kunt werken.</span></div><button class="btn primary" data-better="${sickNow.id}">Ik ben weer beter</button></div>` : ''}
-    <div class="mlean">${boardNew || ''}${nextHTML}${rosterHTML}${rulesH}${boardH}</div>` : `
+    <div class="mlean">${klokStrip}${boardNew || ''}${nextHTML}${rosterHTML}${rulesH}${boardH}</div>` : `
     <div class="page-head"><div><h1>Klokken</h1></div></div>
-    <div class="klokstaff">${sickHide ? '<div class="card pad"><p class="hint" style="margin:0">Je bent ziek gemeld. Inklokken kan weer zodra je beter bent gemeld.</p></div>' : clockHTML}
+    <div class="klokstaff">${sickHide ? `<div class="sickbanner"><div><strong>${ico('therm')}Je bent ziek gemeld</strong><span>sinds ${esc(fmtLong(sickNow.start_date))}. Inklokken kan weer zodra je beter bent gemeld.</span></div><button class="btn primary" data-better="${sickNow.id}">Ik ben weer beter</button></div>` : clockHTML}
     ${listsTop}${teamHTML}${repCard}
     <button type="button" class="card lhome" data-gohours><span><strong>${ico('clock')}Mijn uren</strong><small>Per week, met je kloktijden en wat is goedgekeurd</small></span><span class="chev">›</span></button></div>`;
   else el.innerHTML = `
@@ -6624,6 +6689,8 @@ const EN = {
   'Hoe we werken bij Lilou': 'How we work at Lilou', 'Het rooster van iedereen': "Everyone's schedule", 'Wanneer je kunt werken': 'When you can work',
   'Menu, lunch, bites en wijn': 'Menu, lunch, bites and wine', 'Gewerkt en goedgekeurd': 'Worked and approved', 'Ziek melden': 'Report sick', 'Je melding gaat naar de directie': 'Your report goes to management', 'Vrij vragen en je verlofsaldo': 'Ask for time off and your leave balance', 'Vrij vragen': 'Ask for time off',
   'Per week, met je kloktijden en wat is goedgekeurd': 'Per week, with your clock times and what is approved',
+  'Snel naar': 'Quick links', 'Aanvragen en saldo': 'Requests and balance', 'Gewerkte uren': 'Hours worked', 'Direct doorgeven': 'Report right away', 'Beter melden': 'Report better', 'Je bent ziek gemeld': 'You are reported sick',
+  'Informatie': 'Information', 'Nieuws': 'News', 'Er zijn nog geen mededelingen.': 'There are no announcements yet.', 'Je bent ingeklokt': 'You are clocked in', 'Naar Klokken ›': 'Go to Clocking ›', 'Inklokken ›': 'Clock in ›',
   'Mijn': 'Mine', 'Open': 'Open', 'Kaarten': 'Menus', 'Volgende dienst': 'Next shift', 'Mijn verzoeken': 'My requests', 'Nieuw verzoek': 'New request',
   'Vakantie, een vrije dag of een paar uur': 'Holiday, a day off or a few hours', 'Dienst aanbieden': 'Offer a shift', 'Ruilen met een collega of je dienst overdragen': 'Swap with a colleague or hand over your shift',
   'Je bent ziek gemeld. Inklokken kan weer zodra je beter bent gemeld.': 'You are reported sick. You can clock in again once you are reported better.',
@@ -6809,6 +6876,7 @@ const EN_RX = [
   [/^(.+) · met ([A-ZÀ-Ý].*)$/, (m, a, b) => `${tr1(a) ?? a} · with ${b.replace(/ en /g, ' and ')}`], [/^· nu geklokt: (.*)$/, '· clocked now: $1'],
   [/^Gepland was (.*)$/, 'Scheduled: $1'], [/^Je dienst vandaag: (.*)$/, 'Your shift today: $1'], [/^Volgende: (.*)$/, m => 'Next: ' + m.slice(10).replace(/^vandaag\b/, 'today').replace('morgen', 'tomorrow').replace('avonddienst', 'evening shift').replace('dagdienst', 'day shift')],
   [/^wk (\d+) · (.*)$/, (m, n, d) => `wk ${n} · ${enDate(d)}`], [/^(.*) · wk (\d+)$/, (m, d, n) => `${enDate(d)} · wk ${n}`], [/^Week (\d+)$/, 'Week $1'], [/^(\d+) – (\d+) (\w+) (\d{4})$/, (m, a, b, mo, y) => `${a} – ${b} ${EN_MON[mo] || mo} ${y}`],
+  [/^Je dienst begint om (\d\d:\d\d)$/, 'Your shift starts at $1'], [/^Je dienst is begonnen om (\d\d:\d\d)$/, 'Your shift started at $1'], [/^Mededelingen van (.*)$/, 'Announcements from $1'], [/^Werken bij (.*)$/, 'Working at $1'], [/^sinds (.*)\. Inklokken kan weer zodra je beter bent gemeld\.$/, (m, d) => 'since ' + enDate(d) + '. You can clock in again once you are reported better.'],
   [/^uiterlijk (.*)$/, (m, d) => 'by ' + enDate(d)], [/^Doorgeven uiterlijk (.*)$/, (m, d) => 'Submit by ' + enDate(d)], [/^met ([A-ZÀ-Ý].*)$/, (m, b) => 'with ' + b.replace(/ en /g, ' and ')], [/^Bijgewerkt (.*)$/, (m, d) => 'Updated ' + enDate(d)], [/^✓ (\d+) van (\d+) dagen doorgegeven$/, '✓ $1 of $2 days submitted'],
   [/^Beschikbaar vanaf (.*)$/, (m, d) => 'Available from ' + enDate(d)], [/^Beschikbaar tot (.*)$/, (m, d) => 'Available until ' + enDate(d)], [/^(Maandag|Dinsdag|Woensdag|Donderdag|Vrijdag|Zaterdag|Zondag) beschikbaar$/, (m, d) => enDate(d) + ' available'],
   [/^Opmerking (Maandag|Dinsdag|Woensdag|Donderdag|Vrijdag|Zaterdag|Zondag)$/, (m, d) => 'Note ' + enDate(d)], [/^(\d+) pers · (.*)$/, (m, n, h) => `${n} ${n === '1' ? 'person' : 'people'} · ${tr1(h) ?? h}`],

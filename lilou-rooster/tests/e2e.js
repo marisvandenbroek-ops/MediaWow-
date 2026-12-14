@@ -1557,6 +1557,10 @@ async function test(name, fn) {
     // Meer: verlof, mijn uren en ziek melden
     await p.click('[data-more]'); await p.waitForSelector('#view [data-msick]');
     assert.ok(await p.$('#view [data-mgo=aanvragen]') && await p.$('#view [data-mgo=mijnuren]') && await p.$('#view [data-mphones]') && await p.$('#view [data-mrules]'), 'Meer mist verlof, uren, telefoonlijst of afspraken');
+    assert.strictEqual((await p.$$('#view .mtiles .mtile')).length, 4, 'Meer: geen vier tegels bij Snel naar');
+    assert.ok(await p.$('.tab[data-tab=mijn] [data-count]'), 'teller ontbreekt op Rooster in de menubalk');
+    await p.click('#view [data-mgo=nieuws]'); await p.waitForSelector('#view h1:has-text("Nieuws")'); assert.ok(await p.$('#view .board, #view .card.empty'), 'Nieuws is leeg');
+    await p.click('#view [data-nwback]'); await p.waitForSelector('#view .mtiles');
     await p.click('[data-tab=klokken]'); await p.waitForSelector('#view [data-gohours]');
     await p.click('#view [data-gohours]'); await p.waitForSelector('#view h1:has-text("Mijn uren")');
     // Open: teller, eigen verzoeken (ook verlof) en de plusknop
@@ -1857,6 +1861,31 @@ async function test(name, fn) {
     await p.evaluate(() => localStorage.setItem('lilou-lang', 'en')); await p.reload(); await p.waitForSelector('.dhome .rrow'); await p.waitForTimeout(400);
     const rowEn = await p.$eval('.dhome .rrow:has-text("Sanne") .rstat', el => el.textContent.trim());
     assert.strictEqual(rowEn, 'sick', 'ziek niet vertaald: ' + rowEn);
+    await ctx.close();
+  });
+  await test('medewerker: tijdens de dienst wijst Mijn met één regel naar Klokken; ziek gemeld: beter melden bij Klokken en Meer (ook in het Engels)', async () => {
+    const ctx = await browser.newContext({ viewport: { width: 390, height: 844 } }); const p = watch(await ctx.newPage());
+    await fresh(p, '#personeel'); await login(p, 'Sanne');
+    const h = new Date().getHours(); if (h < 2 || h > 21) { await ctx.close(); return; }   // rond middernacht past de testdienst niet op één dag
+    await setDemoDb(p, `const e = db.employees.find(x => x.name.startsWith('Sanne')); const t = new Date().toLocaleDateString('sv-SE'); const pad = n => String(n).padStart(2, '0'); const hh = new Date().getHours();
+      db.shifts = db.shifts.filter(s => !(s.employee_id === e.id && s.date === t)); db.entries = db.entries.filter(x => x.employee_id !== e.id || x.clock_out);
+      db.requests = db.requests.filter(r => !(r.employee_id === e.id && r.type === 'ziek'));
+      db.shifts.push({ id: 'ks1', employee_id: e.id, date: t, start_time: pad(hh - 1) + ':00', end_time: pad(hh + 2) + ':00', break_minutes: 0, position: e.position, note: '', published: true });`);
+    await p.reload(); await p.waitForSelector('.klokstrip'); await p.evaluate(() => document.querySelectorAll('dialog[open]').forEach(d => d.close()));
+    assert.ok(/Je dienst is begonnen om/.test(await p.textContent('.klokstrip')) && !(await p.$('#view [data-clock]')), 'regel naar Klokken klopt niet');
+    await p.click('.klokstrip'); await p.waitForSelector('#view [data-clock=in]'); assert.ok(await p.$('.tab[data-tab=klokken].active'), 'niet op Klokken');
+    // ziek melden via Meer: daarna staat er Beter melden, en bij Klokken de knop Ik ben weer beter
+    await p.click('[data-more]'); await p.click('#view [data-msick]'); await p.waitForSelector('dialog [name=open_end]'); await p.click('dialog button[value=save]'); await p.waitForSelector('.sickbanner');
+    assert.ok(!(await p.$('.klokstrip')), 'ziek gemeld: regel naar Klokken staat er nog');
+    await p.click('[data-tab=klokken]'); await p.waitForSelector('#view .sickbanner [data-better]'); assert.ok(!(await p.$('#view [data-clock=in]')), 'ziek gemeld maar inklokken kan');
+    await p.evaluate(() => localStorage.setItem('lilou-lang', 'en')); await p.reload(); await p.waitForSelector('.sickbanner'); await p.waitForTimeout(300); await p.evaluate(() => document.querySelectorAll('dialog[open]').forEach(d => d.close()));
+    await p.click('[data-more]'); await p.waitForSelector('#view [data-mbetter]'); await p.waitForTimeout(300);
+    const en = await p.$eval('#view', e => e.innerText);
+    assert.ok(/Quick links/i.test(en) && /Report better/.test(en) && /News/.test(en) && /Working at/i.test(en) && !/Snel naar|Beter melden|Nieuws|Werken bij|Aanvragen en saldo/.test(en), 'Meer niet vertaald: ' + en.replace(/\s+/g, ' ').slice(0, 400));
+    assert.ok(!(await p.$('#view [data-msick]')), 'Ziek melden staat er nog terwijl je ziek gemeld bent');
+    await p.click('#view [data-mbetter]'); await p.click('dialog[open] button[value=save]'); await p.waitForSelector('#view [data-msick]');
+    const { db } = await demoDb(p); const e = db.employees.find(x => x.name.startsWith('Sanne'));
+    assert.ok(db.requests.filter(r => r.employee_id === e.id && r.type === 'ziek').every(r => r.recovered_at), 'niet beter gemeld');
     await ctx.close();
   });
   await test('tekstkaart: directie vervangt of verwijdert de pdf in de app, de tekst blijft staan (ook in het Engels)', async () => {
