@@ -1,4 +1,6 @@
-# Vragen voor Maris (14 dec 2026, beantwoorden in de volgende sessie)
+# Vragen voor Maris
+
+> 15 dec: vraag 1–9 beantwoord, zie "Wie is Maris" in RICHTLIJNEN-POSTS.md. Nog open: 10–24, plus: mag de Belastingdienst-baan openbaar? Mag je dochter genoemd of in beeld? Mag AI-automatisering een onderwerp zijn? (14 dec 2026, beantwoorden in de volgende sessie)
 
 Antwoord per nummer, kort mag. Het korte antwoord gaat telkens in RICHTLIJNEN-POSTS.md.
 

@@ -50,6 +50,22 @@ Stel een vraag die je in twee seconden beantwoordt:
 - Facebook: "privébericht" in plaats van DM, geen "(link in bio)".
 - Geen posts over Claude/AI. Eerst laten zien aan Maris, pas na goedkeuring inplannen.
 
+## Wie is Maris (eigen antwoorden, 15 dec 2026)
+- **Herkomst:** 11 jaar educatie manager bij L’Oréal. Toen kwam corona en ging ze online trainingen geven. De online wereld greep haar, en ze ging in haar vrije tijd websites bouwen. Zo is MediaWow begonnen.
+- **Twijfel:** "Kan ik dit wel, in die grote mannenwereld?" Ze vond iedereen beter dan zichzelf. Ze haat sales: ze wil gewoon dat mensen van haar horen, haar leuk vinden en haar werk waarderen. Daarom **verkoopt de content niet hard**; mensen moeten haar leren kennen.
+- **Trots:** ze heeft haar werk zo slim geautomatiseerd dat ze veel grotere klussen aankan.
+- **Ergernis (stelling-materiaal):** iedereen bouwt nu websites met AI. Tekst én design worden 13 in een dozijn, en de foto's zijn zichtbaar nep. MediaWow = echt, op maat, echte foto's.
+- **Leven:** dochter van 4. Daarnaast teamleider bij de Belastingdienst. Alles combineren is niet altijd makkelijk. Of dit openbaar mag: nog navragen.
+- **Wat klanten zeggen vóór:** "Ik weet niet waar ik moet beginnen." "Mannen begrijpen me niet." "Mijn website werd totaal niet wat ik wilde." Ze voelen zich onbegrepen.
+- **Wat klanten zeggen na:** heel blij, zie de 13 Google-reviews (5,0). Quotes van de site:
+  - "Mariska is mijn go to persoon. Haar uitleg is altijd duidelijk, direct en weloverwogen." (Rody Roeleveld)
+  - "Ze wist mijn wensen precies te vertalen naar een perfect ingerichte website." (Luvely Beauty)
+  - "Een geweldige website gebouwd. Een must have voor m’n business." (Danielle Lek)
+- **Prijs (mag genoemd worden):** website op maat vanaf €2.995, of €165 p/m inclusief hosting en onderhoud. Website en domein staan op naam van de klant.
+- **Gratis cadeau dat al bestaat:** de **Gratis sneak preview** op mediawow.nl/website-tool. Je uploadt een logo en foto's en ziet binnen een minuut je eigen website. Ideaal voor een trefwoord-CTA ("Comment PREVIEW").
+- **Doelgroep op Instagram:** vrouwen die ondernemen (salon, beauty, coach, creatief) + horeca. Bouwbedrijven horen niet op dit Instagram. Uitzondering: vrouwen die een zaak runnen in een mannenwereld, want dat sluit aan op Maris' eigen verhaal.
+- **Kernboodschap:** *"Eindelijk iemand die je begrijpt."* Geen AI-template, geen mannenbureau dat over je heen praat. Eén vrouw die luistert, vertaalt en levert.
+
 ## Groeiplan naar 10.000 volgers (vanaf 2.224, 14 dec 2026)
 Voorbeeld-account: @milamarksonofficial (808K). Wat haar laat groeien (geanalyseerd 14 dec 2026):
 - **Volume:** 5–8 reels per dag. De meeste halen 2–8K views, maar af en toe schiet er één door (31K, 36K, 365K, 622K). Groei is een getallenspel.
