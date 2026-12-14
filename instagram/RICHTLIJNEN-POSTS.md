@@ -66,3 +66,34 @@ Vertaald naar MediaWow:
 5. **Collab-posts met echte klanten** (Mark Minkman, Lilou): de post verschijnt dan ook bij hún volgers.
 6. **Bio:** "Websites met wow voor vrouwen die ondernemen ✦ salons · horeca · coaches" + "Comment WOW voor je gratis website-check 👇" + één link.
 7. Elke week cijfers checken in Metricool: wat scoorde, meer daarvan.
+
+## Werkmethode per week (naar Mila Markson, aangepast voor MediaWow, 14 dec 2026)
+**1. Eerst spieken, dan maken.** Voor elke contentweek: kijk wat nu werkt in de niche (vidIQ outlier-zoeker, NL, laatste 3 maanden). Bewezen formats voor ons publiek:
+- **Website-review over je schouder** (@haicokaper, 827K views op TikTok): Maris voor een scherm-opname van een website en zegt wat er beter kan. Alleen met toestemming of bij eigen klanten (voor/na).
+- **Voor/na-onthulling** (@lecolook, kapper, 600K): eerst de oude site, dan de reveal van de nieuwe. Lilou, Mark Minkman en elke nieuwe klant.
+- **Waarschuwing met datum** (@jannekevanoorsouw, 395K views bij 2,9K volgers): "STOP MET … VANAF 2027". Grote tekst bovenin, Maris praat in de camera, eindigt met de oplossing.
+- **Prikkelende stelling uit de branche** (@doorzetters_podcast, 126K: "Een lege zaak ligt nooit aan de locatie"). Voor ons: "Een lege agenda ligt niet aan Instagram. Het ligt aan je website."
+- **Herkomstverhaal van een vrouwelijke ondernemer** (@eigenbaas.be, 176K): rock bottom → keerpunt → nu.
+Nederlandse webdesigners zelf scoren weinig op Instagram. De ruimte is er dus, en we lenen formats uit de buurniches (salon, horeca, ondernemen).
+
+**2. Eén idee → vijf stukken.** Elk idee wordt: (a) een korte reel van 6–8 s, (b) een talking-head- of review-reel, (c) een carrousel met de uitleg, (d) een story met poll of vraag, (e) een Facebook-post of nieuwsbrief-stukje. Niet steeds nieuwe ideeën bedenken, maar elk goed idee uitmelken.
+
+**3. Laat Instagram je vinden (zoekwoorden).** Instagram werkt als zoekmachine. Zet zoekwoorden in:
+- de **naamregel** van het profiel: "Maris | Webdesign & Branding";
+- de **eerste zin van de caption**;
+- de **tekst in beeld**;
+- de **alt-tekst**.
+Vaste woorden zijn: website laten maken · webdesigner · website salon / kapsalon / schoonheidssalon · website restaurant · website coach · branding ondernemer · logo laten maken · webdesign Rhenen / Veenendaal / Wageningen / Utrecht. Gebruik 3–5 hashtags, geen 30.
+
+**4. Proefreels voor niet-volgers.** Zet bij nieuwe reels in de Instagram-app **"Trial / Proefreel"** aan. Dat kan niet via Metricool: Maris plaatst die zelf, of Claude levert het bestand en de caption kant-en-klaar aan. Na **72 uur** stuurt Maris een screenshot van de inzichten:
+- weergaven;
+- gemiddelde kijktijd of % uitgekeken;
+- shares;
+- opgeslagen;
+- nieuwe volgers.
+
+**5. Verdubbelen op winnaars.** De norm is nu ±750 views per reel. Een proefreel met **≥1.500 views** of opvallend veel shares of saves is een winnaar:
+- deel hem met alle volgers;
+- maak binnen een week **3 varianten**: dezelfde hook met een ander beeld, hetzelfde onderwerp met een andere hook, en een vervolg ("deel 2");
+- zet hem bovenaan het profiel als hij blijft lopen.
+Verliezers worden niet opnieuw geprobeerd. Wél noteren waarom ze faalden (hook? lengte? onderwerp?).
