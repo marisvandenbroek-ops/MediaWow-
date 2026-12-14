@@ -12,3 +12,4 @@ De app heeft een taalknop (NL/EN). Elke nieuwe of gewijzigde tekst in de app moe
 - Versie ophogen in `sw.js` (`PREFIX + 'vNNN'`) en `index.html` (`?v=NNN`).
 - Database-wijzigingen: nieuw `supabase/updateNN.sql`, ook achteraan `supabase/schema.sql` toevoegen, test in `tests/db/test.sql`.
 - Tests: `node tests/e2e.js`, `node tests/i18n.js` en `tests/db/run.sh` moeten slagen voordat er een zip komt.
+- Kijkcontrole: maak vóór elke zip een schermfoto van elk gewijzigd scherm, op de telefoon (390 breed) én op de computer (1440 breed), als medewerker én als directie, en bekijk ze zelf. Let op: staat alles op dezelfde lijn, staan icoontjes in het midden, verspringt er niets tussen schermen, staat er niets over elkaar. De tests zien dit niet; zonder deze controle geen zip.
