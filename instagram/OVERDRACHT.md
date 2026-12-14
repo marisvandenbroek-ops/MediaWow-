@@ -5,6 +5,8 @@ Links hieronder wijzen naar commit `81ead0a`, zodat ze niet veranderen.
 Voor Metricool gebruik je de **raw**-variant van een link: vervang `github.com/…/blob/` door `raw.githubusercontent.com/…/`
 (voorbeeld: https://raw.githubusercontent.com/marisvandenbroek-ops/MediaWow-/81ead0a728ccb686de7f17e0241600d9f3ac033e/instagram/editorial/out/p1-1.jpg).
 
+> **Lees eerst `instagram/RICHTLIJNEN-POSTS.md`** (regels voor hooks, reacties, shares en reels, gebaseerd op de cijfers van nov/dec 2026).
+
 ## 1. Overzicht
 
 - **Feed-preview (12 tegels, rasterweergave zoals op Instagram):** [feed-nieuw.jpg](https://github.com/marisvandenbroek-ops/MediaWow-/blob/81ead0a728ccb686de7f17e0241600d9f3ac033e/instagram/editorial/feed-nieuw.jpg)
