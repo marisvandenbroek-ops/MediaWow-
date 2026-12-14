@@ -1841,6 +1841,42 @@ async function test(name, fn) {
     assert.ok(/Zo vertel je hem: test 2/.test(await p.$eval('dialog.menulist .ml-body', e => e.innerText)), 'kaarttekst is vertaald of verdwenen');
     await ctx.close();
   });
+  await test('tekstkaart: directie vervangt of verwijdert de pdf in de app, de tekst blijft staan (ook in het Engels)', async () => {
+    const ctx = await browser.newContext({ viewport: { width: 1360, height: 900 }, locale: 'nl-NL', timezoneId: 'Europe/Amsterdam' }); const p = watch(await ctx.newPage());
+    await fresh(p, '#kaarten'); await login(p, 'Mark');
+    await setDemoDb(p, `db.menuCards = db.menuCards || []; db.menuCards.push({ id: 'kaas2', title: 'Kaasplateau', sort: 9, file_path: 'static:kaarten/Lilou-kaasplateau-team.pdf', file_name: 'Lilou-kaasplateau-team.pdf', file_type: 'application/pdf', show_pdf: true,
+      items: [1, 2, 3].map(n => ({ group: 'Kaasplateau', section: 'De kazen', sub: '', name: n + ' Kaas ' + n, tag: '', lines: ['Zo vertel je hem: test ' + n], price: '', allergens: 'Melk' })) });`);
+    await p.reload(); await p.waitForSelector('[data-kedit=kaas2]'); await p.evaluate(() => document.querySelectorAll('dialog[open]').forEach(d => d.close()));
+    // pdf vervangen: de tekst blijft
+    await p.click('[data-kedit=kaas2]'); await p.waitForSelector('dialog[open] [data-pdfdel]');
+    assert.ok(/De tekst in de app blijft staan/.test(await p.textContent('dialog[open]')), 'uitleg ontbreekt');
+    await p.setInputFiles('dialog[open] [name=file]', path.join(ROOT, 'kaarten', 'Lilou-bites-app.pdf')); await p.click('dialog[open] button[value=save]');
+    await p.waitForSelector('.toast:has-text("Kaart bijgewerkt")');
+    let c = (await demoDb(p)).db.menuCards.find(x => x.id === 'kaas2');
+    assert.ok(c.items.length === 3 && c.show_pdf && !c.file_path.startsWith('static:') && c.file_name === 'Lilou-bites-app.pdf', 'pdf niet vervangen of tekst weg: ' + JSON.stringify([c.items && c.items.length, c.show_pdf, c.file_path, c.file_name]));
+    await p.click('.kcard:has-text("Kaasplateau") [data-kopen]'); await p.waitForSelector('dialog.menulist[open] [data-mlpdf]');
+    assert.ok(/Zo vertel je hem: test 2/.test(await p.$eval('dialog.menulist .ml-body', e => e.innerText)), 'tekst weg na vervangen');
+    await p.click('dialog.menulist [data-mlpdf]'); await p.waitForSelector('dialog.viewer[open]:not(.menulist) canvas.viewer-page', { timeout: 15000 });
+    await p.evaluate(() => document.querySelectorAll('dialog[open]').forEach(d => d.close()));
+    // pdf verwijderen (in het Engels): de knop onder de tekst is weg, de tekst blijft
+    await p.evaluate(() => localStorage.setItem('lilou-lang', 'en')); await p.reload(); await p.waitForSelector('[data-kedit=kaas2]'); await p.evaluate(() => document.querySelectorAll('dialog[open]').forEach(d => d.close()));
+    await p.click('[data-kedit=kaas2]'); await p.waitForSelector('dialog[open] [data-pdfdel]'); await p.waitForTimeout(300);
+    const en = await p.$eval('dialog[open]', e => e.innerText);
+    assert.ok(/Remove pdf/.test(en) && /The text in the app stays/.test(en) && !/blijft staan|Nieuwe pdf|verwijderen/.test(en), 'venster niet vertaald: ' + en.replace(/\s+/g, ' ').slice(0, 300));
+    await p.click('dialog[open] [data-pdfdel]'); await p.click('dialog[open]:has-text("Remove the pdf under this card?") button[value=save]');
+    await p.waitForSelector('.toast:has-text("Pdf removed")');
+    c = (await demoDb(p)).db.menuCards.find(x => x.id === 'kaas2');
+    assert.ok(c.items.length === 3 && c.file_path === '', 'pdf niet verwijderd of tekst weg');
+    await p.click('.kcard:has-text("Kaasplateau") [data-kopen]'); await p.waitForSelector('dialog.menulist[open] .ml-item');
+    assert.ok(!(await p.$('dialog.menulist [data-mlpdf]')), 'pdf-knop staat er nog');
+    assert.ok(/Zo vertel je hem: test 2/.test(await p.$eval('dialog.menulist .ml-body', e => e.innerText)), 'tekst weg na verwijderen');
+    await p.evaluate(() => document.querySelectorAll('dialog[open]').forEach(d => d.close()));
+    // daarna kan er weer een pdf bij
+    await p.click('[data-kedit=kaas2]'); await p.waitForSelector('dialog[open] [name=file]'); assert.ok(!(await p.$('dialog[open] [data-pdfdel]')), 'verwijderknop zonder pdf');
+    await p.setInputFiles('dialog[open] [name=file]', path.join(ROOT, 'kaarten', 'Lilou-bites-app.pdf')); await p.click('dialog[open] button[value=save]'); await p.waitForSelector('.toast:has-text("Menu updated")');
+    c = (await demoDb(p)).db.menuCards.find(x => x.id === 'kaas2'); assert.ok(c.file_path && c.items.length === 3, 'pdf niet opnieuw toegevoegd');
+    await ctx.close();
+  });
   await test('overuren goedgekeurd: te vroeg inklokken telt niet, laat uitklokken naar beneden op het halve uur', async () => {
     const ctx = await browser.newContext({ viewport: { width: 1360, height: 900 }, locale: 'nl-NL', timezoneId: 'Europe/Amsterdam' }); const p = watch(await ctx.newPage());
     await fresh(p, '#klokken'); await login(p, 'Mark');

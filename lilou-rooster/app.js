@@ -1011,6 +1011,7 @@ async function supabaseStore() {
     async saveMenuCard(c) {
       const row = { title: c.title, file_path: c.file_path, file_name: c.file_name, file_type: c.file_type, updated_at: new Date().toISOString(), updated_by: S.me.id };
       if ('items' in c) row.items = c.items;   // eigen gerechtenlijst (null = weer uit de pdf lezen)
+      if ('show_pdf' in c) row.show_pdf = !!c.show_pdf;
       if (c.allergensReset) row.allergens = c.allergens;   // nieuw bestand: allergenen opnieuw laten controleren
       if (c.id) ok(await sb.from('menu_cards').update(row).eq('id', c.id));
       else ok(await sb.from('menu_cards').insert({ ...row, sort: c.sort ?? 0 }));
@@ -1952,6 +1953,35 @@ async function viewKaarten(el) {
 }
 function menuCardDialog(c = {}) {
   const isNew = !c.id;
+  // tekstkaart (tekst in de app met de pdf eronder): de pdf vervangen of weghalen zonder dat de tekst vervalt
+  if (!isNew && c.show_pdf && Array.isArray(c.items) && c.items.length) return openDialog('Kaart bijwerken', `
+    <label class="field">Naam<input name="title" maxlength="60" required value="${esc(c.title || '')}"></label>
+    <label class="field">${c.file_path ? 'Nieuwe pdf (laat leeg om de pdf te houden)' : 'Pdf toevoegen (mag leeg blijven)'}<input type="file" name="file" accept="application/pdf"></label>
+    <p class="hint" style="margin:0">${c.file_path ? `Nu: <span data-noi18n>${esc(c.file_name || 'pdf')}</span>. ` : 'Er staat nu geen pdf onder deze kaart. '}De tekst in de app blijft staan. Maximaal 10 MB.</p>
+    <div class="dlg-foot">${c.file_path ? '<button type="button" class="btn dangerline" data-pdfdel>Pdf verwijderen</button>' : ''}<button type="button" class="btn" data-close>Annuleren</button><button class="btn primary" value="save">Opslaan</button></div>`, {
+    onReady(dlg) {
+      const b = $('[data-pdfdel]', dlg); if (b) b.onclick = async () => {
+        if (!await ask('De pdf onder deze kaart verwijderen? De tekst in de app blijft staan.', 'Verwijderen')) return;
+        try {
+          await store.saveMenuCard({ id: c.id, title: c.title, file_path: '', file_name: null, file_type: 'application/pdf', show_pdf: true });
+          if (c.file_path && !c.file_path.startsWith('static:') && store.deleteAttachment) store.deleteAttachment(c.file_path).catch(() => {});
+          delete _menuCache[c.file_path]; dlg.close(); toast('Pdf verwijderd'); rerender();
+        } catch (x) { toast(errMsg(x), 'error'); }
+      };
+    },
+    async onSubmit(fd) {
+      const title = String(fd.get('title') || '').trim(); if (!title) throw new Error('Geef de kaart een naam.');
+      const file = fd.get('file'); const rec = { id: c.id, title, file_path: c.file_path, file_name: c.file_name, file_type: c.file_type || 'application/pdf', show_pdf: true };
+      if (file && file.size) {
+        if (!/^application\/pdf/.test(file.type || '')) throw new Error('Kies een pdf.');
+        const up = await store.uploadAttachment(file);
+        Object.assign(rec, { file_path: up.path, file_name: up.name, file_type: up.type });
+        await store.saveMenuCard(rec);
+        if (c.file_path && !c.file_path.startsWith('static:') && store.deleteAttachment) store.deleteAttachment(c.file_path).catch(() => {});
+      } else await store.saveMenuCard(rec);
+      delete _menuCache[c.file_path]; toast('Kaart bijgewerkt'); rerender();
+    },
+  });
   openDialog(isNew ? 'Kaart toevoegen' : 'Kaart bijwerken', `
     <label class="field">Naam<input name="title" maxlength="60" required value="${esc(c.title || '')}" placeholder="bv. Menukaart, Wijnkaart, Bites, Kerstmenu"></label>
     <label class="field">${isNew ? 'Bestand (pdf of foto)' : 'Nieuw bestand (laat leeg om alleen de naam te wijzigen)'}<input type="file" name="file" accept="application/pdf,image/*" ${isNew ? 'required' : ''}></label>
@@ -6593,6 +6623,9 @@ const EN = {
   'Mijn': 'Mine', 'Open': 'Open', 'Kaarten': 'Menus', 'Volgende dienst': 'Next shift', 'Mijn verzoeken': 'My requests', 'Nieuw verzoek': 'New request',
   'Vakantie, een vrije dag of een paar uur': 'Holiday, a day off or a few hours', 'Dienst aanbieden': 'Offer a shift', 'Ruilen met een collega of je dienst overdragen': 'Swap with a colleague or hand over your shift',
   'Je bent ziek gemeld. Inklokken kan weer zodra je beter bent gemeld.': 'You are reported sick. You can clock in again once you are reported better.',
+  'Nieuwe pdf (laat leeg om de pdf te houden)': 'New pdf (leave empty to keep the pdf)', 'Pdf toevoegen (mag leeg blijven)': 'Add a pdf (may stay empty)', 'Nu:': 'Now:', '. De tekst in de app blijft staan. Maximaal 10 MB.': '. The text in the app stays. Maximum 10 MB.',
+  'Er staat nu geen pdf onder deze kaart. De tekst in de app blijft staan. Maximaal 10 MB.': 'There is no pdf under this card now. The text in the app stays. Maximum 10 MB.', 'Pdf verwijderen': 'Remove pdf', 'Pdf verwijderd': 'Pdf removed', 'Kies een pdf.': 'Choose a pdf.',
+  'De pdf onder deze kaart verwijderen? De tekst in de app blijft staan.': 'Remove the pdf under this card? The text in the app stays.',
   'Snel even kijken wat er op de kaart staat': "Quick look at what's on the menu", 'Bediening': 'Floor', 'Keuken': 'Kitchen', 'Bar': 'Bar', 'Afwas': 'Dishwashing',
   'Shiftleader': 'Shift leader', 'Directie': 'Management', 'directie': 'management',
   // startscherm
