@@ -1869,6 +1869,7 @@ async function test(name, fn) {
     await p.click('[data-more]'); await p.click('#view [data-mgo=training]'); await p.waitForSelector('#view h1:has-text("Training")');
     assert.strictEqual((await p.$$('#view [data-trdoc]')).length, 6, 'geen zes documenten bij Training');
     assert.ok(/15 vragen/.test(await p.textContent('#view [data-trquiz]')), 'quiztegel klopt niet');
+    assert.strictEqual(await p.getAttribute('#view [data-trchef]', 'href'), 'https://lilou-ede.nl/teamquiz', 'link naar de Lilou-quiz ontbreekt');
     // een document opent als pdf in de app
     await p.click('#view [data-trdoc=huiswijnen]'); await p.waitForSelector('dialog[open] .viewer-body canvas', { timeout: 20000 }); await p.click('dialog[open] [data-vclose]');
     // quiz: alles goed beantwoorden behalve de laatste vraag
@@ -1890,7 +1891,7 @@ async function test(name, fn) {
     await p.evaluate(() => localStorage.setItem('lilou-lang', 'en')); await p.reload(); await p.waitForSelector('.segtabs'); await p.waitForTimeout(300); await p.evaluate(() => document.querySelectorAll('dialog[open]').forEach(d => d.close()));
     await p.click('[data-more]'); await p.click('#view [data-mgo=training]'); await p.waitForSelector('#view [data-trquiz]'); await p.waitForTimeout(300);
     let en = await p.$eval('#view', e => e.innerText);
-    assert.ok(/Start here/i.test(en) && /House wines quiz/.test(en) && /Best score: 14 of 15/.test(en) && /Complete wine guide/.test(en) && !/Begin hier|Wijnadvies|Alles bij|Beste score/i.test(en), 'Training niet vertaald: ' + en.replace(/\s+/g, ' ').slice(0, 300));
+    assert.ok(/Start here/i.test(en) && !/Wedstrijd|Oefen je kennis|meedoen kan/.test(en) && /House wines quiz/.test(en) && /Best score: 14 of 15/.test(en) && /Complete wine guide/.test(en) && !/Begin hier|Wijnadvies|Alles bij|Beste score/i.test(en), 'Training niet vertaald: ' + en.replace(/\s+/g, ' ').slice(0, 300));
     await p.click('#view [data-trquiz]'); await p.waitForSelector('#view .qq'); await p.waitForTimeout(200);
     for (const k of [0, 1, 3]) await p.click(`#view [data-qopt="${k}"]`);
     await p.click('#view [data-qcheck]'); await p.waitForSelector('#view .qres.bad'); await p.waitForTimeout(200);
