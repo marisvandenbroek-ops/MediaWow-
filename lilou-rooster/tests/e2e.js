@@ -1863,6 +1863,47 @@ async function test(name, fn) {
     assert.strictEqual(rowEn, 'sick', 'ziek niet vertaald: ' + rowEn);
     await ctx.close();
   });
+  await test('training: tegels onder Meer, pdf opent in de app, quiz telt de score (ook in het Engels en voor de directie)', async () => {
+    const ctx = await browser.newContext({ viewport: { width: 390, height: 844 } }); const p = watch(await ctx.newPage());
+    await fresh(p, '#personeel'); await login(p, 'Sanne'); await p.evaluate(() => document.querySelectorAll('dialog[open]').forEach(d => d.close()));
+    await p.click('[data-more]'); await p.click('#view [data-mgo=training]'); await p.waitForSelector('#view h1:has-text("Training")');
+    assert.strictEqual((await p.$$('#view [data-trdoc]')).length, 6, 'geen zes documenten bij Training');
+    assert.ok(/15 vragen/.test(await p.textContent('#view [data-trquiz]')), 'quiztegel klopt niet');
+    // een document opent als pdf in de app
+    await p.click('#view [data-trdoc=huiswijnen]'); await p.waitForSelector('dialog[open] .viewer-body canvas', { timeout: 20000 }); await p.click('dialog[open] [data-vclose]');
+    // quiz: alles goed beantwoorden behalve de laatste vraag
+    const A = [[0, 1, 2], [4, 5, 6], [2], [0], [1], [2], [2], [0], [2], [1], [1], [0], [0, 4], [2], [0]];
+    await p.click('#view [data-trquiz]');
+    for (let i = 0; i < A.length; i++) {
+      await p.waitForSelector(`#view .qlabel:has-text("Vraag ${i + 1} van 15")`);
+      if (A[i].length > 1) { assert.ok(await p.$('#view [data-qcheck][disabled]'), 'Controleer kan al zonder keuze'); for (const k of A[i]) await p.click(`#view [data-qopt="${k}"]`); await p.click('#view [data-qcheck]'); }
+      else await p.click(`#view [data-qopt="${A[i][0]}"]`);
+      await p.waitForSelector('#view .qres');
+      const good = await p.$('#view .qres.ok');
+      assert.ok(i === 14 ? !good : good, 'vraag ' + (i + 1) + ' verkeerd beoordeeld');
+      if (i === 14) assert.ok(await p.$('#view [data-qopt="6"].ok') && await p.$('#view [data-qopt="0"].bad'), 'goede antwoord niet groen');
+      await p.click('#view [data-qnext]');
+    }
+    await p.waitForSelector('#view .qscore'); assert.ok(/14\s*\/\s*15/.test(await p.textContent('#view .qscore')) && /je kent de huiswijnen/.test(await p.textContent('#view .qend')), 'score klopt niet');
+    await p.click('#view [data-qstop]'); await p.waitForSelector('#view [data-trquiz]:has-text("Beste score: 14 van 15")');
+    // Engels: vragen, antwoorden en knoppen
+    await p.evaluate(() => localStorage.setItem('lilou-lang', 'en')); await p.reload(); await p.waitForSelector('.segtabs'); await p.waitForTimeout(300); await p.evaluate(() => document.querySelectorAll('dialog[open]').forEach(d => d.close()));
+    await p.click('[data-more]'); await p.click('#view [data-mgo=training]'); await p.waitForSelector('#view [data-trquiz]'); await p.waitForTimeout(300);
+    let en = await p.$eval('#view', e => e.innerText);
+    assert.ok(/Start here/i.test(en) && /House wines quiz/.test(en) && /Best score: 14 of 15/.test(en) && /Complete wine guide/.test(en) && !/Begin hier|Wijnadvies|Alles bij|Beste score/i.test(en), 'Training niet vertaald: ' + en.replace(/\s+/g, ' ').slice(0, 300));
+    await p.click('#view [data-trquiz]'); await p.waitForSelector('#view .qq'); await p.waitForTimeout(200);
+    for (const k of [0, 1, 3]) await p.click(`#view [data-qopt="${k}"]`);
+    await p.click('#view [data-qcheck]'); await p.waitForSelector('#view .qres.bad'); await p.waitForTimeout(200);
+    en = await p.$eval('#view', e => e.innerText);
+    assert.ok(/Question 1 of 15/i.test(en) && /Tap our three white house wines/.test(en) && /Not correct\. The right answer is green\./.test(en) && /Next/.test(en) && !/Vraag|Niet goed|Volgende|Stoppen/.test(en), 'quiz niet vertaald: ' + en.replace(/\s+/g, ' ').slice(0, 300));
+    await ctx.close();
+    // directie en shiftleader vinden Training ook onder Meer
+    const c2 = await browser.newContext({ viewport: { width: 390, height: 844 } }); const m = watch(await c2.newPage());
+    await fresh(m, '#personeel'); await login(m, 'Eva'); await m.evaluate(() => document.querySelectorAll('dialog[open]').forEach(d => d.close()));
+    await m.click('[data-more]'); await m.click('#view [data-mgo=training]'); await m.waitForSelector('#view [data-trquiz]');
+    await m.click('#view [data-trback]'); await m.waitForSelector('#view [data-mgo=training]');
+    await c2.close();
+  });
   await test('medewerker: tijdens de dienst wijst Mijn met één regel naar Klokken; ziek gemeld: beter melden bij Klokken en Meer (ook in het Engels)', async () => {
     const ctx = await browser.newContext({ viewport: { width: 390, height: 844 } }); const p = watch(await ctx.newPage());
     await fresh(p, '#personeel'); await login(p, 'Sanne');

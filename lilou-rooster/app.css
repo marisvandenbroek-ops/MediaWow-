@@ -2506,3 +2506,21 @@ main:has(.fab) { padding-bottom: 96px; }
 @media not (prefers-color-scheme: dark) { :root:not([data-theme="dark"]) .seg button.on { background: #fff; color: #912508; box-shadow: 0 1px 3px rgba(28, 28, 30, .14); } :root:not([data-theme="dark"]) .seg { background: #ececea; border-color: transparent; } }
 :root[data-theme="light"] .seg button.on { background: #fff; color: #912508; box-shadow: 0 1px 3px rgba(28, 28, 30, .14); }
 :root[data-theme="light"] .seg { background: #ececea; border-color: transparent; }
+
+/* Training: quiz */
+.quiz { padding: 18px 16px; max-width: 640px; }
+.quiz .qlabel { margin: 0 0 8px; font-size: 13px; letter-spacing: .06em; text-transform: uppercase; color: var(--muted); font-weight: 600; }
+.quiz .qbar { height: 6px; border-radius: 3px; background: var(--line); overflow: hidden; margin-bottom: 16px; }
+.quiz .qbar span { display: block; height: 100%; background: var(--accent); border-radius: 3px; }
+.quiz .qq { font-size: 18px; font-weight: 600; line-height: 1.35; margin: 0 0 14px; }
+.quiz .qopts { display: grid; gap: 8px; }
+.qopt { text-align: left; padding: 13px 14px; min-height: 48px; border: 1.5px solid var(--line); border-radius: 12px; background: var(--surface); color: var(--text); font: inherit; font-size: 15.5px; cursor: pointer; }
+.qopt.sel { border-color: var(--accent); background: color-mix(in srgb, var(--accent) 8%, var(--surface)); font-weight: 600; }
+.qopt.ok { border-color: #2e8b57; background: color-mix(in srgb, #2e8b57 14%, var(--surface)); font-weight: 600; opacity: 1; }
+.qopt.bad { border-color: #c0392b; background: color-mix(in srgb, #c0392b 12%, var(--surface)); text-decoration: line-through; opacity: 1; }
+.qopt:disabled { cursor: default; }
+.quiz .qres { margin: 14px 0 0; font-weight: 700; }
+.quiz .qres.ok { color: #2e8b57; } .quiz .qres.bad { color: #c0392b; }
+.quiz .qnote { margin: 6px 0 0; color: var(--muted); }
+.quiz .qbtns { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 16px; }
+.quiz .qscore { font-size: 44px; margin: 0 0 8px; line-height: 1; } .quiz .qscore strong { color: var(--accent); }
