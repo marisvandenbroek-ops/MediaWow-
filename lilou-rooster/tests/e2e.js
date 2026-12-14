@@ -1841,6 +1841,24 @@ async function test(name, fn) {
     assert.ok(/Zo vertel je hem: test 2/.test(await p.$eval('dialog.menulist .ml-body', e => e.innerText)), 'kaarttekst is vertaald of verdwenen');
     await ctx.close();
   });
+  await test('overzicht: wie ziek is gemeld staat als ziek bij het rooster van vandaag, niet als niet ingeklokt (ook in het Engels)', async () => {
+    const ctx = await browser.newContext({ viewport: { width: 1360, height: 900 }, locale: 'nl-NL', timezoneId: 'Europe/Amsterdam' }); const p = watch(await ctx.newPage());
+    await fresh(p, '#directie'); await login(p, 'Mark');
+    // dienst die een uur geleden begon (rond middernacht slaat de test dit over)
+    const h = new Date().getHours(); if (h < 2 || h > 21) { await ctx.close(); return; }
+    await setDemoDb(p, `const e = db.employees.find(x => x.name.startsWith('Sanne')); const t = new Date().toLocaleDateString('sv-SE'); const pad = n => String(n).padStart(2, '0'); const hh = new Date().getHours();
+      db.shifts = db.shifts.filter(s => !(s.employee_id === e.id && s.date === t)); db.entries = db.entries.filter(x => x.employee_id !== e.id || x.clock_out);
+      db.shifts.push({ id: 'zk1', employee_id: e.id, date: t, start_time: pad(hh - 1) + ':00', end_time: pad(hh + 2) + ':00', break_minutes: 0, position: e.position, note: '', published: true });
+      db.requests.push({ id: 'zk-r', employee_id: e.id, type: 'ziek', start_date: t, end_date: t, open_end: true, status: 'approved', note: '', created_at: new Date().toISOString() });`);
+    await p.reload(); await p.waitForSelector('.dhome .rrow'); await p.evaluate(() => document.querySelectorAll('dialog[open]').forEach(d => d.close()));
+    const row = await p.$eval('.dhome .rrow:has-text("Sanne")', el => el.textContent);
+    assert.ok(/ziek/.test(row) && !/niet ingeklokt/.test(row), 'zieke staat als niet ingeklokt: ' + row);
+    assert.ok(!/Nog niet ingeklokt:[^<]*Sanne/.test(await p.textContent('.dhome')), 'zieke staat bij Aandacht');
+    await p.evaluate(() => localStorage.setItem('lilou-lang', 'en')); await p.reload(); await p.waitForSelector('.dhome .rrow'); await p.waitForTimeout(400);
+    const rowEn = await p.$eval('.dhome .rrow:has-text("Sanne") .rstat', el => el.textContent.trim());
+    assert.strictEqual(rowEn, 'sick', 'ziek niet vertaald: ' + rowEn);
+    await ctx.close();
+  });
   await test('tekstkaart: directie vervangt of verwijdert de pdf in de app, de tekst blijft staan (ook in het Engels)', async () => {
     const ctx = await browser.newContext({ viewport: { width: 1360, height: 900 }, locale: 'nl-NL', timezoneId: 'Europe/Amsterdam' }); const p = watch(await ctx.newPage());
     await fresh(p, '#kaarten'); await login(p, 'Mark');

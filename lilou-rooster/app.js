@@ -2116,6 +2116,7 @@ async function viewWeek(el, editable) {
         let st, cls;
         if (en && !en.clock_out) { st = en.on_break ? `pauze · binnen sinds ${tHM(en.clock_in)}` : `binnen sinds ${tHM(en.clock_in)}`; cls = en.on_break ? 'warn' : 'ok'; }
         else if (en && en.clock_out) { st = `uitgeklokt ${tHM(en.clock_out)}`; cls = ''; }
+        else if (sh && awayWhy(reqs, sh)) { st = awayWhy(reqs, sh); cls = 'warn'; }
         else if (sh && hm(sh.start_time) < nowHM) { st = `nog niet ingeklokt (dienst ${hm(sh.start_time)})`; cls = 'bad'; }
         else { st = sh ? `begint ${hm(sh.start_time)}` : ''; cls = ''; }
         return `<li><strong>${esc(nm(id))}</strong><span class="pill ${cls}">${esc(st)}</span></li>`;
@@ -3311,6 +3312,7 @@ async function viewDashboard(el) {
   const tmrShifts = ahead.filter(x => x.date === tmr && x.employee_id && x.published);
   const stOf = x => { const w = shiftWindow(x), o = inNow.find(e => e.employee_id === x.employee_id);
     if (o) return '<span class="rstat in">ingeklokt</span>';
+    const aw = awayWhy(reqs, x); if (aw) return `<span class="rstat away">${aw}</span>`;   // ziek of vrij: niet 'niet ingeklokt'
     if (w[1] <= now) return '<span class="rstat done">klaar</span>';
     if (w[0] <= now) return now - w[0] > 10 * 60e3 ? '<span class="rstat late">niet ingeklokt</span>' : '<span class="rstat">begint nu</span>';
     return ''; };
@@ -4496,6 +4498,8 @@ function cutShift(s, lvs) {
 // staat iemand tijdens deze dienst ziek of met (aangevraagd/goedgekeurd) verlof?
 const awayDuring = (reqs, x) => (reqs || []).some(r => r.employee_id === x.employee_id && ['vakantie', 'vrij', 'onbeschikbaar', 'ziek'].includes(r.type)
   && (r.status === 'approved' || (r.type === 'ziek' && r.status !== 'rejected')) && r.start_date <= x.date && (r.end_date >= x.date || (r.type === 'ziek' && r.open_end && !r.recovered_at)) && lvHits(r, x.start_time, x.end_time));
+// waarom iemand er tijdens een dienst niet is: 'ziek' of 'vrij' (leeg = gewoon verwacht)
+const awayWhy = (reqs, x) => !awayDuring(reqs, x) ? '' : awayDuring((reqs || []).filter(r => r.type === 'ziek'), x) ? 'ziek' : 'vrij';
 // Afdelingen in het rooster: elke dienst hoort bij een afdeling; 'Shiftleader' en directie zijn rollen, geen afdeling
 const AFD_COL = { Keuken: '#e2a634', Bediening: '#3b7dd8', Bar: '#8a63c9', Afwas: '#5F6B78' };
 const AFD_TINT = { Keuken: '#fbf1da', Bediening: '#e4eefb', Bar: '#efe8f9', Afwas: '#ECEEF1' };
