@@ -2537,3 +2537,17 @@ main:has(.fab) { padding-bottom: 96px; }
   .mlean, .klokstaff { margin-inline: 0; max-width: 920px; }
 }
 @media (min-width: 900px) { .dhome > .hlinks { display: flex; } }
+
+/* Kijkronde v175 */
+/* tabjes: elk tabje zo breed als zijn tekst nodig heeft, zodat Beschikbaar niet tegen de rand staat */
+.segtabs button { flex: 1 1 auto; padding-inline: 8px; }
+/* Beschikbaar: lucht tussen het overzicht en de titel eronder */
+.avhome { margin-bottom: 20px; }
+/* Mijn uren: de gewerkte tijd blijft rechts staan, ook als de regel afbreekt */
+.mhrow.hascorr .mhh { margin-left: auto; }
+/* telefoon: ruimte onderaan, zodat de plusknop nooit over het laatste blok staat */
+@media (max-width: 760px) { #view:has(.fab) { padding-bottom: 96px; } }
+/* tegels: iets meer ruimte voor de tekst op smalle telefoons */
+@media (max-width: 760px) { .mtile { gap: 10px; padding-inline: 10px; } .mtile small { font-size: 12px; } }
+/* Beschikbaar op de computer: tijdvak breed genoeg, ook als de computer tijden met AM/PM toont */
+@media (min-width: 761px) { .avvt input { width: 132px; } }

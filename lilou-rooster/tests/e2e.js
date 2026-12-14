@@ -1923,7 +1923,7 @@ async function test(name, fn) {
     await p.evaluate(() => localStorage.setItem('lilou-lang', 'en')); await p.reload(); await p.waitForSelector('.sickbanner'); await p.waitForTimeout(300); await p.evaluate(() => document.querySelectorAll('dialog[open]').forEach(d => d.close()));
     await p.click('[data-more]'); await p.waitForSelector('#view [data-mbetter]'); await p.waitForTimeout(300);
     const en = await p.$eval('#view', e => e.innerText);
-    assert.ok(/Quick links/i.test(en) && /Report better/.test(en) && /News/.test(en) && /Working at/i.test(en) && !/Snel naar|Beter melden|Nieuws|Werken bij|Aanvragen en saldo/.test(en), 'Meer niet vertaald: ' + en.replace(/\s+/g, ' ').slice(0, 400));
+    assert.ok(/Quick links/i.test(en) && /Report better/.test(en) && /News/.test(en) && /Working at/i.test(en) && !/Snel naar|Beter melden|Nieuws|Werken bij|Vrij vragen|Bellen of appen/.test(en), 'Meer niet vertaald: ' + en.replace(/\s+/g, ' ').slice(0, 400));
     assert.ok(!(await p.$('#view [data-msick]')), 'Ziek melden staat er nog terwijl je ziek gemeld bent');
     await p.click('#view [data-mbetter]'); await p.click('dialog[open] button[value=save]'); await p.waitForSelector('#view [data-msick]');
     const { db } = await demoDb(p); const e = db.employees.find(x => x.name.startsWith('Sanne'));
