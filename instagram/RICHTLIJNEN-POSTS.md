@@ -49,3 +49,20 @@ Stel een vraag die je in twee seconden beantwoordt:
 - Beeld: rustig editorial (zie OVERDRACHT.md §1). Professioneel en "wow", nooit truttig of druk.
 - Facebook: "privébericht" in plaats van DM, geen "(link in bio)".
 - Geen posts over Claude/AI. Eerst laten zien aan Maris, pas na goedkeuring inplannen.
+
+## Groeiplan naar 10.000 volgers (vanaf 2.224, 14 dec 2026)
+Voorbeeld-account: @milamarksonofficial (808K). Wat haar laat groeien (geanalyseerd 14 dec 2026):
+- **Volume:** 5–8 reels per dag. De meeste halen 2–8K views, maar af en toe schiet er één door (31K, 36K, 365K, 622K). Groei is een getallenspel.
+- **Format:** korte reels van **6–8 seconden**: zij in beeld (b-roll) met één grote hook-tekst erover. De echte waarde (stappenplan, prompts) staat in de **caption**.
+- **Trefwoord-CTA met cadeau:** "Comment PROMPTS / CLASS / BLUEPRINT" → automatisch een DM met een gratis training of lijst. Daardoor honderden reacties (337 op de prompts-reel). Het werkt omdat er écht iets waardevols terugkomt, automatisch.
+- **Herkomstverhaal:** haar grootste hits zijn haar eigen verhaal ("van nanny naar miljonair", 622K) en het inhaken op nieuws dat bij haar verhaal past (de nanny van Nicky Hilton, 365K).
+- **Bio:** wie ze is + transformatie + één link ("Clone my IG income business 👇").
+
+Vertaald naar MediaWow:
+1. **Elke dag 1–2 korte reels (6–8 s):** Maris-b-roll (laptop, koffie, moodboard, website scrollen op telefoon) + één hook in beeld, waarde in de caption. Maris filmt één keer per maand een batch van 20+ clips; Claude maakt er de reels van.
+2. **Gratis cadeau + trefwoord:** bijvoorbeeld "Comment WOW → de 10-punten website-check" (pdf), automatisch verstuurd via ManyChat (of vergelijkbaar). "TIPS" zonder cadeau werkt niet.
+3. **Maris' eigen verhaal** als terugkerende pijler (waarom ze MediaWow begon, wat ze ervoor deed, waar ze voor staat).
+4. **Inhaken op actueel nieuws** dat raakt aan ondernemen, Instagram, websites of vrouwen die ondernemen, binnen 24 uur.
+5. **Collab-posts met echte klanten** (Mark Minkman, Lilou): de post verschijnt dan ook bij hún volgers.
+6. **Bio:** "Websites met wow voor vrouwen die ondernemen ✦ salons · horeca · coaches" + "Comment WOW voor je gratis website-check 👇" + één link.
+7. Elke week cijfers checken in Metricool: wat scoorde, meer daarvan.
