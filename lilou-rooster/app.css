@@ -2527,3 +2527,6 @@ main:has(.fab) { padding-bottom: 96px; }
 
 .mtile.mchef { width: 100%; text-decoration: none; border-color: var(--accent); }
 .mtile.mchef .chev { margin-left: auto; color: var(--muted); }
+
+/* Team: het rondje met initialen krijgt de kleur van de afdeling (keuken geel, bediening blauw) */
+.mshift.v2:not(.open) .mav { background: var(--c); }
