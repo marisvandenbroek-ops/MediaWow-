@@ -2530,3 +2530,10 @@ main:has(.fab) { padding-bottom: 96px; }
 
 /* Team: het rondje met initialen krijgt de kleur van de afdeling (keuken geel, bediening blauw) */
 .mshift.v2:not(.open) .mav { background: var(--c); }
+
+/* Computer: alles begint op dezelfde lijn links; de tabjes zijn op elk scherm even breed en staan op dezelfde plek */
+@media (min-width: 761px) {
+  .segtabs { width: 100%; max-width: 480px !important; margin-inline: 0 !important; }
+  .mlean, .klokstaff { margin-inline: 0; max-width: 920px; }
+}
+@media (min-width: 900px) { .dhome > .hlinks { display: flex; } }
