@@ -56,7 +56,7 @@ Stel een vraag die je in twee seconden beantwoordt:
 - **Waarom ze begon:** geen vlucht bij L’Oréal weg. Ze wílde websites maken. Door corona moest iedereen online, en zij wilde mensen daarbij helpen.
 - **Eerste klant:** haar ouders, met hun winkel (die er inmiddels niet meer is).
 - **Twijfel:** geen "klein voelen tussen mannen". Het was: "Zij hebben hier al jaren voor geleerd, ik begin net." Dat is de beginnerstwijfel, het gevoel van de zij-instromer. Ze haat sales: ze wil gewoon dat mensen van haar horen, haar leuk vinden en haar werk waarderen. Daarom **verkoopt de content niet hard**; mensen moeten haar leren kennen.
-- **LET OP: klanten via Mint.** Mariska werkt ook in opdracht voor Mint. Die klanten **mogen nooit** op haar socials, ook niet anoniem in beeld. Alleen eigen MediaWow-klanten tonen (Lilou mag: veel boekingen).
+- **LET OP: klanten via Mint.** Mariska werkt ook in opdracht voor Mint. Die klanten **mogen nooit** op haar socials, ook niet anoniem in beeld. Alleen eigen MediaWow-klanten tonen. **Eigen klanten (bevestigd 15 dec): Lilou (veel boekingen), Mark Minkman, Brasa, Atelier Blond.** Die mogen getoond en getagd worden.
 - **Trots:** ze heeft haar werk zo slim geautomatiseerd dat ze veel grotere klussen aankan.
 - **Ergernis (stelling-materiaal):** iedereen bouwt nu websites met AI. Tekst én design worden 13 in een dozijn, en de foto's zijn zichtbaar nep. MediaWow = echt, op maat, echte foto's.
 - **Leven:** mama van een dochter van 4. Ze mag genoemd worden ("mijn dochter", niet bij naam), maar **nooit in beeld**. Beeld dat werkt: de laptop open terwijl zij al slaapt. **De Belastingdienst nooit noemen.**
