@@ -52,7 +52,11 @@ Stel een vraag die je in twee seconden beantwoordt:
 
 ## Wie is Maris (eigen antwoorden, 15 dec 2026)
 - **Herkomst:** 11 jaar educatie manager bij L’Oréal. Toen kwam corona en ging ze online trainingen geven. De online wereld greep haar, en ze ging in haar vrije tijd websites bouwen. Zo is MediaWow begonnen.
-- **Twijfel:** "Kan ik dit wel, in die grote mannenwereld?" Ze vond iedereen beter dan zichzelf. Ze haat sales: ze wil gewoon dat mensen van haar horen, haar leuk vinden en haar werk waarderen. Daarom **verkoopt de content niet hard**; mensen moeten haar leren kennen.
+- **Naam op socials: Mariska** (niet Maris).
+- **Waarom ze begon:** geen vlucht bij L’Oréal weg. Ze wílde websites maken. Door corona moest iedereen online, en zij wilde mensen daarbij helpen.
+- **Eerste klant:** haar ouders, met hun winkel (die er inmiddels niet meer is).
+- **Twijfel:** geen "klein voelen tussen mannen". Het was: "Zij hebben hier al jaren voor geleerd, ik begin net." Dat is de beginnerstwijfel, het gevoel van de zij-instromer. Ze haat sales: ze wil gewoon dat mensen van haar horen, haar leuk vinden en haar werk waarderen. Daarom **verkoopt de content niet hard**; mensen moeten haar leren kennen.
+- **LET OP: klanten via Mint.** Mariska werkt ook in opdracht voor Mint. Die klanten **mogen nooit** op haar socials, ook niet anoniem in beeld. Alleen eigen MediaWow-klanten tonen (Lilou mag: veel boekingen).
 - **Trots:** ze heeft haar werk zo slim geautomatiseerd dat ze veel grotere klussen aankan.
 - **Ergernis (stelling-materiaal):** iedereen bouwt nu websites met AI. Tekst én design worden 13 in een dozijn, en de foto's zijn zichtbaar nep. MediaWow = echt, op maat, echte foto's.
 - **Leven:** dochter van 4. Daarnaast teamleider bij de Belastingdienst. Alles combineren is niet altijd makkelijk. Of dit openbaar mag: nog navragen.
