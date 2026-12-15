@@ -93,7 +93,14 @@ Bij Mark Minkman en Lilou "live"; Lilou is "by Mark Minkman", dus die posts kunn
 - Geen posts over Claude/AI.
 - Alleen pushen naar `claude/kind-bohr-8rki97`.
 
-## Lilou scroll-ervaring (15 dec 2026)
+## Lilou editorial scroll-site (15 dec 2026, versie 2, vervangt de donkere demo)
+- Link: https://claude.ai/artifact/11RJjFA5etWx5qd1xEccmh — code in `website/lilou-editorial/`.
+- Naar Elivado-voorbeeld: licht ivoor studiobeeld, één doorlopend shot dat met scrollen opbouwt: cloche gaat eraf → wijn wordt ingeschonken → daglicht wordt kaarslicht. Grote serif koppen links/rechts, daarna editorial blok (amuse + private dining) en roestrode reserveer-footer.
+- Beelden: echt Lilou-gerecht (tartaarhapjes uit hun eigen footage), keyframes + 3 clips van 6 s gemaakt in Runway. 181 frames, 6 MB totaal, getest op desktop en iPhone-formaat.
+- Runway-taken: clips 08f5e409…, bb16541a…, 87344760…; ~1100 credits gebruikt, ~3900 over.
+- Volgende stap: reel met laptop-mockup + hook ("Wat als je restaurant al proeft vóór de eerste hap?", Comment WOW). Eerst akkoord Mariska + toestemming Lilou voor publicatie/portfolio.
+
+## Lilou scroll-ervaring (15 dec 2026) — AFGEKEURD, alleen ter referentie
 - Demo: `website/lilou-scroll/index.html`, met sprites in `website/lilou-scroll/sp/` (12 frames per sheet, 4×3).
 - Privé-artifact: https://claude.ai/artifact/GSyWc6gHP7VCF9cYa1Wr7Y
 - Bronbeelden: de Dropbox-map van Mariska met 13 staande clips van Lilou. Gebruikt: clip 1 (zaal), 4 (tafel), 3 (wijnmuur), 10 (afwerking), 8 (gerecht).
