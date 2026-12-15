@@ -48,9 +48,9 @@ Stel een vraag die je in twee seconden beantwoordt:
 - Nederlands, warm, direct, voor vrouwelijke ondernemers ("business babes"): salons, horeca, coaches.
 - Beeld: rustig editorial (zie OVERDRACHT.md §1). Professioneel en "wow", nooit truttig of druk.
 - Facebook: "privébericht" in plaats van DM, geen "(link in bio)".
-- Geen posts over Claude/AI. Eerst laten zien aan Maris, pas na goedkeuring inplannen.
+- Over Claude alleen het "wat", nooit het "hoe" (zie Wie is Mariska). Eerst laten zien aan Maris, pas na goedkeuring inplannen.
 
-## Wie is Maris (eigen antwoorden, 15 dec 2026)
+## Wie is Mariska (eigen antwoorden, 15 dec 2026)
 - **Herkomst:** 11 jaar educatie manager bij L’Oréal. Toen kwam corona en ging ze online trainingen geven. De online wereld greep haar, en ze ging in haar vrije tijd websites bouwen. Zo is MediaWow begonnen.
 - **Naam op socials: Mariska** (niet Maris).
 - **Waarom ze begon:** geen vlucht bij L’Oréal weg. Ze wílde websites maken. Door corona moest iedereen online, en zij wilde mensen daarbij helpen.
@@ -59,7 +59,10 @@ Stel een vraag die je in twee seconden beantwoordt:
 - **LET OP: klanten via Mint.** Mariska werkt ook in opdracht voor Mint. Die klanten **mogen nooit** op haar socials, ook niet anoniem in beeld. Alleen eigen MediaWow-klanten tonen (Lilou mag: veel boekingen).
 - **Trots:** ze heeft haar werk zo slim geautomatiseerd dat ze veel grotere klussen aankan.
 - **Ergernis (stelling-materiaal):** iedereen bouwt nu websites met AI. Tekst én design worden 13 in een dozijn, en de foto's zijn zichtbaar nep. MediaWow = echt, op maat, echte foto's.
-- **Leven:** dochter van 4. Daarnaast teamleider bij de Belastingdienst. Alles combineren is niet altijd makkelijk. Of dit openbaar mag: nog navragen.
+- **Leven:** mama van een dochter van 4. Ze mag genoemd worden ("mijn dochter", niet bij naam), maar **nooit in beeld**. Beeld dat werkt: de laptop open terwijl zij al slaapt. **De Belastingdienst nooit noemen.**
+- **Claude/AI:** Mariska mag vertellen dat ze slim werkt met Claude ("mijn collega die nooit slaapt"), maar **nooit uitleggen hoe**. Mensen niet wijzer maken dan nodig. Ontwerpen maakt ze zelf.
+- **Brutaal-niveau: 3 van 5.** Bijvoorbeeld "Je website kost je klanten." Wel prikkelend, niet beledigend.
+- Mariska durft in de camera te praten. Filmlijst: `instagram/FILMLIJST.md`.
 - **Wat klanten zeggen vóór:** "Ik weet niet waar ik moet beginnen." "Mannen begrijpen me niet." "Mijn website werd totaal niet wat ik wilde." Ze voelen zich onbegrepen.
 - **Wat klanten zeggen na:** heel blij, zie de 13 Google-reviews (5,0). Quotes van de site:
   - "Mariska is mijn go to persoon. Haar uitleg is altijd duidelijk, direct en weloverwogen." (Rody Roeleveld)
