@@ -92,3 +92,9 @@ Bij Mark Minkman en Lilou "live"; Lilou is "by Mark Minkman", dus die posts kunn
 - Echte klanten krijgen voorrang: Mark Minkman, Lilou.
 - Geen posts over Claude/AI.
 - Alleen pushen naar `claude/kind-bohr-8rki97`.
+
+## Lilou scroll-ervaring (15 dec 2026)
+- Demo: `website/lilou-scroll/index.html`, met sprites in `website/lilou-scroll/sp/` (12 frames per sheet, 4×3).
+- Privé-artifact: https://claude.ai/artifact/GSyWc6gHP7VCF9cYa1Wr7Y
+- Bronbeelden: de Dropbox-map van Mariska met 13 staande clips van Lilou. Gebruikt: clip 1 (zaal), 4 (tafel), 3 (wijnmuur), 10 (afwerking), 8 (gerecht).
+- Volgende stappen: feedback van Mariska, toestemming van Lilou, inbouwen op mediawow.nl/portfolio, en een reel van een schermopname met "Comment WOW".

@@ -1,0 +1,131 @@
+<!doctype html>
+<html lang="nl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Lilou scroll-ervaring</title>
+<meta name="claude:search" content="A scroll-driven restaurant website concept: as you scroll, real video footage of a French restaurant plays frame by frame, from the dining room to the table, the wine wall, the kitchen and the final dish, ending in a reservation button. Dark cinematic page with an elegant serif, like an Apple-style scroll story or a luxury brand microsite.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Bodoni+Moda:ital,opsz,wght@0,6..96,400;1,6..96,400&family=DM+Sans:wght@400;500&display=swap" rel="stylesheet">
+<style>
+:root{--rust:#912508;--sand:#efebe0;--paper:#fefdf8;--ink:#1a1410;--night:#0d0a08}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){--paper:#fefdf8}}
+:root[data-theme="dark"]{--paper:#fefdf8}
+*{box-sizing:border-box;margin:0;padding:0}
+html{background:var(--night)}
+body{background:var(--night);color:var(--paper);font-family:"DM Sans",system-ui,sans-serif;-webkit-font-smoothing:antialiased;overflow-x:hidden}
+.scene{position:relative;height:420vh}
+.stage{position:sticky;top:0;height:100vh;height:100svh;overflow:hidden;display:grid;place-items:center}
+canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
+.shade{position:absolute;inset:0;background:linear-gradient(180deg,rgba(13,10,8,.55) 0%,rgba(13,10,8,0) 30%,rgba(13,10,8,0) 55%,rgba(13,10,8,.8) 100%);pointer-events:none}
+.copy{position:absolute;left:24px;right:24px;bottom:9vh;max-width:560px;opacity:0;transform:translateY(24px);transition:opacity .9s ease,transform .9s ease}
+.copy.first{bottom:18vh}
+@media (min-width:900px){.copy.first{bottom:auto}}
+.copy.on{opacity:1;transform:none}
+.kicker{font-size:11px;letter-spacing:.28em;text-transform:uppercase;opacity:.8;margin-bottom:14px}
+h1,h2{font-family:"Bodoni Moda",serif;font-weight:400;line-height:.95;letter-spacing:-.01em}
+h1{font-size:clamp(72px,18vw,180px)}
+h2{font-size:clamp(40px,10vw,92px)}
+h1 i,h2 i{font-style:italic}
+.copy{text-shadow:0 2px 24px rgba(0,0,0,.45)}
+.copy p{margin-top:16px;font-size:16px;line-height:1.55;max-width:34ch;opacity:.9}
+.top{position:fixed;top:0;left:0;right:0;display:flex;justify-content:space-between;align-items:center;padding:20px 24px;z-index:5;font-size:11px;letter-spacing:.28em;text-transform:uppercase;mix-blend-mode:difference;color:#fff}
+.top b{font-family:"Bodoni Moda",serif;font-size:22px;letter-spacing:0;text-transform:none;font-weight:400}
+.hint{position:absolute;bottom:calc(22px + env(safe-area-inset-bottom,0px));left:0;right:0;text-align:center;font-size:10px;letter-spacing:.3em;text-transform:uppercase;opacity:.7}
+.hint:after{content:"";display:block;width:1px;height:34px;margin:10px auto 0;background:currentColor;animation:d 1.8s ease-in-out infinite}
+@keyframes d{0%{transform:scaleY(0);transform-origin:top}50%{transform:scaleY(1);transform-origin:top}51%{transform-origin:bottom}100%{transform:scaleY(0);transform-origin:bottom}}
+.bar{position:fixed;left:0;top:0;height:2px;background:var(--rust);z-index:6;width:0}
+.end{min-height:100vh;min-height:100svh;background:var(--sand);color:var(--ink);display:flex;flex-direction:column;justify-content:center;align-items:center;text-align:center;padding:80px 24px}
+.end h2{color:var(--rust)}
+.end p{margin:18px auto 0;max-width:36ch;line-height:1.6;color:#4a3f37}
+.btn{display:inline-block;margin-top:36px;padding:18px 34px;background:var(--rust);color:var(--paper);text-decoration:none;font-size:12px;letter-spacing:.24em;text-transform:uppercase;border-radius:999px;transition:transform .3s ease,background .3s}
+.btn:hover{transform:translateY(-2px);background:#7a1f06}
+.credit{margin-top:64px;font-size:10px;letter-spacing:.28em;text-transform:uppercase;color:#8a7d72}
+.load{position:fixed;inset:0;background:var(--night);display:grid;place-items:center;z-index:9;transition:opacity .8s}
+.load span{font-family:"Bodoni Moda",serif;font-size:42px;font-style:italic}
+.load.gone{opacity:0;pointer-events:none}
+/* Desktop: staand beeld als venster, tekst ernaast */
+@media (min-width:900px){
+ .stage{grid-template-columns:1fr 1fr;place-items:center}
+ canvas{position:relative;inset:auto;grid-column:2;height:86vh;width:auto;aspect-ratio:9/16;border-radius:4px;box-shadow:0 40px 120px rgba(0,0,0,.6)}
+ .shade{display:none}
+ .copy{position:relative;left:auto;right:auto;bottom:auto;grid-column:1;grid-row:1;justify-self:end;margin-right:6vw;max-width:440px}
+}
+</style>
+</head>
+<body>
+<div class="load" id="load"><span>Lilou.</span></div>
+<div class="bar" id="bar"></div>
+<header class="top"><b>Lilou</b><span>Restaurant · Ede</span></header>
+
+<section class="scene" data-dir="s1" data-n="84">
+ <div class="stage"><canvas></canvas><div class="shade"></div>
+  <div class="copy first" data-at="0"><div class="kicker">By Mark Minkman</div><h1>Lilou.</h1><p>Franse finesse in het Pomphuis. Kom binnen.</p></div>
+  <div class="hint">Scroll</div>
+ </div>
+</section>
+
+<section class="scene" data-dir="s2" data-n="78">
+ <div class="stage"><canvas></canvas><div class="shade"></div>
+  <div class="copy" data-at=".15"><div class="kicker">01 — De tafel</div><h2>Alles staat <i>klaar.</i></h2><p>Wit linnen, kaarslicht en een glas dat net is neergezet. Voor jou.</p></div>
+ </div>
+</section>
+
+<section class="scene" data-dir="s3" data-n="90">
+ <div class="stage"><canvas></canvas><div class="shade"></div>
+  <div class="copy" data-at=".15"><div class="kicker">02 — De wijn</div><h2>Uit de <i>muur</i> gekozen.</h2><p>Elke fles met een reden, elk glas met een verhaal.</p></div>
+ </div>
+</section>
+
+<section class="scene" data-dir="s4" data-n="90">
+ <div class="stage"><canvas></canvas><div class="shade"></div>
+  <div class="copy" data-at=".15"><div class="kicker">03 — De keuken</div><h2>Tot op de <i>millimeter.</i></h2><p>Elk hapje wordt afgemaakt alsof het het enige is.</p></div>
+ </div>
+</section>
+
+<section class="scene" data-dir="s5" data-n="103">
+ <div class="stage"><canvas></canvas><div class="shade"></div>
+  <div class="copy" data-at=".5"><div class="kicker">04 — Aan tafel</div><h2>C’est <i>tout.</i></h2></div>
+ </div>
+</section>
+
+<section class="end">
+ <div class="kicker" style="color:var(--rust)">Lilou · Ede</div>
+ <h2>Jouw tafel <i>wacht.</i></h2>
+ <p>Lunch, diner of private dining. Reserveer in een paar tikken.</p>
+ <a class="btn" href="https://lilou-ede.nl/" target="_blank" rel="noopener">Reserveer een tafel</a>
+ <div class="credit">Concept scroll-ervaring · MediaWow</div>
+</section>
+
+<script>
+const scenes=[...document.querySelectorAll('.scene')].map(sec=>{
+  const n=+sec.dataset.n, dir=sec.dataset.dir, cv=sec.querySelector('canvas');
+  const s={sec,cv,ctx:cv.getContext('2d'),n,imgs:new Array(n),copy:[...sec.querySelectorAll('.copy')],hint:sec.querySelector('.hint'),last:-1};
+  const sheets=Math.ceil(n/12);s.imgs=[];for(let k=0;k<sheets;k++){const im=new Image();im.decoding='async';im.src=`sp/${dir}-${k}.jpg`;s.imgs.push(im);}
+  return s;
+});
+function size(s){const r=s.cv.getBoundingClientRect(),d=Math.min(devicePixelRatio||1,2);s.cv.width=Math.round(r.width*d);s.cv.height=Math.round(r.height*d);s.last=-1;}
+const ok=im=>im&&im.complete&&im.naturalWidth;
+function nearest(s,i){for(let k=0;k<s.n;k++){for(const j of [i-k,i+k]){if(j<0||j>=s.n)continue;const im=s.imgs[Math.floor(j/12)];if(ok(im))return [im,j%12];}}return null;}
+function draw(s,i){const r=nearest(s,i);if(!r)return false;const [im,c]=r,fw=im.naturalWidth/4,fh=im.naturalHeight/3,sx=(c%4)*fw,sy=Math.floor(c/4)*fh;
+ const {width:W,height:H}=s.cv,ir=fw/fh,cr=W/H;let w,h;if(ir>cr){h=H;w=H*ir}else{w=W;h=W/ir}
+ s.ctx.drawImage(im,sx,sy,fw,fh,(W-w)/2,(H-h)/2,w,h);return r[1]===i%12&&Math.floor(i/12)===s.imgs.indexOf(im);}
+function tick(){
+ const vh=innerHeight;
+ for(const s of scenes){const r=s.sec.getBoundingClientRect();if(r.bottom<0||r.top>vh)continue;
+  const p=Math.min(1,Math.max(0,-r.top/(r.height-vh)));const i=Math.round(p*(s.n-1));
+  if(i!==s.last&&draw(s,i))s.last=i;
+  s.copy.forEach(c=>c.classList.toggle('on',p>=+c.dataset.at&&p<.97||(+c.dataset.at===0&&p<.6)));
+  if(s.hint)s.hint.style.opacity=p<.05?.7:0;}
+ const t=document.documentElement;document.getElementById('bar').style.width=(scrollY/(t.scrollHeight-vh)*100)+'%';
+ requestAnimationFrame(tick);
+}
+addEventListener('resize',()=>scenes.forEach(size));
+scenes.forEach(size);
+const first=scenes[0].imgs.slice(0,1);let done=0;
+first.forEach(im=>{const f=()=>{if(++done===first.length){document.getElementById('load').classList.add('gone')}};im.complete?f():(im.onload=im.onerror=f)});
+setTimeout(()=>document.getElementById('load').classList.add('gone'),4000);
+requestAnimationFrame(tick);
+</script>
+</body>
+</html>
