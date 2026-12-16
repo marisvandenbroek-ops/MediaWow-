@@ -111,6 +111,6 @@ Bij Mark Minkman en Lilou "live"; Lilou is "by Mark Minkman", dus die posts kunn
 - Reel (instagram/reels/lilou-scroll-reel.mp4): laptop recht van voren in donkere scène, restaurant NIET bij naam (logo in scherm vervangen door "Franse finesse."). Zie lilou-scroll-reel.md.
 
 ## Stand 16 dec
-- Restaurant-scroll-reel (naamloos, French disco, hook "Een website waar je trek van krijgt.") ingepland **16 dec 19:00** op IG + FB (Metricool uuid 8480136140977031921 / -9150013767145469400). De oude carrousel met restaurantnaam is daarmee vervangen.
+- Restaurant-scroll-reel (naamloos, French disco, hook "Een website waar je trek van krijgt.") ingepland **16 dec 13:05** (direct) op IG + FB (Metricool uuid 8480136140977031921 / -9150013767145469400). De oude carrousel met restaurantnaam is daarmee vervangen.
 - HUID-carrousel 17 dec staat op **concept**: opnieuw maken op reel-niveau, zonder Mariska-foto als afsluiter.
 - Concept-site: website/upload/restaurant.zip, Mariska zet hem zelf op mediawow.nl/restaurant (link voor WOW-DM's).
