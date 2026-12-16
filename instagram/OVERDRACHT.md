@@ -105,3 +105,7 @@ Bij Mark Minkman en Lilou "live"; Lilou is "by Mark Minkman", dus die posts kunn
 - Privé-artifact: https://claude.ai/artifact/GSyWc6gHP7VCF9cYa1Wr7Y
 - Bronbeelden: de Dropbox-map van Mariska met 13 staande clips van Lilou. Gebruikt: clip 1 (zaal), 4 (tafel), 3 (wijnmuur), 10 (afwerking), 8 (gerecht).
 - Volgende stappen: feedback van Mariska, toestemming van Lilou, inbouwen op mediawow.nl/portfolio, en een reel van een schermopname met "Comment WOW".
+
+### Update 16 dec 2026: cloche eruit, bord wordt opgemaakt
+- Mariska: cloche-onthulling lijkt te veel op Elivado (kaviaar onder cloche) en ze wil niet "jatten". Opening van de site vervangen: hand met pincet maakt het bord laag voor laag op (Runway 1149388e + 63d9843c, keyframes adf6d5bf leeg bord en 47e09611 alleen basisjes). Site heeft nu 241 frames; beat 01 heet "Laag voor laag."
+- Reel (instagram/reels/lilou-scroll-reel.mp4): laptop recht van voren in donkere scène, restaurant NIET bij naam (logo in scherm vervangen door "Franse finesse."). Zie lilou-scroll-reel.md.

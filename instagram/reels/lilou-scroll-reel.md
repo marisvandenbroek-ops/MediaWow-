@@ -1,10 +1,13 @@
-# Reel: Lilou scroll-website (concept, versie 3, 16 dec 2026)
+# Reel: restaurant scroll-website (concept, versie 4, 16 dec 2026)
 
 - Bestand: `lilou-scroll-reel.mp4` (1080x1920, 16 s, zonder geluid: voeg in de app trending audio toe, rustig/jazzy).
-- Look: Elivado-stijl, laptop recht van voren (op verzoek Mariska). Vooraanzicht gemaakt in Runway (task 7f986bc9-28e7-4532-9b39-15e5f6c89da6) op basis van haar donkere Canva-laptopfoto (INSTAGRAM - BRANDING MEDIAWOW, pagina 15). Versie 2 (schuin aanzicht) vond ze goed qua sfeer; de Lilou-site scrolt in het scherm, grote dunne serif onderin op donker verloop, footer WWW.MEDIAWOW.NL. Vorige versie (AI-laptop met restaurantachtergrond) afgekeurd.
+- **Restaurant niet bij naam noemen** (wens Mariska). In het laptopscherm is het Lilou-logo vervangen door "Franse finesse." en staat geen naam, plaats of adres.
+- **Geen cloche meer**: die leek te veel op Elivado (zij onthullen kaviaar onder een cloche). Nieuwe opening: het bord wordt laag voor laag opgemaakt door een hand met pincet (basis, tartaar, komkommer, bloem). Runway-clips 1149388e (basisjes) en 63d9843c (opbouw).
+- Look: Elivado-niveau maar eigen beeld. Laptop recht van voren, donkere scène met tijdschrift, notitieboeken en gespikkeld kopje (Runway 3f3b7fb0, gebaseerd op haar Canva-foto INSTAGRAM - BRANDING MEDIAWOW p.15). Grote dunne serif onderin op donker verloop, footer WWW.MEDIAWOW.NL.
 - In beeld: 1) hook, 2) "Je scrolt, en het gerecht komt tot leven.", 3) "Ook zo'n website voor jouw zaak?" + COMMENT WOW.
 - Cover: `lilou-scroll-reel-cover.jpg` (eerste frame met de hook).
 - Doelgroep: horeca. Format: showcase + trefwoord-CTA. Aanzetten als proefreel; na 72 uur inzichten bekijken.
+- Ook bruikbaar voor volgende cases (Mariska gaf akkoord): laptop op beige bank (Canva "Laptop Mockup of Fashion Clothing", p.2), iPad plat op wit bureau, iPad voor lichte muur.
 
 ## Hook (in beeld, 0–5 s)
 Wat als je restaurant al proeft vóór de eerste hap?
@@ -12,14 +15,14 @@ Wat als je restaurant al proeft vóór de eerste hap?
 ## Caption
 Een website voor je restaurant mag ook gewoon smaken naar meer. 🍷
 
-Voor Lilou in Ede maakte ik een scroll-concept: je scrolt, de cloche gaat eraf, de wijn wordt ingeschonken en het wordt avond. Nog vóór je reserveert, zit je eigenlijk al aan tafel.
+Voor een restaurant maakte ik dit scroll-concept: je scrolt en het bord wordt laag voor laag opgemaakt. Daarna wordt de wijn ingeschonken en wordt het avond. Nog vóór je reserveert, zit je eigenlijk al aan tafel.
 
 Dat is het verschil tussen je menukaart online zetten en gasten laten vóélen hoe een avond bij jou is.
 
 Wil je zelf scrollen? Comment WOW en ik stuur je de link.
 
-#websiterestaurant #horeca #webdesign #websitelatenmaken #ede
+#websiterestaurant #horeca #webdesign #websitelatenmaken #restaurantmarketing
 
 ## Vóór plaatsen
-1. Akkoord van Lilou (hun gerecht, logo en naam).
-2. Een deelbare link voor de WOW-DM: de pagina op mediawow.nl zetten of de artifact-link delen.
+1. Deelbare link voor de WOW-DM: let op, de huidige concept-site toont nog het Lilou-logo en "Het Pomphuis, Ede". Voor de DM een versie zonder naam maken als die niet genoemd mag worden.
+2. Akkoord van Lilou blijft netjes, omdat het gerecht op hun eigen gerecht is gebaseerd.
