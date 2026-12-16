@@ -120,3 +120,6 @@ Vaste woorden zijn: website laten maken · webdesigner · website salon / kapsal
 - maak binnen een week **3 varianten**: dezelfde hook met een ander beeld, hetzelfde onderwerp met een andere hook, en een vervolg ("deel 2");
 - zet hem bovenaan het profiel als hij blijft lopen.
 Verliezers worden niet opnieuw geprobeerd. Wél noteren waarom ze faalden (hook? lengte? onderwerp?).
+
+## Afsluitslide (16 dec)
+- Mariska wil **niet standaard zelf op de laatste slide/foto**. Afsluiter zonder haar foto, tenzij ze er zelf om vraagt.

@@ -109,3 +109,8 @@ Bij Mark Minkman en Lilou "live"; Lilou is "by Mark Minkman", dus die posts kunn
 ### Update 16 dec 2026: cloche eruit, bord wordt opgemaakt
 - Mariska: cloche-onthulling lijkt te veel op Elivado (kaviaar onder cloche) en ze wil niet "jatten". Opening van de site vervangen: hand met pincet maakt het bord laag voor laag op (Runway 1149388e + 63d9843c, keyframes adf6d5bf leeg bord en 47e09611 alleen basisjes). Site heeft nu 241 frames; beat 01 heet "Laag voor laag."
 - Reel (instagram/reels/lilou-scroll-reel.mp4): laptop recht van voren in donkere scène, restaurant NIET bij naam (logo in scherm vervangen door "Franse finesse."). Zie lilou-scroll-reel.md.
+
+## Stand 16 dec
+- Restaurant-scroll-reel (naamloos, French disco, hook "Een website waar je trek van krijgt.") ingepland **16 dec 19:00** op IG + FB (Metricool uuid 8480136140977031921 / -9150013767145469400). De oude carrousel met restaurantnaam is daarmee vervangen.
+- HUID-carrousel 17 dec staat op **concept**: opnieuw maken op reel-niveau, zonder Mariska-foto als afsluiter.
+- Concept-site: website/upload/restaurant.zip, Mariska zet hem zelf op mediawow.nl/restaurant (link voor WOW-DM's).
