@@ -132,7 +132,7 @@ figcaption{display:flex;justify-content:space-between;font:500 11px/1 var(--sans
 <body>
 <header class="hdr" id="hdr">
   <a href="#top" class="mark" aria-label="Lilou"></a>
-  <nav><a class="lnk" href="#keuken">Keuken</a><a class="lnk" href="#zaal">Private dining</a>
+  <nav><a class="lnk" href="#keuken">Keuken</a><a class="lnk" href="#kaviaar">Kaviaar</a>
     <a class="pill" href="https://lilou-ede.nl" target="_blank" rel="noopener">Reserveer</a></nav>
 </header>
 
@@ -172,7 +172,7 @@ figcaption{display:flex;justify-content:space-between;font:500 11px/1 var(--sans
     </div>
     <div class="beat final" data-from=".87" data-to="9">
       <h2>Jouw tafel.<br><i>Vanavond.</i></h2>
-      <p class="fx">Lunch, diner of private dining.</p>
+      <p class="fx">Lunch, diner of een avond met kaviaar.</p>
       <a class="pill fx" href="https://lilou-ede.nl" target="_blank" rel="noopener">Reserveer een tafel</a>
     </div>
 
@@ -185,15 +185,15 @@ figcaption{display:flex;justify-content:space-between;font:500 11px/1 var(--sans
     <div class="kick reveal">Lilou — by Mark Minkman</div>
     <p class="lead reveal">Franse finesse in het Pomphuis. <i>Geen haast,</i> geen poespas. Alleen eten dat klopt.</p>
     <div class="cols">
-      <figure class="a"><div class="ph"><img src="img/amuse.jpg" alt="Amuse van Lilou op een zwarte etagère"></div>
-        <figcaption><span>De keuken</span><span>01</span></figcaption></figure>
-      <figure class="b" id="zaal"><div class="ph"><img src="img/zaal.jpg" alt="De private dining zaal van Lilou met lange gedekte tafel"></div>
-        <figcaption><span>Private dining</span><span>02</span></figcaption></figure>
+      <figure class="a"><div class="ph"><img src="img/kaviaar-lepel.jpg" alt="Kaviaar op een parelmoeren lepeltje"></div>
+        <figcaption><span>Kaviaar</span><span>01</span></figcaption></figure>
+      <figure class="b" id="kaviaar"><div class="ph"><img src="img/kaviaar-tafel.jpg" alt="Blik kaviaar op ijs met blini's, crème fraîche en champagne bij kaarslicht"></div>
+        <figcaption><span>Aan tafel</span><span>02</span></figcaption></figure>
     </div>
     <div class="trio">
       <div class="reveal"><div class="n">01</div><h3>Lunch</h3><p>Even weg van de dag. Een paar mooie borden en een glas erbij.</p></div>
       <div class="reveal"><div class="n">02</div><h3>Diner</h3><p>Kaarslicht, Franse klassiekers en een wijnkaart om bij te blijven.</p></div>
-      <div class="reveal"><div class="n">03</div><h3>Private dining</h3><p>De hele zaal voor jou en je gasten. Wij regelen de rest.</p></div>
+      <div class="reveal"><div class="n">03</div><h3>Kaviaar</h3><p>Een blik op ijs, warme blini’s en een glas bubbels erbij.</p></div>
     </div>
   </div>
   <div class="marq" aria-hidden="true"><div class="track" id="marq"></div></div>
@@ -237,7 +237,7 @@ const beats=$$('.beat').map(b=>{const h=b.querySelector('h2');
   h.innerHTML=h.innerHTML.split(/<br\s*\/?>/i).map(l=>'<span class="ln"><span>'+l+'</span></span>').join('');
   return {el:b,from:+b.dataset.from,to:+b.dataset.to,lines:[...h.querySelectorAll('.ln>span')],fx:[...b.querySelectorAll('.fx')],R:b.classList.contains('R')}});
 const reveals=$$('.reveal'),figs=$$('figure').map(f=>({f,ph:f.querySelector('.ph'),img:f.querySelector('img')}));
-const words=['Lunch','<i>Diner</i>','Private dining','<i>Franse finesse</i>'];
+const words=['Lunch','<i>Diner</i>','Kaviaar','<i>Franse finesse</i>'];
 marq.innerHTML=(words.join('<b>—</b>')+'<b>—</b>').repeat(3);
 
 let W=0,H=0,dpr=1,cur=0,target=0;
