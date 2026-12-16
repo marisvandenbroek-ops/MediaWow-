@@ -3,8 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>Lilou — c’est tout.</title>
-<meta name="description" content="Franse finesse in het Pomphuis, Ede. Concept scroll-ervaring door MediaWow.">
+<title>Franse finesse — concept</title>
+<meta name="description" content="Concept scroll-ervaring voor een restaurant, door MediaWow.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,300;0,400;1,300;1,400&family=DM+Sans:wght@400;500&display=swap" rel="stylesheet">
@@ -24,8 +24,7 @@ i,em{font-style:italic}
 .hdr>*{pointer-events:auto}
 .hdr::before{content:"";position:absolute;inset:0;background:var(--paper);opacity:0;transition:opacity .4s;z-index:-1}
 .hdr.solid::before{opacity:.94}
-.hdr .mark{display:block;width:64px;height:40px;background:currentColor;
-  -webkit-mask:url(img/logo-ink.png) left center/contain no-repeat;mask:url(img/logo-ink.png) left center/contain no-repeat}
+.hdr .mark{display:block;font:300 22px/1 var(--serif);letter-spacing:-.01em;text-decoration:none}
 .hdr nav{display:flex;gap:28px;align-items:center;font-size:12px;letter-spacing:.18em;text-transform:uppercase}
 .hdr nav .lnk{text-decoration:none;opacity:.8}
 .pill{display:inline-block;text-decoration:none;border:1px solid currentColor;border-radius:999px;padding:11px 22px;
@@ -61,8 +60,7 @@ canvas{position:absolute;display:block}
 .R .kick{justify-content:flex-end}.R p{margin-left:auto}
 
 .hero{position:absolute;left:clamp(16px,5vw,80px);top:20vh;max-width:30vw;will-change:transform,opacity}
-.hero .logo{width:min(320px,26vw);aspect-ratio:806/509;background:currentColor;
-  -webkit-mask:url(img/logo-ink.png) left center/contain no-repeat;mask:url(img/logo-ink.png) left center/contain no-repeat}
+.hero h1{font:300 clamp(56px,6.2vw,110px)/.92 var(--serif);letter-spacing:-.02em}
 .hero p{margin:26px 0 0;font:500 11px/1.9 var(--sans);letter-spacing:.3em;text-transform:uppercase;opacity:.7}
 .cue{position:absolute;left:clamp(16px,5vw,80px);bottom:7vh;font:500 10px/1 var(--sans);letter-spacing:.3em;text-transform:uppercase;
   display:flex;align-items:center;gap:14px;opacity:.7}
@@ -85,7 +83,7 @@ canvas{position:absolute;display:block}
   .beat p{font-size:14px;margin-top:14px}
   .kick{margin-bottom:14px}
   .hero{top:auto;bottom:max(8vh,40px);left:20px;right:20px;max-width:none}
-  .hero .logo{width:min(240px,62vw)}
+  .hero h1{font-size:clamp(52px,15vw,80px)}
   .hero p{letter-spacing:.22em}
   .final{top:auto;bottom:max(4vh,24px);left:20px;right:20px;max-width:none}
   .final h2{font-size:clamp(46px,13vw,72px)}
@@ -118,9 +116,8 @@ figcaption{display:flex;justify-content:space-between;font:500 11px/1 var(--sans
 .marq .track b{font-weight:300;opacity:.35;margin:0 .25em}
 .reveal{will-change:transform,opacity}
 
-.cta{background:var(--noir);color:var(--cream);text-align:center;padding:clamp(96px,14vw,200px) 20px clamp(40px,5vw,64px)}
-.cta .logo{width:min(300px,56vw);aspect-ratio:806/509;margin:0 auto;background:var(--cream);
-  -webkit-mask:url(img/logo-cream.png) center/contain no-repeat;mask:url(img/logo-cream.png) center/contain no-repeat}
+.cta{background:var(--noir);color:var(--cream);text-align:center;padding:clamp(96px,14vw,200px) 20px clamp(40px,5vw,64px);min-height:100vh;display:flex;flex-direction:column;align-items:center;justify-content:center}
+.cta .ctak{font:500 12px/1 var(--sans);letter-spacing:.3em;text-transform:uppercase;opacity:.75}
 .cta h2{font:300 clamp(44px,6vw,104px)/.95 var(--serif);margin:clamp(40px,6vw,72px) 0 28px}
 .cta p{opacity:.8;font-size:15px;margin-bottom:36px}
 .cta .pill{padding:16px 34px;--fg:var(--cream)}
@@ -131,22 +128,22 @@ figcaption{display:flex;justify-content:space-between;font:500 11px/1 var(--sans
 </head>
 <body>
 <header class="hdr" id="hdr">
-  <a href="#top" class="mark" aria-label="Lilou"></a>
+  <a href="#top" class="mark">Franse <i>finesse</i></a>
   <nav><a class="lnk" href="#keuken">Keuken</a><a class="lnk" href="#kaviaar">Kaviaar</a>
-    <a class="pill" href="https://lilou-ede.nl" target="_blank" rel="noopener">Reserveer</a></nav>
+    <a class="pill" href="#reserveer">Reserveer</a></nav>
 </header>
 
 <section class="story" id="top">
   <div class="stage" id="stage">
     <div class="frame" id="frame">
       <div class="bg" id="bg"></div>
-      <div class="cvw" id="cvw"><canvas id="cv" aria-label="Een gerecht van Lilou wordt laag voor laag opgemaakt"></canvas></div>
+      <div class="cvw" id="cvw"><canvas id="cv" aria-label="Een gerecht wordt laag voor laag opgemaakt"></canvas></div>
       <div class="shade" id="shade"></div>
     </div>
 
     <div class="hero" id="hero">
-      <div class="logo" role="img" aria-label="Lilou"></div>
-      <p>Franse finesse<br>Het Pomphuis, Ede</p>
+      <h1>Franse<br><i>finesse.</i></h1>
+      <p>Een restaurant<br>Concept</p>
     </div>
     <div class="cue" id="cue">Scroll<span></span></div>
 
@@ -173,7 +170,7 @@ figcaption{display:flex;justify-content:space-between;font:500 11px/1 var(--sans
     <div class="beat final" data-from=".87" data-to="9">
       <h2>Jouw tafel.<br><i>Vanavond.</i></h2>
       <p class="fx">Lunch, diner of een avond met kaviaar.</p>
-      <a class="pill fx" href="https://lilou-ede.nl" target="_blank" rel="noopener">Reserveer een tafel</a>
+      <a class="pill fx" href="#reserveer">Reserveer een tafel</a>
     </div>
 
     <div class="count" id="count"><span id="num">01</span><span class="bar"><i id="bar"></i></span><span>05</span></div>
@@ -182,8 +179,8 @@ figcaption{display:flex;justify-content:space-between;font:500 11px/1 var(--sans
 
 <section class="intro" id="keuken">
   <div class="wrap">
-    <div class="kick reveal">Lilou — by Mark Minkman</div>
-    <p class="lead reveal">Franse finesse in het Pomphuis. <i>Geen haast,</i> geen poespas. Alleen eten dat klopt.</p>
+    <div class="kick reveal">Het restaurant — de keuken</div>
+    <p class="lead reveal">Franse finesse, midden in de stad. <i>Geen haast,</i> geen poespas. Alleen eten dat klopt.</p>
     <div class="cols">
       <figure class="a"><div class="ph"><img src="img/kaviaar-lepel.jpg" alt="Kaviaar op een parelmoeren lepeltje"></div>
         <figcaption><span>Kaviaar</span><span>01</span></figcaption></figure>
@@ -199,11 +196,11 @@ figcaption{display:flex;justify-content:space-between;font:500 11px/1 var(--sans
   <div class="marq" aria-hidden="true"><div class="track" id="marq"></div></div>
 </section>
 
-<section class="cta">
-  <div class="logo reveal" role="img" aria-label="Lilou, c’est tout."></div>
+<section class="cta" id="reserveer">
+  <div class="ctak reveal">Lunch · Diner · Kaviaar</div>
   <h2 class="reveal" id="ctah">Jouw tafel<br><i>wacht.</i></h2>
   <p class="reveal">Reserveer in een paar tikken.</p>
-  <a class="pill reveal" href="https://lilou-ede.nl" target="_blank" rel="noopener">Reserveer</a>
+  <a class="pill reveal" href="#reserveer">Reserveer</a>
   <small>Concept scroll-ervaring · MediaWow</small>
 </section>
 

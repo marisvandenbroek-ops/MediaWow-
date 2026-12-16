@@ -27,5 +27,5 @@ Wil je zelf scrollen? Comment WOW en ik stuur je de link.
 #websiterestaurant #horeca #webdesign #websitelatenmaken #restaurantmarketing
 
 ## Vóór plaatsen
-1. Deelbare link voor de WOW-DM: let op, de huidige concept-site toont nog het Lilou-logo en "Het Pomphuis, Ede". Voor de DM een versie zonder naam maken als die niet genoemd mag worden.
+1. Deelbare link voor de WOW-DM: de concept-site (claude.ai artifact 11RJjFA5etWx5qd1xEccmh) is nu helemaal zonder naam: titel "Franse finesse — concept", geen logo, geen plaats, geen chef, geen links naar de echte site. Mariska moet in het Share-menu zelf een deelbare link aanzetten. De echte site van het restaurant is niet aangeraakt.
 2. Akkoord van Lilou blijft netjes, omdat het gerecht op hun eigen gerecht is gebaseerd.
