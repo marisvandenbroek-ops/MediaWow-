@@ -13,7 +13,7 @@
 - Ook bruikbaar voor volgende cases (Mariska gaf akkoord): laptop op beige bank (Canva "Laptop Mockup of Fashion Clothing", p.2), iPad plat op wit bureau, iPad voor lichte muur.
 
 ## Hook (in beeld, 0–5 s)
-Wat als je restaurant al proeft vóór de eerste hap?
+Een website waar je *trek* van krijgt.
 
 ## Caption
 Een website voor je restaurant mag ook gewoon smaken naar meer. 🍷
