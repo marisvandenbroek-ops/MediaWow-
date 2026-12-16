@@ -20,11 +20,10 @@ i,em{font-style:italic}
 
 /* header */
 .hdr{position:fixed;inset:0 0 auto 0;z-index:20;display:flex;align-items:center;justify-content:space-between;
-  padding:max(18px,env(safe-area-inset-top)) clamp(16px,4vw,56px) 0;color:var(--fg);transition:color .6s;pointer-events:none}
+  padding:max(18px,env(safe-area-inset-top)) clamp(16px,4vw,56px) 14px;color:var(--fg);transition:color .5s;pointer-events:none}
 .hdr>*{pointer-events:auto}
 .hdr::before{content:"";position:absolute;inset:0;background:var(--paper);opacity:0;transition:opacity .4s;z-index:-1}
 .hdr.solid::before{opacity:.94}
-.hdr{padding-bottom:14px}
 .hdr .mark{display:block;width:64px;height:40px;background:currentColor;
   -webkit-mask:url(img/logo-ink.png) left center/contain no-repeat;mask:url(img/logo-ink.png) left center/contain no-repeat}
 .hdr nav{display:flex;gap:28px;align-items:center;font-size:12px;letter-spacing:.18em;text-transform:uppercase}
@@ -35,36 +34,42 @@ i,em{font-style:italic}
 @media (max-width:720px){.hdr nav .lnk{display:none}.pill{padding:10px 16px;font-size:11px}}
 
 /* scroll stage */
-.story{position:relative;height:720vh;background:#ccc1af}
-.stage{position:sticky;top:0;height:100vh;height:100svh;overflow:hidden;color:var(--fg);transition:color .6s}
-.stage .bg{position:absolute;inset:0}
+.story{position:relative;height:820vh}
+.stage{position:sticky;top:0;height:100vh;height:100svh;overflow:hidden;color:var(--fg);transition:color .5s;background:var(--paper)}
+.frame{position:absolute;inset:0;overflow:hidden;will-change:clip-path,transform;transform-origin:50% 40%}
+.frame .bg{position:absolute;inset:0}
+.frame .cvw{position:absolute;inset:0;will-change:transform}
 canvas{position:absolute;display:block}
+.shade{position:absolute;inset:0;background:#0d0806;opacity:0;pointer-events:none}
 @media (min-aspect-ratio:1/1){canvas{inset:0;width:100%;height:100%}}
 @media (max-aspect-ratio:1/1){
   canvas{left:0;width:100vw;height:min(100vw,52svh);top:max(64px,9svh);
     -webkit-mask:linear-gradient(transparent,#000 9%,#000 91%,transparent);mask:linear-gradient(transparent,#000 9%,#000 91%,transparent)}
 }
-.beat{position:absolute;opacity:0;transform:translateY(24px);transition:opacity .9s cubic-bezier(.2,.7,.2,1),transform 1.1s cubic-bezier(.2,.7,.2,1);pointer-events:none}
-.beat.on{opacity:1;transform:none;pointer-events:auto}
+.beat{position:absolute;visibility:hidden;will-change:transform}
+.beat.on{visibility:visible}
+.ln{display:block;overflow:hidden;padding-bottom:.08em;margin-bottom:-.08em}
+.ln>span{display:block;will-change:transform}
 .kick{font:500 11px/1 var(--sans);letter-spacing:.24em;text-transform:uppercase;opacity:.75;margin-bottom:22px;display:flex;gap:12px;align-items:center}
 .kick::before{content:"";width:28px;height:1px;background:currentColor;opacity:.7}
-.beat h2{font:300 clamp(44px,5.2vw,96px)/.92 var(--serif);letter-spacing:-.02em}
+.beat h2{font:300 clamp(44px,5.2vw,96px)/.95 var(--serif);letter-spacing:-.02em}
 .beat h2 i{font-weight:300}
-.beat p{font:400 15px/1.6 var(--sans);max-width:30ch;margin-top:22px;opacity:.85}
-.L{left:clamp(16px,5vw,80px);top:20vh;max-width:27vw}
-.R{right:clamp(16px,5vw,80px);top:20vh;max-width:27vw;text-align:right}
+.beat p{font:400 15px/1.6 var(--sans);max-width:30ch;margin-top:22px}
+.beat .fx{will-change:transform,opacity}
+.L{left:clamp(16px,5vw,80px);top:20vh;max-width:30vw}
+.R{right:clamp(16px,5vw,80px);top:20vh;max-width:30vw;text-align:right}
 .R .kick{justify-content:flex-end}.R p{margin-left:auto}
 
-.hero{left:clamp(16px,5vw,80px);top:18vh;text-align:left}
-.hero .logo{width:min(340px,24vw);aspect-ratio:806/509;margin:0;background:currentColor;
-  -webkit-mask:url(img/logo-ink.png) center/contain no-repeat;mask:url(img/logo-ink.png) center/contain no-repeat}
-.hero p{margin:22px 0 0;font:500 11px/1 var(--sans);letter-spacing:.3em;text-transform:uppercase;opacity:.7;max-width:none}
-.cue{position:absolute;left:50%;bottom:5vh;transform:translateX(-50%);font:500 10px/1 var(--sans);letter-spacing:.3em;text-transform:uppercase;
-  display:flex;flex-direction:column;align-items:center;gap:12px;opacity:.7;transition:opacity .6s}
-.cue span{width:1px;height:44px;background:currentColor;transform-origin:top;animation:cue 2.2s ease-in-out infinite}
-@keyframes cue{0%{transform:scaleY(0)}50%{transform:scaleY(1);transform-origin:top}51%{transform-origin:bottom}100%{transform:scaleY(0);transform-origin:bottom}}
+.hero{position:absolute;left:clamp(16px,5vw,80px);top:20vh;max-width:30vw;will-change:transform,opacity}
+.hero .logo{width:min(320px,26vw);aspect-ratio:806/509;background:currentColor;
+  -webkit-mask:url(img/logo-ink.png) left center/contain no-repeat;mask:url(img/logo-ink.png) left center/contain no-repeat}
+.hero p{margin:26px 0 0;font:500 11px/1.9 var(--sans);letter-spacing:.3em;text-transform:uppercase;opacity:.7}
+.cue{position:absolute;left:clamp(16px,5vw,80px);bottom:7vh;font:500 10px/1 var(--sans);letter-spacing:.3em;text-transform:uppercase;
+  display:flex;align-items:center;gap:14px;opacity:.7}
+.cue span{width:44px;height:1px;background:currentColor;transform-origin:left;animation:cue 2.2s ease-in-out infinite}
+@keyframes cue{0%{transform:scaleX(0)}50%{transform:scaleX(1);transform-origin:left}51%{transform-origin:right}100%{transform:scaleX(0);transform-origin:right}}
 
-.final{left:clamp(16px,5vw,80px);top:16vh;max-width:24vw}
+.final{left:clamp(16px,5vw,80px);top:16vh;max-width:28vw}
 .final h2{font-size:clamp(46px,4.8vw,92px)}
 .final p{margin:20px 0 30px}
 .final .pill{padding:16px 34px}
@@ -79,26 +84,26 @@ canvas{position:absolute;display:block}
   .beat h2{font-size:clamp(40px,11vw,64px)}
   .beat p{font-size:14px;margin-top:14px}
   .kick{margin-bottom:14px}
-  .hero{top:auto;bottom:max(6vh,32px);left:20px;right:20px}
+  .hero{top:auto;bottom:max(8vh,40px);left:20px;right:20px;max-width:none}
   .hero .logo{width:min(240px,62vw)}
   .hero p{letter-spacing:.22em}
   .final{top:auto;bottom:max(4vh,24px);left:20px;right:20px;max-width:none}
   .final h2{font-size:clamp(46px,13vw,72px)}
   .final p{margin:14px 0 20px}
-  .count{display:none}
-  .cue{display:none}
+  .count,.cue{display:none}
 }
 
-/* editorial after */
-.intro{padding:clamp(96px,14vw,200px) clamp(20px,6vw,96px) clamp(64px,8vw,120px);max-width:1440px;margin:0 auto}
+/* editorial after: schuift als een doek over het beeld */
+.intro{position:relative;z-index:5;margin-top:-100vh;background:var(--paper);border-radius:clamp(20px,3vw,40px) clamp(20px,3vw,40px) 0 0;
+  box-shadow:0 -40px 80px rgba(0,0,0,.28);padding:clamp(96px,12vw,180px) 0 0;overflow:hidden}
+.wrap{padding:0 clamp(20px,6vw,96px);max-width:1440px;margin:0 auto}
 .intro .kick{color:var(--rust);opacity:1}
 .intro .lead{font:300 clamp(34px,4.4vw,72px)/1.06 var(--serif);letter-spacing:-.015em;max-width:18ch}
 .intro .lead i{color:var(--rust)}
 .cols{display:grid;grid-template-columns:5fr 7fr;gap:clamp(20px,4vw,64px);margin-top:clamp(56px,8vw,120px);align-items:end}
 figure{margin:0}
-figure .ph{overflow:hidden;background:var(--sand)}
-figure img{display:block;width:100%;height:100%;object-fit:cover;transform:scale(1.08);transition:transform 1.6s cubic-bezier(.2,.7,.2,1)}
-figure.in img{transform:none}
+figure .ph{overflow:hidden;background:var(--sand);will-change:clip-path}
+figure img{display:block;width:100%;height:100%;object-fit:cover;will-change:transform}
 .a .ph{aspect-ratio:4/5}.b .ph{aspect-ratio:4/5}
 figcaption{display:flex;justify-content:space-between;font:500 11px/1 var(--sans);letter-spacing:.2em;text-transform:uppercase;margin-top:16px;opacity:.7}
 .b{margin-bottom:clamp(0px,10vw,160px)}
@@ -107,9 +112,11 @@ figcaption{display:flex;justify-content:space-between;font:500 11px/1 var(--sans
 .trio p{font-size:15px;line-height:1.65;opacity:.8;max-width:34ch}
 .trio .n{font:500 11px/1 var(--sans);letter-spacing:.2em;color:var(--rust)}
 @media (max-width:760px){.cols,.trio{grid-template-columns:1fr}.b{margin-bottom:0}}
-
-.reveal{opacity:0;transform:translateY(30px);transition:opacity 1.1s cubic-bezier(.2,.7,.2,1),transform 1.1s cubic-bezier(.2,.7,.2,1)}
-.reveal.in{opacity:1;transform:none}
+.marq{margin-top:clamp(90px,12vw,180px);padding:clamp(20px,3vw,40px) 0 clamp(60px,8vw,120px);white-space:nowrap}
+.marq .track{display:inline-block;font:300 clamp(64px,11vw,190px)/1 var(--serif);letter-spacing:-.02em;will-change:transform}
+.marq .track i{color:var(--rust)}
+.marq .track b{font-weight:300;opacity:.35;margin:0 .25em}
+.reveal{will-change:transform,opacity}
 
 .cta{background:var(--rust);color:var(--cream);text-align:center;padding:clamp(96px,14vw,200px) 20px clamp(40px,5vw,64px)}
 .cta .logo{width:min(300px,56vw);aspect-ratio:806/509;margin:0 auto;background:var(--cream);
@@ -119,6 +126,7 @@ figcaption{display:flex;justify-content:space-between;font:500 11px/1 var(--sans
 .cta .pill{padding:16px 34px;--fg:var(--cream)}
 .cta .pill:hover{background:var(--cream);color:var(--rust)}
 .cta small{display:block;margin-top:clamp(80px,10vw,140px);font:500 10px/1.6 var(--sans);letter-spacing:.24em;text-transform:uppercase;opacity:.55}
+@media (prefers-reduced-motion:reduce){.cue span{animation:none}}
 </style>
 </head>
 <body>
@@ -130,64 +138,70 @@ figcaption{display:flex;justify-content:space-between;font:500 11px/1 var(--sans
 
 <section class="story" id="top">
   <div class="stage" id="stage">
-    <div class="bg" id="bg"></div>
-    <canvas id="cv" aria-label="Een gerecht van Lilou wordt laag voor laag opgemaakt"></canvas>
+    <div class="frame" id="frame">
+      <div class="bg" id="bg"></div>
+      <div class="cvw" id="cvw"><canvas id="cv" aria-label="Een gerecht van Lilou wordt laag voor laag opgemaakt"></canvas></div>
+      <div class="shade" id="shade"></div>
+    </div>
 
-    <div class="beat hero on" data-from="0" data-to=".055">
+    <div class="hero" id="hero">
       <div class="logo" role="img" aria-label="Lilou"></div>
-      <p>Franse finesse · Het Pomphuis, Ede</p>
+      <p>Franse finesse<br>Het Pomphuis, Ede</p>
     </div>
     <div class="cue" id="cue">Scroll<span></span></div>
 
     <div class="beat R" data-from=".08" data-to=".31">
-      <div class="kick">01 — De opbouw</div>
+      <div class="kick fx">01 — De opbouw</div>
       <h2>Laag voor<br><i>laag.</i></h2>
-      <p>Eerst de basis, dan de rest. Niets komt toevallig op het bord.</p>
+      <p class="fx">Eerst de basis, dan de rest. Niets komt toevallig op het bord.</p>
     </div>
-    <div class="beat L" data-from=".355" data-to=".45">
-      <div class="kick">02 — De keuken</div>
+    <div class="beat L" data-from=".35" data-to=".45">
+      <div class="kick fx">02 — De keuken</div>
       <h2>Tot op de<br><i>millimeter.</i></h2>
-      <p>Tartaar op een krokant koekje, afgemaakt alsof het het enige bord van de avond is.</p>
+      <p class="fx">Tartaar op een krokant koekje, afgemaakt alsof het het enige bord van de avond is.</p>
     </div>
     <div class="beat L" data-from=".475" data-to=".62">
-      <div class="kick">03 — De wijn</div>
+      <div class="kick fx">03 — De wijn</div>
       <h2>Rood, rustig<br><i>ingeschonken.</i></h2>
-      <p>Elke fles met een reden. Elk glas met een verhaal.</p>
+      <p class="fx">Elke fles met een reden. Elk glas met een verhaal.</p>
     </div>
     <div class="beat R" data-from=".69" data-to=".83">
-      <div class="kick">04 — De avond</div>
+      <div class="kick fx">04 — De avond</div>
       <h2>Van lunch<br><i>tot laat.</i></h2>
-      <p>Het licht gaat zachter. Jij blijft gewoon zitten.</p>
+      <p class="fx">Het licht gaat zachter. Jij blijft gewoon zitten.</p>
     </div>
-    <div class="beat final" data-from=".88" data-to="1.01">
+    <div class="beat final" data-from=".87" data-to="9">
       <h2>Jouw tafel.<br><i>Vanavond.</i></h2>
-      <p>Lunch, diner of private dining.</p>
-      <a class="pill" href="https://lilou-ede.nl" target="_blank" rel="noopener">Reserveer een tafel</a>
+      <p class="fx">Lunch, diner of private dining.</p>
+      <a class="pill fx" href="https://lilou-ede.nl" target="_blank" rel="noopener">Reserveer een tafel</a>
     </div>
 
-    <div class="count"><span id="num">01</span><span class="bar"><i id="bar"></i></span><span>05</span></div>
+    <div class="count" id="count"><span id="num">01</span><span class="bar"><i id="bar"></i></span><span>05</span></div>
   </div>
 </section>
 
 <section class="intro" id="keuken">
-  <div class="kick reveal">Lilou — by Mark Minkman</div>
-  <p class="lead reveal">Franse finesse in het Pomphuis. <i>Geen haast,</i> geen poespas. Alleen eten dat klopt.</p>
-  <div class="cols">
-    <figure class="a reveal"><div class="ph"><img src="img/amuse.jpg" alt="Amuse van Lilou op een zwarte etagère" loading="lazy"></div>
-      <figcaption><span>De keuken</span><span>01</span></figcaption></figure>
-    <figure class="b reveal" id="zaal"><div class="ph"><img src="img/zaal.jpg" alt="De private dining zaal van Lilou met lange gedekte tafel" loading="lazy"></div>
-      <figcaption><span>Private dining</span><span>02</span></figcaption></figure>
+  <div class="wrap">
+    <div class="kick reveal">Lilou — by Mark Minkman</div>
+    <p class="lead reveal">Franse finesse in het Pomphuis. <i>Geen haast,</i> geen poespas. Alleen eten dat klopt.</p>
+    <div class="cols">
+      <figure class="a"><div class="ph"><img src="img/amuse.jpg" alt="Amuse van Lilou op een zwarte etagère"></div>
+        <figcaption><span>De keuken</span><span>01</span></figcaption></figure>
+      <figure class="b" id="zaal"><div class="ph"><img src="img/zaal.jpg" alt="De private dining zaal van Lilou met lange gedekte tafel"></div>
+        <figcaption><span>Private dining</span><span>02</span></figcaption></figure>
+    </div>
+    <div class="trio">
+      <div class="reveal"><div class="n">01</div><h3>Lunch</h3><p>Even weg van de dag. Een paar mooie borden en een glas erbij.</p></div>
+      <div class="reveal"><div class="n">02</div><h3>Diner</h3><p>Kaarslicht, Franse klassiekers en een wijnkaart om bij te blijven.</p></div>
+      <div class="reveal"><div class="n">03</div><h3>Private dining</h3><p>De hele zaal voor jou en je gasten. Wij regelen de rest.</p></div>
+    </div>
   </div>
-  <div class="trio">
-    <div class="reveal"><div class="n">01</div><h3>Lunch</h3><p>Even weg van de dag. Een paar mooie borden en een glas erbij.</p></div>
-    <div class="reveal"><div class="n">02</div><h3>Diner</h3><p>Kaarslicht, Franse klassiekers en een wijnkaart om bij te blijven.</p></div>
-    <div class="reveal"><div class="n">03</div><h3>Private dining</h3><p>De hele zaal voor jou en je gasten. Wij regelen de rest.</p></div>
-  </div>
+  <div class="marq" aria-hidden="true"><div class="track" id="marq"></div></div>
 </section>
 
 <section class="cta">
   <div class="logo reveal" role="img" aria-label="Lilou, c’est tout."></div>
-  <h2 class="reveal">Jouw tafel<br><i>wacht.</i></h2>
+  <h2 class="reveal" id="ctah">Jouw tafel<br><i>wacht.</i></h2>
   <p class="reveal">Reserveer in een paar tikken.</p>
   <a class="pill reveal" href="https://lilou-ede.nl" target="_blank" rel="noopener">Reserveer</a>
   <small>Concept scroll-ervaring · MediaWow</small>
@@ -202,50 +216,102 @@ const src=i=>'f/'+String(i+1).padStart(3,'0')+'.jpg';
 const order=[],seen=new Uint8Array(N);
 for(const step of [30,15,8,4,2,1])for(let i=0;i<N;i+=step)if(!seen[i]){seen[i]=1;order.push(i)}
 if(!seen[N-1])order.push(N-1);
-let q=0,active=0;
+let q=0,active=0,dirty=true;
 function pump(){while(active<6&&q<order.length){const i=order[q++];active++;const im=new Image();im.decoding='async';
   im.onload=()=>{frames[i]=im;ready[i]=1;active--;dirty=true;pump()};im.onerror=()=>{active--;pump()};im.src=src(i)}}
 pump();
 
 // scroll -> frame, met rustmomenten tussen de bewegingen
 const K=[[0,0],[.06,0],[.135,30],[.21,60],[.285,90],[.36,120],[.44,120],[.64,181],[.68,181],[.9,240],[1,240]];
-function frameAt(s){for(let k=1;k<K.length;k++){if(s<=K[k][0]){const [a,fa]=K[k-1],[b,fb]=K[k];const t=(s-a)/(b-a||1);
-  const e=t<.5?2*t*t:1-Math.pow(-2*t+2,2)/2;return fa+(fb-fa)*e}}return N-1}
+const io=t=>t<.5?2*t*t:1-Math.pow(-2*t+2,2)/2;
+function frameAt(s){for(let k=1;k<K.length;k++){if(s<=K[k][0]){const [a,fa]=K[k-1],[b,fb]=K[k];return fa+(fb-fa)*io((s-a)/(b-a||1))}}return N-1}
+const cl=x=>x<0?0:x>1?1:x, eo=x=>1-Math.pow(1-cl(x),3), eio=x=>{x=cl(x);return x<.5?4*x*x*x:1-Math.pow(-2*x+2,3)/2};
 
-const cv=document.getElementById('cv'),cx=cv.getContext('2d'),story=document.querySelector('.story'),stage=document.getElementById('stage'),
-  bg=document.getElementById('bg'),hdr=document.getElementById('hdr'),cue=document.getElementById('cue'),
-  beats=[...document.querySelectorAll('.beat')],num=document.getElementById('num'),bar=document.getElementById('bar'),root=document.documentElement;
-let W=0,H=0,dpr=1,cur=0,target=0,dirty=true,s=0;
-function size(){dpr=Math.min(window.devicePixelRatio||1,2);const r=cv.getBoundingClientRect();W=Math.round(r.width*dpr);H=Math.round(r.height*dpr);
-  if(cv.width!==W||cv.height!==H){cv.width=W;cv.height=H}dirty=true}
+const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
+const cv=$('#cv'),cx=cv.getContext('2d'),story=$('.story'),stage=$('#stage'),frame=$('#frame'),cvw=$('#cvw'),shade=$('#shade'),
+  bg=$('#bg'),hdr=$('#hdr'),hero=$('#hero'),cue=$('#cue'),intro=$('#keuken'),cta=$('.cta'),num=$('#num'),bar=$('#bar'),root=document.documentElement,
+  marq=$('#marq'),ctah=$('#ctah');
+
+// koppen opsplitsen in regels die omhoog schuiven
+const beats=$$('.beat').map(b=>{const h=b.querySelector('h2');
+  h.innerHTML=h.innerHTML.split(/<br\s*\/?>/i).map(l=>'<span class="ln"><span>'+l+'</span></span>').join('');
+  return {el:b,from:+b.dataset.from,to:+b.dataset.to,lines:[...h.querySelectorAll('.ln>span')],fx:[...b.querySelectorAll('.fx')],R:b.classList.contains('R')}});
+const reveals=$$('.reveal'),figs=$$('figure').map(f=>({f,ph:f.querySelector('.ph'),img:f.querySelector('img')}));
+const words=['Lunch','<i>Diner</i>','Private dining','<i>Franse finesse</i>'];
+marq.innerHTML=(words.join('<b>—</b>')+'<b>—</b>').repeat(3);
+
+let W=0,H=0,dpr=1,cur=0,target=0;
+function size(){dpr=Math.min(window.devicePixelRatio||1,2);W=Math.round(cv.offsetWidth*dpr);H=Math.round(cv.offsetHeight*dpr);
+  if(cv.width!==W||cv.height!==H){cv.width=W;cv.height=H}dirty=true;update()}
 function nearest(i){if(ready[i])return i;for(let d=1;d<N;d++){if(i-d>=0&&ready[i-d])return i-d;if(i+d<N&&ready[i+d])return i+d}return -1}
 function blit(im){const iw=1280,ih=720,sc=Math.max(W/iw,H/ih),dw=iw*sc,dh=ih*sc;cx.drawImage(im,(W-dw)/2,(H-dh)*.55,dw,dh)}
 const hex=(str,i)=>str.substr(i*6,6);
 function lum(h){const n=parseInt(h,16);return(.299*(n>>16)+.587*(n>>8&255)+.114*(n&255))/255}
-let lastTheme='',passed=false;
+let darkFrame=false;
 function draw(){const i=Math.floor(cur),t=cur-i,a=nearest(i);if(a<0)return;
   cx.globalAlpha=1;blit(frames[a]);
   if(t>.02&&i+1<N&&ready[i+1]&&a===i){cx.globalAlpha=t;blit(frames[i+1]);cx.globalAlpha=1}
   const fi=Math.round(cur),top=hex(TOP,fi),bot=hex(BOT,fi);
-  bg.style.background='linear-gradient(#'+top+',#'+bot+')';story.style.background='#'+bot;
-  if(passed)return;const dark=fi>190&&lum(top)<.42;const th=dark?'dark':'light';
-  if(th!==lastTheme){lastTheme=th;root.style.setProperty('--fg',dark?'var(--cream)':'var(--ink)')}}
-function onScroll(){const r=story.getBoundingClientRect(),vh=stage.offsetHeight;s=Math.min(1,Math.max(0,-r.top/(r.height-vh)));target=frameAt(s);
-  for(const b of beats){b.classList.toggle('on',s>=+b.dataset.from&&s<+b.dataset.to)}
-  cue.style.opacity=s<.03?.7:0;
-  const idx=[.115,.285,.45,.69,.88].filter(x=>s>=x).length;num.textContent='0'+Math.max(1,idx);bar.style.transform='scaleX('+s+')';
-  // header boven de cta in crème
-  if(r.bottom<60){const c=document.querySelector('.cta').getBoundingClientRect().top<40;root.style.setProperty('--fg',c?'var(--cream)':'var(--ink)');lastTheme='';hdr.classList.toggle('solid',!c)}else hdr.classList.remove('solid');
-  passed=r.bottom<60;
-}
-function loop(){const d=target-cur;if(Math.abs(d)>.002){cur+=d*.14;dirty=true}else if(cur!==target){cur=target;dirty=true}
-  if(dirty){dirty=false;draw()}requestAnimationFrame(loop)}
-addEventListener('resize',size);addEventListener('scroll',onScroll,{passive:true});
-size();onScroll();cur=target;requestAnimationFrame(loop);
+  bg.style.background='linear-gradient(#'+top+',#'+bot+')';darkFrame=fi>190&&lum(top)<.42}
 
-// reveals
-const io=new IntersectionObserver(es=>es.forEach(e=>{if(e.isIntersecting){e.target.classList.add('in');io.unobserve(e.target)}}),{threshold:.15});
-document.querySelectorAll('.reveal,figure').forEach(el=>io.observe(el));
+let s=0,theme='';
+function setFg(dark,solid){const th=(dark?'d':'l')+(solid?'s':'');if(th===theme)return;theme=th;
+  root.style.setProperty('--fg',dark?'var(--cream)':'var(--ink)');hdr.classList.toggle('solid',!!solid)}
+function update(){
+  const vh=innerHeight,r=story.getBoundingClientRect(),range=r.height-2*vh,y=-r.top;
+  s=cl(y/range);const cover=cl((y-range)/vh);target=frameAt(s);
+  const land=innerWidth>innerHeight;
+
+  // 1. openen: beeld vouwt open van een kader naar het hele scherm
+  const e=land?eio(s/.07):1;
+  const it=14*(1-e),ib=7*(1-e),il=40*(1-e),ir=5*(1-e),rad=6*(1-e);
+  frame.style.clipPath=e<1?`inset(${it}vh ${ir}vw ${ib}vh ${il}vw round ${rad}px)`:'none';
+  const sc=(.8+.2*e)*(1+.06*s);
+  cvw.style.transform=`translate3d(${17.5*(1-e)}vw,${3.5*(1-e)}vh,0) scale(${sc})`;
+  hero.style.transform=`translate3d(0,${-90*eo(s/.05)}px,0)`;hero.style.opacity=1-eo(s/.04);
+  cue.style.opacity=.7*(1-cl(s/.02));
+
+  // 2. doek: de volgende sectie schuift over het beeld
+  frame.style.transform=cover>0?`scale(${1-.07*cover})`:'';
+  shade.style.opacity=.6*cover;
+
+  // 3. teksten: regel voor regel omhoog, met lichte parallax
+  for(const b of beats){const on=s>=b.from-.005&&s<b.to+.02;b.el.classList.toggle('on',on);if(!on)continue;
+    const mid=(b.from+b.to)/2;b.el.style.transform=`translate3d(0,${Math.max(-1,Math.min(1,(mid-s)*4))*50-140*cover}px,0)`;
+    const outA=b.to-.035;
+    b.lines.forEach((l,i)=>{const pi=eo((s-b.from-.008*i)/.035),po=eio((s-outA-.006*i)/.03);
+      l.style.transform=`translate3d(0,${(1-pi)*125-po*125}%,0)`});
+    b.fx.forEach((f,i)=>{const pi=eo((s-b.from-.014-.006*i)/.035),po=eio((s-outA)/.028);
+      f.style.opacity=(pi*(1-po))*(f.classList.contains('kick')?.75:.9);f.style.transform=`translate3d(0,${18*(1-pi)-12*po}px,0)`})}
+
+  const idx=[.06,.285,.45,.69,.87].filter(x=>s>=x).length;num.textContent='0'+Math.max(1,idx);bar.style.transform='scaleX('+s+')';
+
+  // 4. na het doek: onthullen en parallax
+  for(const el of reveals){const t=el.getBoundingClientRect().top;if(t>vh*1.1){el.style.opacity=0;continue}
+    const p=eo((vh*.94-t)/(vh*.28));el.style.opacity=p;el.style.transform=`translate3d(0,${44*(1-p)}px,0)`}
+  for(const {ph,img} of figs){const rr=ph.getBoundingClientRect();if(rr.top>vh*1.2||rr.bottom<-vh*.2)continue;
+    const p=eio((vh*.98-rr.top)/(vh*.55));ph.style.clipPath=`inset(${(1-p)*100}% 0 0 0)`;
+    const par=((rr.top+rr.height/2)-vh/2)/vh;img.style.transform=`translate3d(0,${par*-9}%,0) scale(${1.16-.04*p})`}
+  const mr=marq.getBoundingClientRect();if(mr.top<vh*1.2&&mr.bottom>-50){marq.style.transform=`translate3d(${-(vh-mr.top)*.55}px,0,0)`}
+  const cr=ctah.getBoundingClientRect();ctah.style.transform=`translate3d(0,${44*(1-eo((vh*.94-cr.top)/(vh*.28)))}px,0) scale(${.9+.1*eo((vh-cr.top)/(vh*.6))})`;
+
+  // kleur van tekst en header
+  const it2=intro.getBoundingClientRect().top,ct=cta.getBoundingClientRect().top;
+  if(it2<60){const onCta=ct<40;setFg(onCta,!onCta)}else setFg(darkFrame&&cover<.5,false);
+}
+
+// zacht scrollen met muis of trackpad
+const smooth=matchMedia('(pointer:fine)').matches&&!matchMedia('(prefers-reduced-motion: reduce)').matches;
+let sy=scrollY,ty=scrollY,anim=false;
+if(smooth){addEventListener('wheel',e=>{if(e.ctrlKey)return;e.preventDefault();
+    if(!anim){sy=ty=scrollY}ty=Math.max(0,Math.min(ty+e.deltaY*(e.deltaMode===1?40:1),root.scrollHeight-innerHeight));anim=true},{passive:false});
+  addEventListener('keydown',()=>{anim=false});addEventListener('mousedown',()=>{anim=false})}
+function loop(){
+  if(anim){const d=ty-sy;if(Math.abs(d)<.4){sy=ty;anim=false}else sy+=d*.085;scrollTo(0,Math.round(sy))}
+  const d=target-cur;if(Math.abs(d)>.002){cur+=d*.18;dirty=true}else if(cur!==target){cur=target;dirty=true}
+  if(dirty){dirty=false;draw();update()}requestAnimationFrame(loop)}
+addEventListener('resize',size);addEventListener('scroll',()=>{update();dirty=true},{passive:true});
+size();update();cur=target;draw();update();requestAnimationFrame(loop);
 })();
 </script>
 </body>
