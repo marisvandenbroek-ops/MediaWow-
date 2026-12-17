@@ -99,7 +99,7 @@ function errMsg(e) {
 const IC = {
   cal: '<rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/>',
   therm: '<path d="M14 14.76V3.5a2.5 2.5 0 0 0-5 0v11.26a4.5 4.5 0 1 0 5 0z"/>',
-  glass: '<path d="M8 2h8l-1 8a3 3 0 0 1-6 0zM12 13v8M8 21h8"/>',
+  glass: '<path d="M8 2h8l-1 8a3 3 0 0 1-6 0zM12 13v8M8 21h8"/>', docfile: '<path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5M9 13h6M9 17h6"/>',
   book: '<path d="M2 4h6a4 4 0 0 1 4 4v13a3 3 0 0 0-3-3H2zM22 4h-6a4 4 0 0 0-4 4v13a3 3 0 0 1 3-3h7z"/>',
   phone: '<path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.8 19.8 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6A19.8 19.8 0 0 1 2.12 4.18 2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72c.13.96.36 1.9.7 2.81a2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45c.91.34 1.85.57 2.81.7A2 2 0 0 1 22 16.92z"/>',
   clip: '<rect x="8" y="2" width="8" height="4" rx="1"/><path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2"/><path d="m9 14 2 2 4-4"/>',
@@ -442,6 +442,7 @@ function demoStore() {
       return { path, name: file.name, type: file.type };
     },
     async attachmentUrl(path) { return (db.files || {})[path] || ''; },
+    async documents() { return isMgr() ? clone(DEMO_DOCS) : []; },
     async menuCards() { if (!db.menuCards) { db.menuCards = DEFAULT_CARDS.map((c, i) => ({ id: uid(), sort: i, ...c, updated_at: new Date(Date.now() - 30 * 864e5).toISOString() })); save(); } return clone(db.menuCards).sort((a, b) => a.sort - b.sort || a.title.localeCompare(b.title)); },
     async saveMenuCard(c) {
       if (!isMgr()) throw new Error('Alleen de directie kan dit');
@@ -998,6 +999,7 @@ async function supabaseStore() {
       return { path, name: file.name, type: file.type };
     },
     async attachmentUrl(path) { const { data } = await sb.storage.from('mededelingen').createSignedUrl(path, 3600); return data?.signedUrl || ''; },
+    async documents() { return ok(await sb.from('mgmt_documents').select('*').order('sort').order('title')) || []; },
     async menuCards() { return ok(await sb.from('menu_cards').select('*').order('sort').order('title')) || []; },
     async myProfile() { return ok(await sb.rpc('my_profile')); },
     async saveMyProfile(v) { ok(await sb.rpc('save_my_profile', { p_phone: v.phone, p_birth: v.birth_date, p_emergency: v.emergency || [], p_shirt: v.shirt_size || null, p_share: !!v.share_phone })); },
@@ -1529,12 +1531,12 @@ const canRecipes = () => !!S.me && (isMgr() || (/keuken|\bkok\b|\bchef\b|sous-ch
 const recipeLink = (cls, inner) => `<a class="${cls}" href="${RECEPTEN_URL}" target="_blank" rel="noopener">${inner}</a>`;
 
 // medewerker: Rooster krijgt de kalender, Klokken de klok
-const navIco = k => k === 'training' ? ICON.kaarten.replace(/<path[^]*$/, IC.glass + '</svg>') : ICON[canPlan() ? k : ({ planning: 'team', mijn: 'planning', klokken: 'mijn' }[k] || k)] || '';
+const navIco = k => k === 'training' || k === 'documenten' ? ICON.kaarten.replace(/<path[^]*$/, IC[k === 'training' ? 'glass' : 'docfile'] + '</svg>') : ICON[canPlan() ? k : ({ planning: 'team', mijn: 'planning', klokken: 'mijn' }[k] || k)] || '';
 // schermen die niet in het menu staan maar wel bestaan: de tabjes bovenin het Rooster van de medewerker
 const canView = v => tabsFor().some(([k]) => k === v) || (!isMgr() && (['planning', 'diensten'].includes(v) || (v === 'beschikbaar' && isFlex(S.me))));
 function tabsFor() {
   return isMgr()
-    ? [['overzicht', 'Overzicht'], ['planning', 'Planning'], ['klokken', 'Klokken'], ['aanvragen', 'Aanvragen'], ['lijsten', 'Lijsten'], ['team', 'Team'], ['uren', 'Uren & export'], ['kaarten', 'Menukaarten'], ['training', 'Training']]
+    ? [['overzicht', 'Overzicht'], ['planning', 'Planning'], ['klokken', 'Klokken'], ['aanvragen', 'Aanvragen'], ['lijsten', 'Lijsten'], ['team', 'Team'], ['uren', 'Uren & export'], ['kaarten', 'Menukaarten'], ['training', 'Training'], ['documenten', 'Documenten']]
     : canPlan()
       ? [['overzicht', 'Overzicht'], ['planning', 'Planning'], ['klokken', 'Klokken'], ['mijn', 'Mijn rooster'], ['lijsten', 'Lijsten'], ['diensten', 'Diensten'], ['aanvragen', 'Verlof'], ['beschikbaar', 'Beschikbaar'], ['kaarten', 'Menukaarten'], ['training', 'Training']].filter(([k]) => k !== 'beschikbaar' || isFlex(S.me))
       : [['mijn', 'Rooster'], ['klokken', 'Klokken'], ['lijsten', 'Lijsten'], ['kaarten', 'Menukaarten'], ['aanvragen', 'Verlof']];
@@ -1680,6 +1682,7 @@ async function renderView(view, el) {
     else if (view === 'meer') await viewMeer(el);
     else if (view === 'nieuws' && !isMgr()) await viewNieuws(el);
     else if (view === 'training') await viewTraining(el);
+    else if (view === 'documenten' && isMgr()) await viewDocumenten(el);
     else if (view === 'instellingen' && isMgr()) await viewSettings(el);
     else if (view === 'overzicht' && canPlan()) await viewDashboard(el);
   }
@@ -2013,7 +2016,7 @@ async function viewMeer(el) {
   const ini = esc(S.me.name.split(' ').filter(Boolean).map(w => w[0]).slice(0, 2).join('').toUpperCase());
   const role = isMgr() ? 'Directie' : S.me.role === 'planner' ? 'Shiftleader' : esc(S.me.position || 'Team');
   const row = (attr, iconHTML, label, sub) => `<button type="button" class="mrow" ${attr}><span class="mic">${iconHTML}</span><span class="mt">${label}${sub ? `<small>${sub}</small>` : ''}</span><span class="chev" aria-hidden="true">›</span></button>`;
-  const SUB = { team: isMgr() ? 'Medewerkers, contracten en lonen' : 'Wie werkt wanneer', planning: canPlan() ? 'Rooster maken' : 'Het rooster van iedereen', beschikbaar: 'Wanneer je kunt werken', kaarten: 'Menu, lunch, bites en wijn', aanvragen: isMgr() ? 'Verlof en ruilen' : 'Vrij vragen en je verlofsaldo', lijsten: 'Afvinken en registraties', uren: 'Gewerkte uren en export voor de salarisadministratie', klokken: 'In- en uitklokken', diensten: 'Ruilen en open diensten', training: 'Wijnkennis en quiz' };
+  const SUB = { team: isMgr() ? 'Medewerkers, contracten en lonen' : 'Wie werkt wanneer', planning: canPlan() ? 'Rooster maken' : 'Het rooster van iedereen', beschikbaar: 'Wanneer je kunt werken', kaarten: 'Menu, lunch, bites en wijn', aanvragen: isMgr() ? 'Verlof en ruilen' : 'Vrij vragen en je verlofsaldo', lijsten: 'Afvinken en registraties', uren: 'Gewerkte uren en export voor de salarisadministratie', klokken: 'In- en uitklokken', diensten: 'Ruilen en open diensten', training: 'Wijnkennis en quiz', documenten: 'Functieprofielen en takenlijsten' };
   const main = [
     ...rest.map(([k, l]) => row(`data-mgo="${k}"`, navIco(k), esc(l), SUB[k] || '')),
     ...(isMgr() ? [] : [row('data-mgo="mijnuren"', ico('clock'), 'Mijn uren', 'Gewerkt en goedgekeurd'), row('data-msick', ico('therm'), 'Ziek melden', 'Je melding gaat naar de directie')]),
@@ -2099,6 +2102,64 @@ async function viewNieuws(el) {
   const boardClick = bindBoard(el);
   el.onclick = async ev => { if (ev.target.closest('[data-nwback]')) return go('meer'); await boardClick(ev); };
 }
+/* ================= Documenten (alleen directie): functieprofielen, takenlijsten, taakverdeling ================= */
+// voorbeeld voor de demo; de echte documenten staan in de database (tabel mgmt_documents, alleen leesbaar voor de directie)
+const DEMO_DOCS = [
+  { id: 'd1', slug: 'bedrijfsleider', category: 'Functieprofielen', title: 'Bedrijfsleider', sort: 0, updated_at: '2026-12-17T09:00:00Z', body: 'Voorbeeld van een functieprofiel.\n\n## Plaats in de organisatie\n\n- Rapporteert aan: de eigenaar/chef\n- Geeft leiding aan: de bediening\n\n## Kerntaken\n\n**Gastbeleving**\n\n- Bewaakt de standaard van service.\n\n## Resultaatgebieden\n\n| Gebied | Waarop wordt gestuurd |\n| --- | --- |\n| Omzet | Omzet per dienst |\n| Team | Verloop en verzuim |\n\n## Nog in te vullen\n\n- [ ] Contracturen\n- [ ] Startdatum\n\n## Bronnen\n\n- [KHN: Horeca-cao](https://khn.nl/kennis/cao)' },
+  { id: 'd2', slug: 'taakverdeling', category: 'Overzichten', title: 'Taakverdeling leiding', sort: 2, updated_at: '2026-12-17T09:00:00Z', body: 'Wie doet wat in de leiding.\n\n| Onderwerp | Eigenaar/chef | Bedrijfsleider |\n| --- | --- | --- |\n| Keuken en menu | Verantwoordelijk | Stemt af |\n| Roosters | – | Stelt vast |' },
+  { id: 'd3', slug: 'bediening', category: 'Takenlijsten', title: 'Medewerker bediening', sort: 5, updated_at: '2026-12-17T09:00:00Z', body: 'Voorbeeld van een takenlijst.\n\n**Rapporteert aan:** assistent-bedrijfsleider\n\n## Taken\n\n- Ontvangt gasten.\n- Neemt bestellingen op.' },
+];
+// eenvoudige opmaak: kopjes, opsommingen, afvinkpunten, tabellen, vet en links. Alles wordt eerst onschadelijk gemaakt.
+function docHTML(md) {
+  const inline = t => esc(t).replace(/\*\*([^*]+)\*\*/g, '<strong>$1</strong>').replace(/\[([^\]]+)\]\((https:\/\/[^\s)]+)\)/g, '<a href="$2" target="_blank" rel="noopener">$1</a>');
+  const out = [], lines = String(md || '').split('\n');
+  let i = 0;
+  while (i < lines.length) {
+    const l = lines[i];
+    if (!l.trim()) { i++; continue; }
+    if (/^#{1,3} /.test(l)) { out.push(`<h2>${inline(l.replace(/^#+ /, ''))}</h2>`); i++; continue; }
+    if (/^\|/.test(l)) {
+      const rows = []; while (i < lines.length && /^\|/.test(lines[i])) rows.push(lines[i++]);
+      const cells = r => r.replace(/^\||\|\s*$/g, '').split('|').map(c => c.trim());
+      const body = rows.filter(r => !/^\|[\s|:-]+$/.test(r)).map(cells), head = body.shift() || [];
+      out.push(`<div class="doctab"><table><thead><tr>${head.map(c => `<th>${inline(c)}</th>`).join('')}</tr></thead><tbody>${body.map(r => `<tr>${r.map((c, n) => `<td data-l="${esc(head[n] || '')}">${inline(c)}</td>`).join('')}</tr>`).join('')}</tbody></table></div>`);
+      continue;
+    }
+    if (/^- /.test(l)) {
+      const items = []; while (i < lines.length && /^- /.test(lines[i])) items.push(lines[i++].slice(2));
+      const todo = items.every(x => /^\[[ x]\] /.test(x));
+      out.push(`<ul${todo ? ' class="doctodo"' : ''}>${items.map(x => `<li>${todo ? '<span class="docbox" aria-hidden="true"></span>' : ''}<span>${inline(todo ? x.slice(4) : x)}</span></li>`).join('')}</ul>`);
+      continue;
+    }
+    out.push(`<p>${inline(l)}</p>`); i++;
+  }
+  return out.join('');
+}
+async function viewDocumenten(el) {
+  const docs = await store.documents();
+  const CATS = ['Functieprofielen', 'Overzichten', 'Takenlijsten'];
+  const cats = [...CATS.filter(c => docs.some(d => d.category === c)), ...[...new Set(docs.map(d => d.category))].filter(c => !CATS.includes(c))];
+  const draw = () => {
+    const d = docs.find(x => x.slug === S.docOpen);
+    if (d) {
+      el.innerHTML = `
+        <div class="page-head"><div><button type="button" class="backlink" data-docback>‹ Alle documenten</button><h1 data-noi18n>${esc(d.title)}</h1><p class="sub">${esc(d.category)}</p></div></div>
+        <article class="card docbody" data-noi18n lang="nl">${docHTML(d.body)}</article>`;
+      return;
+    }
+    el.innerHTML = `
+      <div class="page-head"><div><h1>Documenten</h1></div></div>
+      <p class="docnote">Alleen zichtbaar voor de directie</p>
+      ${docs.length ? cats.map(c => `<h2 class="meer-h">${esc(c)}</h2><div class="card meer-list">${docs.filter(x => x.category === c).map(x => `<button type="button" class="mrow" data-doc="${esc(x.slug)}"><span class="mic">${ico('docfile')}</span><span class="mt" data-noi18n>${esc(x.title)}</span><span class="chev" aria-hidden="true">›</span></button>`).join('')}</div>`).join('') : '<div class="card"><p class="muted">Nog geen documenten.</p></div>'}`;
+  };
+  draw();
+  el.onclick = ev => {
+    const b = ev.target.closest('[data-doc]');
+    if (b) { S.docOpen = b.dataset.doc; draw(); return window.scrollTo(0, 0); }
+    if (ev.target.closest('[data-docback]')) { S.docOpen = null; draw(); return window.scrollTo(0, 0); }
+  };
+}
+
 /* ================= Training: wijnkennis (pdf's uit de map training/) en de quiz over de huiswijnen ================= */
 const TRAIN_DOCS = {
   huiswijnen: ['Huiswijnen', 'Zeven wijnen per glas', 'Lilou-ken-je-de-basis-huiswijnen.pdf'],
@@ -6899,6 +6960,8 @@ Object.assign(EN, { 'Wedstrijd': 'Competition', 'Lilou-quiz': 'Lilou quiz', 'De 
   'Je score': 'Your score', '13 of meer goed: je kent de huiswijnen.': '13 or more correct: you know the house wines.', 'Lees de huiswijnen nog eens door en doe de quiz opnieuw.': 'Read the house wines once more and take the quiz again.',
   'Opnieuw doen': 'Try again', 'Huiswijnen lezen': 'Read the house wines', 'Terug naar Training': 'Back to Training', '‹ Stoppen': '‹ Stop', 'Goed!': 'Correct!', 'Niet goed. Het goede antwoord is groen.': 'Not correct. The right answer is green.',
   'Bekijk je score': 'See your score', 'Volgende': 'Next', 'Controleer': 'Check' });
+Object.assign(EN, { 'Documenten': 'Documents', 'Functieprofielen en takenlijsten': 'Job profiles and task lists', 'Alleen zichtbaar voor de directie': 'Only visible to management',
+  'Functieprofielen': 'Job profiles', 'Overzichten': 'Overviews', 'Takenlijsten': 'Task lists', '‹ Alle documenten': '‹ All documents', 'Nog geen documenten.': 'No documents yet.' });
 const EN_RX = [
   [/^Beste score: (\d+) van (\d+)$/, 'Best score: $1 of $2'], [/^(\d+) vragen$/, '$1 questions'], [/^Vraag (\d+) van (\d+)$/, 'Question $1 of $2'],
   [/^Klopt het dat (.+) eerder is begonnen\? Ingeklokt om (\d\d:\d\d), de dienst begon om (\d\d:\d\d)\.$/, 'Is it right that $1 started earlier? Clocked in at $2, the shift started at $3.'],

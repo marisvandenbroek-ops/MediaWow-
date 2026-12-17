@@ -1857,7 +1857,8 @@ async function test(name, fn) {
     await p.reload(); await p.waitForSelector('.dhome .rrow'); await p.evaluate(() => document.querySelectorAll('dialog[open]').forEach(d => d.close()));
     const row = await p.$eval('.dhome .rrow:has-text("Sanne")', el => el.textContent);
     assert.ok(/ziek/.test(row) && !/niet ingeklokt/.test(row), 'zieke staat als niet ingeklokt: ' + row);
-    assert.ok(!/Nog niet ingeklokt:[^<]*Sanne/.test(await p.textContent('.dhome')), 'zieke staat bij Aandacht');
+    // alleen de regel bij Aandacht zelf tellen (een collega die nog niet is ingeklokt mag er wel staan)
+    assert.ok(!(await p.$$eval('.dhome strong', l => l.some(x => /Nog niet ingeklokt:.*Sanne/.test(x.textContent)))), 'zieke staat bij Aandacht');
     await p.evaluate(() => localStorage.setItem('lilou-lang', 'en')); await p.reload(); await p.waitForSelector('.dhome .rrow'); await p.waitForTimeout(400);
     const rowEn = await p.$eval('.dhome .rrow:has-text("Sanne") .rstat', el => el.textContent.trim());
     assert.strictEqual(rowEn, 'sick', 'ziek niet vertaald: ' + rowEn);
@@ -1904,6 +1905,50 @@ async function test(name, fn) {
     await m.click('[data-more]'); await m.click('#view [data-mgo=training]'); await m.waitForSelector('#view [data-trquiz]');
     await m.click('#view [data-trback]'); await m.waitForSelector('#view [data-mgo=training]');
     await c2.close();
+  });
+  await test('documenten: alleen de directie ziet de functieprofielen, met tabel en afvinkpunten (ook in het Engels)', async () => {
+    const ctx = await browser.newContext({ viewport: { width: 390, height: 844 } }); const p = watch(await ctx.newPage());
+    await fresh(p, '#directie'); await login(p, 'Mariska'); await p.evaluate(() => document.querySelectorAll('dialog[open]').forEach(d => d.close()));
+    await p.click('[data-more]'); await p.click('#view [data-mgo=documenten]'); await p.waitForSelector('#view h1:has-text("Documenten")');
+    assert.strictEqual((await p.$$('#view [data-doc]')).length, 3, 'geen drie documenten');
+    assert.deepStrictEqual(await p.$$eval('#view .meer-h', l => l.map(x => x.textContent)), ['Functieprofielen', 'Overzichten', 'Takenlijsten'], 'groepen kloppen niet');
+    await p.click('#view [data-doc=bedrijfsleider]'); await p.waitForSelector('#view .docbody');
+    assert.strictEqual(await p.textContent('#view h1'), 'Bedrijfsleider');
+    assert.strictEqual((await p.$$('#view .docbody h2')).length, 5, 'kopjes kloppen niet');
+    assert.strictEqual((await p.$$('#view .docbody .doctab tbody tr')).length, 2, 'tabel klopt niet');
+    assert.strictEqual((await p.$$('#view .docbody .doctodo li')).length, 2, 'afvinkpunten kloppen niet');
+    assert.strictEqual(await p.getAttribute('#view .docbody a', 'href'), 'https://khn.nl/kennis/cao', 'link klopt niet');
+    assert.ok(await p.$('#view .docbody p strong') && !/\*\*|\| ---|\[ \]/.test(await p.textContent('#view .docbody')), 'opmaaktekens blijven staan');
+    assert.ok(await p.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth + 1), 'document is breder dan het scherm');
+    await p.click('#view [data-docback]'); await p.waitForSelector('#view [data-doc]');
+    // Engels
+    await p.evaluate(() => localStorage.setItem('lilou-lang', 'en')); await p.reload(); await p.waitForSelector('[data-more]'); await p.waitForTimeout(300); await p.evaluate(() => document.querySelectorAll('dialog[open]').forEach(d => d.close()));
+    await p.click('[data-more]'); await p.waitForSelector('#view [data-mgo=documenten]'); await p.waitForTimeout(300);
+    assert.ok(/Documents/.test(await p.$eval('#view [data-mgo=documenten]', e => e.innerText)) && /Job profiles and task lists/.test(await p.$eval('#view [data-mgo=documenten]', e => e.innerText)), 'Meer-rij niet vertaald');
+    await p.click('#view [data-mgo=documenten]'); await p.waitForSelector('#view [data-doc]'); await p.waitForTimeout(300);
+    const en = await p.$eval('#view', e => e.innerText);
+    assert.ok(/Documents/.test(en) && /Only visible to management/.test(en) && /Job profiles/i.test(en) && /Task lists/i.test(en) && /Overviews/i.test(en) && !/Documenten|Alleen zichtbaar|Functieprofielen|Takenlijsten|Overzichten/i.test(en), 'Documenten niet vertaald: ' + en.replace(/\s+/g, ' ').slice(0, 300));
+    await p.click('#view [data-doc=bediening]'); await p.waitForSelector('#view .docbody'); await p.waitForTimeout(300);
+    assert.ok(/All documents/.test(await p.textContent('#view [data-docback]')) && /Neemt bestellingen op/.test(await p.textContent('#view .docbody')), 'document in het Engels klopt niet');
+    await ctx.close();
+    // computer: tab in het menu bovenin
+    const c3 = await browser.newContext({ viewport: { width: 1440, height: 900 } }); const d = watch(await c3.newPage());
+    await fresh(d, '#directie'); await login(d, 'Mariska'); await d.evaluate(() => document.querySelectorAll('dialog[open]').forEach(x => x.close()));
+    await d.click('.tabs [data-tab=documenten]'); await d.waitForSelector('#view [data-doc]');
+    await c3.close();
+    // medewerker en shiftleader: geen tab, geen rij onder Meer, en het scherm blijft leeg
+    for (const who of ['Sanne', 'Daan']) {
+      const c2 = await browser.newContext({ viewport: { width: 390, height: 844 } }); const m = watch(await c2.newPage());
+      await fresh(m, '#personeel');
+      if (who === 'Daan') { await setDemoDb(m, `db.employees.find(x => x.name === 'Daan Jansen').role = 'planner';`); }
+      await login(m, who); await m.evaluate(() => document.querySelectorAll('dialog[open]').forEach(x => x.close()));
+      assert.ok(!(await m.$('[data-tab=documenten]')), who + ' heeft een tab Documenten');
+      await m.click('[data-more]'); await m.waitForSelector('#view h1'); assert.ok(!(await m.$('#view [data-mgo=documenten]')), who + ' ziet Documenten onder Meer');
+      await m.evaluate(() => window.__rooster.go('documenten')); await m.waitForTimeout(400);
+      assert.ok(!(await m.$('#view [data-doc]')) && !(await m.$('#view .docbody')), who + ' kan documenten openen');
+      assert.strictEqual(await m.evaluate(() => window.__rooster.store.documents().then(l => l.length)), 0, who + ' krijgt documenten uit de opslag');
+      await c2.close();
+    }
   });
   await test('medewerker: tijdens de dienst wijst Mijn met één regel naar Klokken; ziek gemeld: beter melden bij Klokken en Meer (ook in het Engels)', async () => {
     const ctx = await browser.newContext({ viewport: { width: 390, height: 844 } }); const p = watch(await ctx.newPage());

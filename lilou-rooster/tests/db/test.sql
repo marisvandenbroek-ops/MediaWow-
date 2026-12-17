@@ -1192,5 +1192,19 @@ reset role;
 
 \echo '== Update 68: kaasplateau met de nieuwe kazen'
 select t_ok((select items::text like '%Pierre Robert%' and items::text like '%Achelse Blauwe%' and items::text not like '%Époisses%' and jsonb_array_length(items) = 14 from menu_cards where file_path = 'static:kaarten/Lilou-kaasplateau-team.pdf'), 'kaasplateau: tekst hoort bij de nieuwe pdf');
+
+\echo '== Update 69: documenten alleen voor de directie'
+select t_ok((select count(*) = 11 from mgmt_documents), 'elf documenten staan klaar');
+set role authenticated; select as_user(1);
+select t_ok((select count(*) = 11 from mgmt_documents), 'directie leest de documenten');
+select t_ok((select body like '%Kerntaken%' and body not like '%Dec 17%' from mgmt_documents where slug = 'bedrijfsleider'), 'functieprofiel bedrijfsleider heeft zijn tekst');
+reset role; set role authenticated; select as_user(2);
+select t_ok((select count(*) = 0 from mgmt_documents), 'medewerker ziet geen documenten');
+select t_fails($q$insert into mgmt_documents (slug, category, title, body) values ('x', 'x', 'x', 'x')$q$, 'medewerker kan geen document toevoegen');
+reset role; set role authenticated; select as_user(4);
+select t_ok((select count(*) = 0 from mgmt_documents), 'shiftleader ziet geen documenten');
+reset role; set role anon;
+select t_fails($q$select * from mgmt_documents$q$, 'niet ingelogd: geen documenten');
+reset role;
 \echo ''
 \echo 'ALLE DATABASETESTS GESLAAGD'

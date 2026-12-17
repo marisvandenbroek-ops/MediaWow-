@@ -2551,3 +2551,33 @@ main:has(.fab) { padding-bottom: 96px; }
 @media (max-width: 760px) { .mtile { gap: 10px; padding-inline: 10px; } .mtile small { font-size: 12px; } }
 /* Beschikbaar op de computer: tijdvak breed genoeg, ook als de computer tijden met AM/PM toont */
 @media (min-width: 761px) { .avvt input { width: 132px; } }
+
+/* ===== Documenten (directie), v176 ===== */
+.docbody { max-width: 920px; padding: 20px; line-height: 1.55; overflow-wrap: break-word; }
+.docbody > :first-child { margin-top: 0; }
+.docbody > :last-child { margin-bottom: 0; }
+.docbody h2 { font-size: 17px; margin: 24px 0 8px; }
+.docbody p { margin: 0 0 10px; }
+.docbody ul { margin: 0 0 12px; padding-left: 20px; }
+.docbody li { margin: 4px 0; }
+.docbody a { color: var(--accent); }
+.docbody ul.doctodo { list-style: none; padding-left: 0; }
+.docbody ul.doctodo li { display: flex; gap: 10px; align-items: flex-start; }
+.docbox { flex: none; width: 16px; height: 16px; margin-top: 3px; border: 1.5px solid var(--muted); border-radius: 4px; }
+.doctab { overflow-x: auto; margin: 0 0 12px; }
+.doctab table { width: 100%; border-collapse: collapse; font-size: 14px; }
+.doctab th, .doctab td { text-align: left; vertical-align: top; padding: 8px 10px; border-bottom: 1px solid var(--line); }
+.doctab th { font-size: 12px; letter-spacing: .04em; text-transform: uppercase; color: var(--muted); font-weight: 600; }
+.doctab td:first-child { font-weight: 600; }
+/* telefoon: elke rij van een tabel wordt een blokje, met de kolomnaam ervoor */
+@media (max-width: 760px) {
+  .docbody { padding: 16px; }
+  .doctab thead { display: none; }
+  .doctab table, .doctab tbody { display: block; }
+  .doctab tr { display: block; padding: 10px 0; border-bottom: 1px solid var(--line); }
+  .doctab tr:last-child { border-bottom: 0; }
+  .doctab tbody td { display: block; border: 0; padding: 1px 0; }
+  .doctab td:first-child { font-size: 15px; margin-bottom: 4px; }
+  .doctab td:not(:first-child)::before { content: attr(data-l) ": "; color: var(--muted); }
+}
+.docnote { margin: 0 4px 4px; color: var(--muted); font-size: 14px; }
