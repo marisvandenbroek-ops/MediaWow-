@@ -1632,6 +1632,37 @@ async function test(name, fn) {
     assert.equal(new Date(e.clock_out).toLocaleTimeString('nl-NL', { timeZone: 'Europe/Amsterdam', hour: '2-digit', minute: '2-digit' }), '21:30'); assert.equal(e.overtime_status, 'requested'); assert.equal(e.corr_status, 'approved');
     await ctx.close(); pages.splice(pages.indexOf(p), 1);
   });
+  await test('tijd doorgeven na goedkeuring: uren wachten weer op goedkeuring; niet overgenomen = weer goedgekeurd (ook in het Engels)', async () => {
+    const ctx = await browser.newContext({ viewport: { width: 390, height: 844 }, locale: 'nl-NL', timezoneId: 'Europe/Amsterdam' }); const p = watch(await ctx.newPage());
+    await fresh(p, '#personeel'); await login(p, 'Sanne');
+    await p.evaluate(() => { const k = Object.keys(localStorage).find(x => x.startsWith('lilou-rooster-demo-')); const db = JSON.parse(localStorage.getItem(k));
+      const sanne = db.employees.find(e => e.name.startsWith('Sanne')); const d = n => { const x = new Date(); x.setDate(x.getDate() - n); return x.toLocaleDateString('sv-SE'); };
+      const at = (ds, t) => new Date(ds + 'T' + t).toISOString();
+      db.shifts = db.shifts.filter(s => !(s.employee_id === sanne.id && [d(1), d(2)].includes(s.date)));
+      db.entries = db.entries.filter(e => !(e.employee_id === sanne.id && new Date(e.clock_in) > new Date(Date.now() - 3 * 864e5) && new Date(e.clock_in) < new Date(at(d(0), '00:00'))));
+      db.shifts.push({ id: 'gs1', employee_id: sanne.id, date: d(1), start_time: '11:00', end_time: '17:00', break_minutes: 0, position: 'Bediening', note: '', published: true });
+      db.entries.push({ id: 'ge1', employee_id: sanne.id, clock_in: at(d(1), '14:15'), clock_out: at(d(1), '17:00'), break_minutes: 0, break_started_at: null, flags: [], reason: 'Vergeten', status: 'approved', manager_note: null, edited: false });
+      db.entries.push({ id: 'ge2', employee_id: sanne.id, clock_in: at(d(2), '12:00'), clock_out: at(d(2), '16:00'), break_minutes: 0, break_started_at: null, flags: [], reason: null, status: 'rejected', manager_note: null, edited: false });
+      localStorage.setItem(k, JSON.stringify(db)); });
+    await p.reload(); await p.click('[data-tab=klokken]'); await p.waitForSelector('[data-gohours]'); await p.click('[data-gohours]'); await p.waitForSelector('[data-corr="ge1"]');
+    assert.ok(!(await p.$('[data-corr="ge2"]')), 'afgekeurde uren hebben de knop Tijd klopt niet');
+    await p.click('[data-corr="ge1"]'); await p.fill('dialog[open] [name=start]', '11:00'); await p.fill('dialog[open] [name=reason]', 'Vergeten in te klokken'); await p.click('dialog[open] button[value=save]');
+    await p.waitForSelector('.corrnote.wait');
+    let { db } = await demoDb(p); let e = db.entries.find(x => x.id === 'ge1');
+    assert.ok(e.status === 'pending' && e.corr_status === 'requested' && e.corr_reopened, 'uren wachten niet opnieuw op goedkeuring');
+    assert.ok(!(await p.$('[data-corr="ge1"]')), 'tweede keer doorgeven kan terwijl de eerste nog openstaat');
+    await p.evaluate(() => localStorage.setItem('lilou-lang', 'en')); await p.reload(); await p.click('[data-tab=klokken]'); await p.waitForSelector('[data-gohours]'); await p.click('[data-gohours]'); await p.waitForSelector('.corrnote.wait'); await p.waitForTimeout(300);
+    const en = await p.$eval('#view', x => x.innerText); assert.ok(!/Doorgegeven|wacht op|Goedgekeurd|Afgekeurd/.test(en), 'Mijn uren niet vertaald: ' + en.replace(/\s+/g, ' ').slice(0, 300));
+    await p.evaluate(() => { localStorage.setItem('lilou-lang', 'nl'); sessionStorage.clear(); });
+    // directie neemt de tijd niet over: de uren zijn weer goedgekeurd, met de oude begintijd
+    await p.setViewportSize({ width: 1280, height: 900 }); await p.goto(URL + '#directie'); await p.reload(); await p.waitForSelector('[data-demo]');
+    await login(p, 'Mark'); await tab(p, 'klokken'); await p.waitForSelector('[data-corrno="ge1"]');
+    await p.click('[data-corrno="ge1"]'); await p.fill('dialog[open] [name=note]', 'Je begon om kwart over twee'); await p.click('dialog[open] button[value=save]'); await p.waitForSelector('.toast:has-text("Niet overgenomen")');
+    ({ db } = await demoDb(p)); e = db.entries.find(x => x.id === 'ge1');
+    assert.ok(e.status === 'approved' && e.corr_status === 'rejected' && !e.corr_reopened, 'uren zijn niet weer goedgekeurd');
+    assert.equal(new Date(e.clock_in).toLocaleTimeString('nl-NL', { timeZone: 'Europe/Amsterdam', hour: '2-digit', minute: '2-digit' }), '14:15', 'begintijd is toch gewijzigd');
+    await ctx.close(); pages.splice(pages.indexOf(p), 1);
+  });
   await test('pauze: korte dienst zonder pauze, directie kan geen pauze vastleggen', async () => {
     const ctx = await browser.newContext({ viewport: { width: 1280, height: 900 }, locale: 'nl-NL', timezoneId: 'Europe/Amsterdam' }); const p = watch(await ctx.newPage());
     await fresh(p, '#personeel'); await login(p, 'Sanne');

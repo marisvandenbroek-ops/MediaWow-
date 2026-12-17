@@ -742,12 +742,12 @@ function demoStore() {
       if (entry) {
         const e = db.entries.find(x => x.id === entry && x.employee_id === mem); if (!e) throw new Error('Registratie niet gevonden.');
         if (!e.clock_out) throw new Error('Je bent nog ingeklokt. Klok eerst uit.');
-        if (e.status !== 'pending') throw new Error('Deze uren zijn al beoordeeld. Vraag het de directie.');
+        if (e.status === 'rejected') throw new Error('Deze uren zijn afgekeurd. Vraag het de directie.');
         if (e.corr_status === 'requested') throw new Error('Je hebt voor deze registratie al een tijd doorgegeven. Wacht op de directie.');
         if (new Date(e.clock_in).getTime() < now - 8 * 864e5) throw new Error('Je kunt alleen tijden van de afgelopen 7 dagen doorgeven. Vraag het de directie.');
         if (Math.abs(a - new Date(e.clock_in)) > 12 * 3600e3) throw new Error('De nieuwe tijden horen niet bij deze registratie.');
         if (overlap(e.id)) throw new Error('Deze tijden overlappen met een andere registratie van je.');
-        const old = { ...e }; Object.assign(e, { corr_in: a.toISOString(), corr_out: b.toISOString(), corr_break: pause, corr_reason: r, corr_status: 'requested', corr_at: new Date().toISOString() });
+        const old = { ...e }; Object.assign(e, { corr_in: a.toISOString(), corr_out: b.toISOString(), corr_break: pause, corr_reason: r, corr_status: 'requested', corr_at: new Date().toISOString(), corr_reopened: e.status === 'approved', status: 'pending' });
         audit('time_entries', e.id, 'update', old, { ...e });
       } else {
         const sh = db.shifts.find(x => x.id === shift && x.employee_id === mem && x.published); if (!sh) throw new Error('Dienst niet gevonden.');
@@ -793,14 +793,14 @@ function demoStore() {
       if (okay) {
         if (e.status !== 'pending') throw new Error('Deze registratie is al beoordeeld. Pas haar aan met Aanpassen.');
         if (db.entries.some(t => t.employee_id === e.employee_id && t.id !== e.id && t.status !== 'rejected' && new Date(t.clock_in) < new Date(e.corr_out) && (t.clock_out ? new Date(t.clock_out) : new Date()) > new Date(e.corr_in))) throw new Error('Deze tijden overlappen met een andere registratie.');
-        Object.assign(e, { clock_in: e.corr_in, clock_out: e.corr_out, break_minutes: e.corr_break, break_set: true, break_started_at: null, corr_status: 'approved', edited: true });
+        Object.assign(e, { clock_in: e.corr_in, clock_out: e.corr_out, break_minutes: e.corr_break, break_set: true, break_started_at: null, corr_status: 'approved', corr_reopened: false, edited: true });
         const sh = matchShift(e, db.shifts.filter(y => y.employee_id === e.employee_id && y.published));
         const late = sh && new Date(e.clock_out) - shiftWindow(sh)[1] > (db.settings.plan_margin_min ?? 5) * 60e3;
         if (late && e.overtime_status !== 'approved') Object.assign(e, { overtime_status: 'requested', overtime_reason: e.overtime_reason || e.corr_reason });
         else if (!late && e.overtime_status === 'requested') Object.assign(e, { overtime_status: null, overtime_reason: null });
         notify(e.employee_id, 'Werktijd aangepast', `Je doorgegeven tijd is overgenomen: ${tHM(e.clock_in)}–${tHM(e.clock_out)}.`, 'mijn');
       } else {
-        Object.assign(e, { corr_status: 'rejected' }); if (n) e.manager_note = n;
+        Object.assign(e, { corr_status: 'rejected', ...(e.corr_reopened ? { status: 'approved' } : {}), corr_reopened: false }); if (n) e.manager_note = n;
         notify(e.employee_id, 'Werktijd niet aangepast', n || 'Je doorgegeven tijd is niet overgenomen.', 'mijn');
       }
       audit('time_entries', e.id, 'update', old, { ...e }); save();
@@ -3692,7 +3692,7 @@ async function viewMyHours(el) {
   const usedS = new Set(allE.map(x => matchShift(x, mineS)?.id).filter(Boolean));
   const missed = mineS.filter(x => x.date >= wkFrom && !usedS.has(x.id) && shiftWindow(x)[1] < new Date() && !awayDuring(myReqs.filter(r => r.employee_id === S.me.id), x)
     && !mineE.some(e => new Date(e.clock_in) < shiftWindow(x)[1] && new Date(e.clock_out || Date.now()) > shiftWindow(x)[0])).sort((a, b) => b.date.localeCompare(a.date));
-  const canCorr = x => x.clock_out && x.status === 'pending' && x.corr_status !== 'requested' && new Date(x.clock_in).getTime() > Date.now() - 8 * 864e5;
+  const canCorr = x => x.clock_out && x.status !== 'rejected' && x.corr_status !== 'requested' && new Date(x.clock_in).getTime() > Date.now() - 8 * 864e5;
   const corrLine = x => x.corr_status === 'requested' ? `<span class="corrnote wait">Doorgegeven: ${tHM(x.corr_in)}–${tHM(x.corr_out)} · wacht op goedkeuring</span>`
     : x.corr_status === 'rejected' ? `<span class="corrnote no">Doorgegeven tijd niet overgenomen${x.manager_note ? ': ' + esc(x.manager_note) : ''}</span>`
     : x.corr_status === 'approved' ? '<span class="corrnote ok">Aangepast na jouw doorgegeven tijd</span>'
@@ -6971,6 +6971,7 @@ Object.assign(EN, { 'Wedstrijd': 'Competition', 'Lilou-quiz': 'Lilou quiz', 'De 
   'Bekijk je score': 'See your score', 'Volgende': 'Next', 'Controleer': 'Check' });
 Object.assign(EN, { 'Documenten': 'Documents', 'Functieprofielen en takenlijsten': 'Job profiles and task lists', 'Alleen zichtbaar voor de directie': 'Only visible to management',
   'Functieprofielen': 'Job profiles', 'Overzichten': 'Overviews', 'Takenlijsten': 'Task lists', '‹ Alle documenten': '‹ All documents', 'Nog geen documenten.': 'No documents yet.',
+  'Deze uren zijn afgekeurd. Vraag het de directie.': 'These hours were rejected. Ask management.',
   'Functieprofiel': 'Job profile', 'Jouw taken en verantwoordelijkheden': 'Your tasks and responsibilities', 'Ook zichtbaar voor:': 'Also visible to:',
   'Alleen zichtbaar voor de directie, tenzij er een naam bij staat': 'Only visible to management, unless a name is shown' });
 const EN_RX = [

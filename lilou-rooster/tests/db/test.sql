@@ -1223,5 +1223,32 @@ select t_ok((select count(*) = 0 from mgmt_documents), 'andere medewerker ziet n
 reset role; set role authenticated; select as_user(1);
 select t_ok((select count(*) = 11 from mgmt_documents), 'directie ziet nog steeds alles');
 reset role;
+
+\echo '== Update 71: tijd doorgeven kan ook na goedkeuring'
+delete from time_entries where employee_id = 'a0000000-0000-0000-0000-000000000003' and clock_in >= (today_nl() - 5)::timestamp at time zone 'Europe/Amsterdam' and clock_in < (today_nl() - 4)::timestamp at time zone 'Europe/Amsterdam';
+insert into time_entries (id, employee_id, clock_in, clock_out, status) values
+  ('60000000-0000-0000-0000-000000000710', 'a0000000-0000-0000-0000-000000000003', ((today_nl() - 5) + time '14:15') at time zone 'Europe/Amsterdam', ((today_nl() - 5) + time '17:00') at time zone 'Europe/Amsterdam', 'approved');
+set role authenticated; select as_user(3);
+select request_correction('60000000-0000-0000-0000-000000000710', null, ((today_nl() - 5) + time '11:00') at time zone 'Europe/Amsterdam', ((today_nl() - 5) + time '17:00') at time zone 'Europe/Amsterdam', 0, 'Vergeten in te klokken');
+reset role;
+select t_ok((select status = 'pending' and corr_status = 'requested' and corr_reopened and clock_in = ((today_nl() - 5) + time '14:15') at time zone 'Europe/Amsterdam'
+               from time_entries where id = '60000000-0000-0000-0000-000000000710'), 'goedgekeurde uren: tijd doorgegeven, uren wachten weer op goedkeuring');
+set role authenticated; select as_user(1);
+select decide_correction('60000000-0000-0000-0000-000000000710', false, 'Je begon om kwart over twee');
+reset role;
+select t_ok((select status = 'approved' and corr_status = 'rejected' and not corr_reopened and clock_in = ((today_nl() - 5) + time '14:15') at time zone 'Europe/Amsterdam'
+               from time_entries where id = '60000000-0000-0000-0000-000000000710'), 'niet overgenomen: uren zijn weer goedgekeurd zoals ze waren');
+set role authenticated; select as_user(3);
+select request_correction('60000000-0000-0000-0000-000000000710', null, ((today_nl() - 5) + time '11:00') at time zone 'Europe/Amsterdam', ((today_nl() - 5) + time '17:00') at time zone 'Europe/Amsterdam', 0, 'Echt om elf uur begonnen');
+reset role; set role authenticated; select as_user(1);
+select decide_correction('60000000-0000-0000-0000-000000000710', true);
+reset role;
+select t_ok((select status = 'pending' and corr_status = 'approved' and not corr_reopened and clock_in = ((today_nl() - 5) + time '11:00') at time zone 'Europe/Amsterdam'
+               from time_entries where id = '60000000-0000-0000-0000-000000000710'), 'overgenomen: nieuwe begintijd, de directie keurt de uren opnieuw goed');
+update time_entries set status = 'rejected' where id = '60000000-0000-0000-0000-000000000710';
+set role authenticated; select as_user(3);
+select t_fails($q$select request_correction('60000000-0000-0000-0000-000000000710', null, ((today_nl() - 5) + time '12:00') at time zone 'Europe/Amsterdam', ((today_nl() - 5) + time '17:00') at time zone 'Europe/Amsterdam', 0, 'nog een keer')$q$, 'afgekeurde uren: geen tijd meer doorgeven');
+reset role;
+delete from time_entries where id = '60000000-0000-0000-0000-000000000710';
 \echo ''
 \echo 'ALLE DATABASETESTS GESLAAGD'
