@@ -442,7 +442,7 @@ function demoStore() {
       return { path, name: file.name, type: file.type };
     },
     async attachmentUrl(path) { return (db.files || {})[path] || ''; },
-    async documents() { return isMgr() ? clone(DEMO_DOCS) : []; },
+    async documents() { const v = db.docViewers || {}; return clone(DEMO_DOCS).map(d => ({ ...d, viewer_ids: v[d.slug] || [] })).filter(d => isMgr() || d.viewer_ids.includes(S.me.id)); },
     async menuCards() { if (!db.menuCards) { db.menuCards = DEFAULT_CARDS.map((c, i) => ({ id: uid(), sort: i, ...c, updated_at: new Date(Date.now() - 30 * 864e5).toISOString() })); save(); } return clone(db.menuCards).sort((a, b) => a.sort - b.sort || a.title.localeCompare(b.title)); },
     async saveMenuCard(c) {
       if (!isMgr()) throw new Error('Alleen de directie kan dit');
@@ -1385,6 +1385,7 @@ async function handleSession(r) {
   if (r.unlinked) return renderUnlinked(r.email);
   S.me = r.employee;
   try { applySettings(await store.settings()); } catch (e) { /* standaardwaarden blijven gelden */ }
+  S.hasDocs = !isMgr() && (await store.documents().catch(() => [])).length > 0;
   S.view = canPlan() ? 'overzicht' : 'mijn';
   const hv = location.hash.slice(1).split(':');
   if (canView(hv[0]) || ['lijsten', 'meer', 'training'].includes(hv[0]) || (!isMgr() && hv[0] === 'mijnuren') || (isMgr() && hv[0] === 'instellingen')) { S.view = hv[0]; if (hv[1]) S.reqTab = hv[1]; if (hv[2]) S.repDate = hv[2]; }
@@ -1533,12 +1534,12 @@ const recipeLink = (cls, inner) => `<a class="${cls}" href="${RECEPTEN_URL}" tar
 // medewerker: Rooster krijgt de kalender, Klokken de klok
 const navIco = k => k === 'training' || k === 'documenten' ? ICON.kaarten.replace(/<path[^]*$/, IC[k === 'training' ? 'glass' : 'docfile'] + '</svg>') : ICON[canPlan() ? k : ({ planning: 'team', mijn: 'planning', klokken: 'mijn' }[k] || k)] || '';
 // schermen die niet in het menu staan maar wel bestaan: de tabjes bovenin het Rooster van de medewerker
-const canView = v => tabsFor().some(([k]) => k === v) || (!isMgr() && (['planning', 'diensten'].includes(v) || (v === 'beschikbaar' && isFlex(S.me))));
+const canView = v => tabsFor().some(([k]) => k === v) || (v === 'documenten' && S.hasDocs) || (!isMgr() && (['planning', 'diensten'].includes(v) || (v === 'beschikbaar' && isFlex(S.me))));
 function tabsFor() {
   return isMgr()
     ? [['overzicht', 'Overzicht'], ['planning', 'Planning'], ['klokken', 'Klokken'], ['aanvragen', 'Aanvragen'], ['lijsten', 'Lijsten'], ['team', 'Team'], ['uren', 'Uren & export'], ['kaarten', 'Menukaarten'], ['training', 'Training'], ['documenten', 'Documenten']]
     : canPlan()
-      ? [['overzicht', 'Overzicht'], ['planning', 'Planning'], ['klokken', 'Klokken'], ['mijn', 'Mijn rooster'], ['lijsten', 'Lijsten'], ['diensten', 'Diensten'], ['aanvragen', 'Verlof'], ['beschikbaar', 'Beschikbaar'], ['kaarten', 'Menukaarten'], ['training', 'Training']].filter(([k]) => k !== 'beschikbaar' || isFlex(S.me))
+      ? [['overzicht', 'Overzicht'], ['planning', 'Planning'], ['klokken', 'Klokken'], ['mijn', 'Mijn rooster'], ['lijsten', 'Lijsten'], ['diensten', 'Diensten'], ['aanvragen', 'Verlof'], ['beschikbaar', 'Beschikbaar'], ['kaarten', 'Menukaarten'], ['training', 'Training'], ['documenten', 'Functieprofiel']].filter(([k]) => (k !== 'beschikbaar' || isFlex(S.me)) && (k !== 'documenten' || S.hasDocs))
       : [['mijn', 'Rooster'], ['klokken', 'Klokken'], ['lijsten', 'Lijsten'], ['kaarten', 'Menukaarten'], ['aanvragen', 'Verlof']];
 }
 
@@ -1682,7 +1683,7 @@ async function renderView(view, el) {
     else if (view === 'meer') await viewMeer(el);
     else if (view === 'nieuws' && !isMgr()) await viewNieuws(el);
     else if (view === 'training') await viewTraining(el);
-    else if (view === 'documenten' && isMgr()) await viewDocumenten(el);
+    else if (view === 'documenten' && (isMgr() || S.hasDocs)) await viewDocumenten(el);
     else if (view === 'instellingen' && isMgr()) await viewSettings(el);
     else if (view === 'overzicht' && canPlan()) await viewDashboard(el);
   }
@@ -2016,7 +2017,7 @@ async function viewMeer(el) {
   const ini = esc(S.me.name.split(' ').filter(Boolean).map(w => w[0]).slice(0, 2).join('').toUpperCase());
   const role = isMgr() ? 'Directie' : S.me.role === 'planner' ? 'Shiftleader' : esc(S.me.position || 'Team');
   const row = (attr, iconHTML, label, sub) => `<button type="button" class="mrow" ${attr}><span class="mic">${iconHTML}</span><span class="mt">${label}${sub ? `<small>${sub}</small>` : ''}</span><span class="chev" aria-hidden="true">›</span></button>`;
-  const SUB = { team: isMgr() ? 'Medewerkers, contracten en lonen' : 'Wie werkt wanneer', planning: canPlan() ? 'Rooster maken' : 'Het rooster van iedereen', beschikbaar: 'Wanneer je kunt werken', kaarten: 'Menu, lunch, bites en wijn', aanvragen: isMgr() ? 'Verlof en ruilen' : 'Vrij vragen en je verlofsaldo', lijsten: 'Afvinken en registraties', uren: 'Gewerkte uren en export voor de salarisadministratie', klokken: 'In- en uitklokken', diensten: 'Ruilen en open diensten', training: 'Wijnkennis en quiz', documenten: 'Functieprofielen en takenlijsten' };
+  const SUB = { team: isMgr() ? 'Medewerkers, contracten en lonen' : 'Wie werkt wanneer', planning: canPlan() ? 'Rooster maken' : 'Het rooster van iedereen', beschikbaar: 'Wanneer je kunt werken', kaarten: 'Menu, lunch, bites en wijn', aanvragen: isMgr() ? 'Verlof en ruilen' : 'Vrij vragen en je verlofsaldo', lijsten: 'Afvinken en registraties', uren: 'Gewerkte uren en export voor de salarisadministratie', klokken: 'In- en uitklokken', diensten: 'Ruilen en open diensten', training: 'Wijnkennis en quiz', documenten: isMgr() ? 'Functieprofielen en takenlijsten' : 'Jouw taken en verantwoordelijkheden' };
   const main = [
     ...rest.map(([k, l]) => row(`data-mgo="${k}"`, navIco(k), esc(l), SUB[k] || '')),
     ...(isMgr() ? [] : [row('data-mgo="mijnuren"', ico('clock'), 'Mijn uren', 'Gewerkt en goedgekeurd'), row('data-msick', ico('therm'), 'Ziek melden', 'Je melding gaat naar de directie')]),
@@ -2067,6 +2068,7 @@ async function viewMeerStaff(el) {
     <h2 class="meer-h">Informatie</h2>
     <div class="card meer-list">
       ${row('data-mgo="training"', ico('glass'), 'Training', 'Wijnkennis en quiz')}
+      ${S.hasDocs ? row('data-mgo="documenten"', ico('docfile'), 'Functieprofiel', 'Jouw taken en verantwoordelijkheden') : ''}
       ${row('data-mgo="nieuws"', ico('chat'), 'Nieuws', 'Mededelingen van ' + esc(CFG.bedrijf || 'ons'))}
       ${canRecipes() ? recipeLink('mrow', `<span class="mic">${ico('clip')}</span><span class="mt">Recepten<small>Opent de receptenapp</small></span><span class="chev" aria-hidden="true">↗</span>`) : ''}
     </div>
@@ -2136,21 +2138,28 @@ function docHTML(md) {
   return out.join('');
 }
 async function viewDocumenten(el) {
+  const own = !isMgr();                                   // medewerker: alleen het eigen functieprofiel
   const docs = await store.documents();
+  const names = own ? {} : Object.fromEntries((await store.employees().catch(() => [])).map(e => [e.id, e.name]));
   const CATS = ['Functieprofielen', 'Overzichten', 'Takenlijsten'];
   const cats = [...CATS.filter(c => docs.some(d => d.category === c)), ...[...new Set(docs.map(d => d.category))].filter(c => !CATS.includes(c))];
+  const single = own && docs.length === 1;
+  if (single) S.docOpen = docs[0].slug;
+  const who = d => (d.viewer_ids || []).map(id => names[id]).filter(Boolean);
   const draw = () => {
     const d = docs.find(x => x.slug === S.docOpen);
     if (d) {
       el.innerHTML = `
-        <div class="page-head"><div><button type="button" class="backlink" data-docback>‹ Alle documenten</button><h1 data-noi18n>${esc(d.title)}</h1><p class="sub">${esc(d.category)}</p></div></div>
+        <div class="page-head"><div>${single ? '' : '<button type="button" class="backlink" data-docback>‹ Alle documenten</button>'}<h1 data-noi18n>${esc(d.title)}</h1><p class="sub">${own ? 'Functieprofiel' : esc(d.category)}</p></div></div>
+        ${own ? '' : `<p class="docnote">${who(d).length ? `Ook zichtbaar voor: <span data-noi18n>${esc(who(d).join(', '))}</span>` : 'Alleen zichtbaar voor de directie'}</p>`}
         <article class="card docbody" data-noi18n lang="nl">${docHTML(d.body)}</article>`;
       return;
     }
+    const rowOf = x => `<button type="button" class="mrow" data-doc="${esc(x.slug)}"><span class="mic">${ico('docfile')}</span><span class="mt"><span data-noi18n>${esc(x.title)}</span>${who(x).length ? `<small>Ook zichtbaar voor: <span data-noi18n>${esc(who(x).join(', '))}</span></small>` : ''}</span><span class="chev" aria-hidden="true">›</span></button>`;
     el.innerHTML = `
-      <div class="page-head"><div><h1>Documenten</h1></div></div>
-      <p class="docnote">Alleen zichtbaar voor de directie</p>
-      ${docs.length ? cats.map(c => `<h2 class="meer-h">${esc(c)}</h2><div class="card meer-list">${docs.filter(x => x.category === c).map(x => `<button type="button" class="mrow" data-doc="${esc(x.slug)}"><span class="mic">${ico('docfile')}</span><span class="mt" data-noi18n>${esc(x.title)}</span><span class="chev" aria-hidden="true">›</span></button>`).join('')}</div>`).join('') : '<div class="card"><p class="muted">Nog geen documenten.</p></div>'}`;
+      <div class="page-head"><div><h1>${own ? 'Functieprofiel' : 'Documenten'}</h1></div></div>
+      ${own ? '' : '<p class="docnote">Alleen zichtbaar voor de directie, tenzij er een naam bij staat</p>'}
+      ${docs.length ? cats.map(c => `<h2 class="meer-h">${esc(c)}</h2><div class="card meer-list">${docs.filter(x => x.category === c).map(rowOf).join('')}</div>`).join('') : '<div class="card"><p class="muted">Nog geen documenten.</p></div>'}`;
   };
   draw();
   el.onclick = ev => {
@@ -6961,7 +6970,9 @@ Object.assign(EN, { 'Wedstrijd': 'Competition', 'Lilou-quiz': 'Lilou quiz', 'De 
   'Opnieuw doen': 'Try again', 'Huiswijnen lezen': 'Read the house wines', 'Terug naar Training': 'Back to Training', '‹ Stoppen': '‹ Stop', 'Goed!': 'Correct!', 'Niet goed. Het goede antwoord is groen.': 'Not correct. The right answer is green.',
   'Bekijk je score': 'See your score', 'Volgende': 'Next', 'Controleer': 'Check' });
 Object.assign(EN, { 'Documenten': 'Documents', 'Functieprofielen en takenlijsten': 'Job profiles and task lists', 'Alleen zichtbaar voor de directie': 'Only visible to management',
-  'Functieprofielen': 'Job profiles', 'Overzichten': 'Overviews', 'Takenlijsten': 'Task lists', '‹ Alle documenten': '‹ All documents', 'Nog geen documenten.': 'No documents yet.' });
+  'Functieprofielen': 'Job profiles', 'Overzichten': 'Overviews', 'Takenlijsten': 'Task lists', '‹ Alle documenten': '‹ All documents', 'Nog geen documenten.': 'No documents yet.',
+  'Functieprofiel': 'Job profile', 'Jouw taken en verantwoordelijkheden': 'Your tasks and responsibilities', 'Ook zichtbaar voor:': 'Also visible to:',
+  'Alleen zichtbaar voor de directie, tenzij er een naam bij staat': 'Only visible to management, unless a name is shown' });
 const EN_RX = [
   [/^Beste score: (\d+) van (\d+)$/, 'Best score: $1 of $2'], [/^(\d+) vragen$/, '$1 questions'], [/^Vraag (\d+) van (\d+)$/, 'Question $1 of $2'],
   [/^Klopt het dat (.+) eerder is begonnen\? Ingeklokt om (\d\d:\d\d), de dienst begon om (\d\d:\d\d)\.$/, 'Is it right that $1 started earlier? Clocked in at $2, the shift started at $3.'],

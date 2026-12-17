@@ -1206,5 +1206,22 @@ select t_ok((select count(*) = 0 from mgmt_documents), 'shiftleader ziet geen do
 reset role; set role anon;
 select t_fails($q$select * from mgmt_documents$q$, 'niet ingelogd: geen documenten');
 reset role;
+
+\echo '== Update 70: geen teamleider meer; eigen functieprofiel voor wie is aangewezen'
+select t_ok((select count(*) = 0 from mgmt_documents where body ilike '%teamleider%'), 'het woord teamleider staat nergens meer');
+select t_ok((select body like '%BHV-diploma%' and body like '%coacht de assistent-bedrijfsleider%' from mgmt_documents where slug = 'bedrijfsleider'), 'profiel bedrijfsleider is bijgewerkt');
+select t_ok((select body like '%Minimaal 16 jaar%' from mgmt_documents where slug = 'bediening'), 'minimumleeftijd staat bij de bediening');
+update mgmt_documents set viewer_ids = array['a0000000-0000-0000-0000-000000000004'::uuid] where slug = 'bedrijfsleider';
+set role authenticated; select as_user(4);
+select t_ok((select count(*) = 1 and min(slug) = 'bedrijfsleider' from mgmt_documents), 'aangewezen medewerker ziet alleen het eigen profiel');
+update mgmt_documents set body = 'x', viewer_ids = '{}';
+select t_ok((select count(*) = 1 and min(length(body)) > 1000 from mgmt_documents), 'aangewezen medewerker kan het profiel niet aanpassen');
+delete from mgmt_documents;
+select t_ok((select count(*) = 1 from mgmt_documents), 'aangewezen medewerker kan het profiel niet verwijderen');
+reset role; set role authenticated; select as_user(2);
+select t_ok((select count(*) = 0 from mgmt_documents), 'andere medewerker ziet nog steeds niets');
+reset role; set role authenticated; select as_user(1);
+select t_ok((select count(*) = 11 from mgmt_documents), 'directie ziet nog steeds alles');
+reset role;
 \echo ''
 \echo 'ALLE DATABASETESTS GESLAAGD'

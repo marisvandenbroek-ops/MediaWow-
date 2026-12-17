@@ -1940,7 +1940,7 @@ async function test(name, fn) {
     for (const who of ['Sanne', 'Daan']) {
       const c2 = await browser.newContext({ viewport: { width: 390, height: 844 } }); const m = watch(await c2.newPage());
       await fresh(m, '#personeel');
-      if (who === 'Daan') { await setDemoDb(m, `db.employees.find(x => x.name === 'Daan Jansen').role = 'planner';`); }
+      if (who === 'Daan') { await setDemoDb(m, `db.employees.find(x => x.name === 'Daan Jansen').role = 'planner';`); await m.reload(); await m.waitForSelector('[data-demo]'); }
       await login(m, who); await m.evaluate(() => document.querySelectorAll('dialog[open]').forEach(x => x.close()));
       assert.ok(!(await m.$('[data-tab=documenten]')), who + ' heeft een tab Documenten');
       await m.click('[data-more]'); await m.waitForSelector('#view h1'); assert.ok(!(await m.$('#view [data-mgo=documenten]')), who + ' ziet Documenten onder Meer');
@@ -1949,6 +1949,43 @@ async function test(name, fn) {
       assert.strictEqual(await m.evaluate(() => window.__rooster.store.documents().then(l => l.length)), 0, who + ' krijgt documenten uit de opslag');
       await c2.close();
     }
+  });
+  await test('functieprofiel: wie is aangewezen ziet alleen het eigen profiel, de directie ziet bij wie het zichtbaar is (ook in het Engels)', async () => {
+    const VIEW = `db.docViewers = { bedrijfsleider: [db.employees.find(x => x.name === 'Daan Jansen').id], bediening: [db.employees.find(x => x.name.startsWith('Sanne')).id] }; db.employees.find(x => x.name === 'Daan Jansen').role = 'planner';`;
+    // shiftleader op de telefoon: rij onder Meer, opent meteen het eigen profiel
+    const ctx = await browser.newContext({ viewport: { width: 390, height: 844 } }); const p = watch(await ctx.newPage());
+    await fresh(p, '#personeel'); await setDemoDb(p, VIEW); await p.reload(); await p.waitForSelector('[data-demo]'); await login(p, 'Daan'); await p.evaluate(() => document.querySelectorAll('dialog[open]').forEach(d => d.close()));
+    await p.click('[data-more]'); await p.waitForSelector('#view [data-mgo=documenten]');
+    assert.ok(/Functieprofiel/.test(await p.textContent('#view [data-mgo=documenten]')) && /Jouw taken en verantwoordelijkheden/.test(await p.textContent('#view [data-mgo=documenten]')), 'rij onder Meer klopt niet');
+    await p.click('#view [data-mgo=documenten]'); await p.waitForSelector('#view .docbody');
+    assert.strictEqual(await p.textContent('#view h1'), 'Bedrijfsleider');
+    assert.ok(!(await p.$('#view [data-docback]')) && !(await p.$('#view .docnote')), 'terugknop of directie-regel bij het eigen profiel');
+    assert.deepStrictEqual(await p.evaluate(() => window.__rooster.store.documents().then(l => l.map(d => d.slug))), ['bedrijfsleider'], 'shiftleader krijgt meer dan het eigen profiel');
+    await p.evaluate(() => localStorage.setItem('lilou-lang', 'en')); await p.reload(); await p.waitForSelector('[data-more]'); await p.waitForTimeout(300); await p.evaluate(() => document.querySelectorAll('dialog[open]').forEach(d => d.close()));
+    await p.click('[data-more]'); await p.waitForSelector('#view [data-mgo=documenten]'); await p.waitForTimeout(300);
+    assert.ok(/Job profile/.test(await p.$eval('#view [data-mgo=documenten]', e => e.innerText)) && /Your tasks and responsibilities/.test(await p.$eval('#view [data-mgo=documenten]', e => e.innerText)), 'rij niet vertaald');
+    await ctx.close();
+    // shiftleader op de computer: tabblad in het menu
+    const c2 = await browser.newContext({ viewport: { width: 1440, height: 900 } }); const d = watch(await c2.newPage());
+    await fresh(d, '#personeel'); await setDemoDb(d, VIEW); await d.reload(); await d.waitForSelector('[data-demo]'); await login(d, 'Daan'); await d.evaluate(() => document.querySelectorAll('dialog[open]').forEach(x => x.close()));
+    assert.ok(/Functieprofiel/.test(await d.textContent('.tabs [data-tab=documenten]')), 'tabblad Functieprofiel ontbreekt');
+    await d.click('.tabs [data-tab=documenten]'); await d.waitForSelector('#view .docbody');
+    await c2.close();
+    // medewerker: rij onder Meer
+    const c3 = await browser.newContext({ viewport: { width: 390, height: 844 } }); const m = watch(await c3.newPage());
+    await fresh(m, '#personeel'); await setDemoDb(m, VIEW); await m.reload(); await m.waitForSelector('[data-demo]'); await login(m, 'Sanne'); await m.evaluate(() => document.querySelectorAll('dialog[open]').forEach(x => x.close()));
+    await m.click('[data-more]'); await m.click('#view [data-mgo=documenten]'); await m.waitForSelector('#view .docbody');
+    assert.strictEqual(await m.textContent('#view h1'), 'Medewerker bediening');
+    await c3.close();
+    // directie ziet bij wie het zichtbaar is
+    const c4 = await browser.newContext({ viewport: { width: 390, height: 844 } }); const g = watch(await c4.newPage());
+    await fresh(g, '#directie'); await setDemoDb(g, VIEW); await g.reload(); await g.waitForSelector('[data-demo]'); await login(g, 'Mariska'); await g.evaluate(() => document.querySelectorAll('dialog[open]').forEach(x => x.close()));
+    await g.click('[data-more]'); await g.click('#view [data-mgo=documenten]'); await g.waitForSelector('#view [data-doc]');
+    assert.strictEqual((await g.$$('#view [data-doc]')).length, 3, 'directie ziet niet alle documenten');
+    assert.ok(/Ook zichtbaar voor: Daan Jansen/.test(await g.textContent('#view [data-doc=bedrijfsleider]')) && !/Ook zichtbaar/.test(await g.textContent('#view [data-doc=taakverdeling]')), 'naam staat niet bij het document');
+    await g.click('#view [data-doc=bedrijfsleider]'); await g.waitForSelector('#view .docbody');
+    assert.ok(/Ook zichtbaar voor: Daan Jansen/.test(await g.textContent('#view .docnote')), 'naam staat niet boven het document');
+    await c4.close();
   });
   await test('medewerker: tijdens de dienst wijst Mijn met één regel naar Klokken; ziek gemeld: beter melden bij Klokken en Meer (ook in het Engels)', async () => {
     const ctx = await browser.newContext({ viewport: { width: 390, height: 844 } }); const p = watch(await ctx.newPage());
