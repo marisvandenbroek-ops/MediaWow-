@@ -1258,5 +1258,67 @@ select t_ok((select body like '%niet in dienst van Lilou%' from mgmt_documents w
 select t_ok((select body like '%| Wie beantwoordt welke mail (info@lilou-ede.nl) | Geen. Leveranciers en facturen%' from mgmt_documents where slug = 'taakverdeling'), 'update 75: e-mailregel is duidelijk');
 select t_ok((select count(*) = 4 from mgmt_documents where body like '%administratie@lilou-ede.nl%'), 'update 76: leveranciers en facturen naar administratie@');
 select t_ok((select count(*) = 0 from mgmt_documents where body like '%leveranciersmails%'), 'update 76: oude tekst is weg');
+\echo '== Update 77: offertes en facturen'
+select t_ok((select count(*) = 8 from quote_presets), 'acht vaste regels staan klaar');
+select t_ok((select role = 'planner' from employees where id = 'a0000000-0000-0000-0000-000000000004'), 'Eva is shiftleader');
+set role authenticated; select as_user(2);
+select t_ok((select count(*) = 0 from quote_presets), 'medewerker ziet geen vaste regels');
+select t_fails($q$insert into quotes (klant) values ('x')$q$, 'medewerker kan geen offerte maken');
+select t_fails($q$insert into invoices (klant) values ('x')$q$, 'medewerker kan geen factuur maken');
+reset role; set role anon;
+select t_fails($q$select * from invoices$q$, 'niet ingelogd: geen facturen');
+reset role; set role authenticated; select as_user(4);
+select t_ok((select count(*) = 8 from quote_presets), 'shiftleader ziet de vaste regels');
+select t_fails($q$insert into quote_presets (name, price) values ('x', 1)$q$, 'shiftleader beheert de vaste regels niet');
+insert into quotes (id, klant, event_date, lines, nr, status) values ('70000000-0000-0000-0000-000000000001', 'Voorbeeld B.V.', public.today_nl() + 30,
+  '[{"q":14,"n":"Menu Lilou 3 gangen","p":58,"b":9},{"q":14,"n":"Glas champagne","p":21,"b":21}]', 'OFF-1999-999', 'akkoord');
+insert into quotes (id, klant) values ('70000000-0000-0000-0000-000000000002', 'Tweede');
+select t_ok((select nr = 'OFF-' || to_char(public.today_nl(), 'YYYY') || '-001' and status = 'concept' and geldig = datum + 14 and created_by = 'a0000000-0000-0000-0000-000000000004' from quotes where id = '70000000-0000-0000-0000-000000000001'), 'offerte krijgt zelf nummer 001, status concept, geldig 14 dagen, maker');
+select t_ok((select nr like 'OFF-%-002' from quotes where id = '70000000-0000-0000-0000-000000000002'), 'tweede offerte krijgt 002');
+update quotes set status = 'verstuurd' where id = '70000000-0000-0000-0000-000000000001';
+select t_fails($q$update quotes set klant = 'Anders' where id = '70000000-0000-0000-0000-000000000001'$q$, 'verstuurde offerte: inhoud zit vast');
+select t_fails($q$update quotes set status = 'gefactureerd' where id = '70000000-0000-0000-0000-000000000001'$q$, 'gefactureerd alleen via de knop');
+update quotes set status = 'akkoord' where id = '70000000-0000-0000-0000-000000000001';
+select quote_to_invoice('70000000-0000-0000-0000-000000000001');
+select t_ok((select q.status = 'gefactureerd' and i.status = 'concept' and i.nr is null and i.quote_id = q.id and i.klant = 'Voorbeeld B.V.' and jsonb_array_length(i.lines) = 2 and i.kenmerk = 'Offerte ' || q.nr
+  from quotes q join invoices i on i.id = q.invoice_id where q.id = '70000000-0000-0000-0000-000000000001'), 'factuur van offerte: concept met klant en regels, offerte gefactureerd');
+select t_fails($q$select quote_to_invoice('70000000-0000-0000-0000-000000000001')$q$, 'niet twee facturen van één offerte');
+select t_fails($q$update quotes set status = 'akkoord' where id = '70000000-0000-0000-0000-000000000001'$q$, 'gefactureerde offerte blijft gefactureerd');
+update invoices set lines = '[{"q":14,"n":"Menu (eten)","p":48,"b":9},{"q":14,"n":"Menu (dranken)","p":10,"b":21}]', klant = 'Voorbeeld B.V. nieuw' where quote_id = '70000000-0000-0000-0000-000000000001';
+select t_ok((select klant = 'Voorbeeld B.V. nieuw' and lines->1->>'b' = '21' from invoices where quote_id = '70000000-0000-0000-0000-000000000001'), 'conceptfactuur is helemaal aanpasbaar');
+select t_ok((select klant = 'Voorbeeld B.V.' and jsonb_array_length(lines) = 2 and lines->0->>'p' = '58' from quotes where id = '70000000-0000-0000-0000-000000000001'), 'de offerte zelf is niet veranderd');
+select t_fails($q$update invoices set nr = 5, status = 'definitief' where quote_id = '70000000-0000-0000-0000-000000000001'$q$, 'nummer kies je niet zelf');
+insert into invoices (id, klant, nr, status) values ('71000000-0000-0000-0000-000000000001', 'Losse factuur', 9999, 'betaald');
+select t_ok((select nr is null and status = 'concept' from invoices where id = '71000000-0000-0000-0000-000000000001'), 'nieuwe factuur is altijd een concept zonder nummer');
+select t_fails($q$select finalize_invoice('71000000-0000-0000-0000-000000000001')$q$, 'zonder regels niet definitief');
+update invoices set lines = '[{"h":"Tafel 11"},{"q":2,"n":"Plat water","p":6,"b":9}]' where id = '71000000-0000-0000-0000-000000000001';
+select t_ok(finalize_invoice('71000000-0000-0000-0000-000000000001') = 1007, 'eerste factuur krijgt nummer 1007');
+select t_ok(finalize_invoice((select id from invoices where quote_id = '70000000-0000-0000-0000-000000000001')) = 1008, 'tweede factuur krijgt 1008');
+select t_fails($q$select finalize_invoice('71000000-0000-0000-0000-000000000001')$q$, 'niet twee keer definitief');
+select t_ok((select status = 'definitief' and vervaldatum = datum + 14 and finalized_by = 'a0000000-0000-0000-0000-000000000004' from invoices where nr = 1007), 'definitief: vervaldatum en wie');
+select t_fails($q$update invoices set klant = 'Ander' where nr = 1007$q$, 'definitieve factuur niet te wijzigen');
+select t_fails($q$update invoices set status = 'concept' where nr = 1007$q$, 'definitieve factuur niet terug naar concept');
+select t_fails($q$update invoices set status = 'betaald' where nr = 1007$q$, 'shiftleader zet niet op betaald');
+delete from invoices where nr = 1007;
+select t_ok((select count(*) = 1 from invoices where nr = 1007), 'definitieve factuur niet te verwijderen');
+select credit_invoice((select id from invoices where nr = 1007));
+select t_ok((select status = 'concept' and nr is null and lines->1->>'q' = '-2' and lines->0->>'h' = 'Tafel 11' and kenmerk = 'Creditfactuur bij factuur 1007' from invoices where credit_of = (select id from invoices where nr = 1007)), 'creditfactuur: concept met min-aantallen, verwijst naar 1007');
+select t_ok(finalize_invoice((select id from invoices where credit_of is not null)) = 1009, 'creditfactuur krijgt het volgende nummer');
+select t_fails($q$select credit_invoice((select id from invoices where nr = 1009))$q$, 'geen credit van een creditfactuur');
+insert into invoices (id, klant) values ('71000000-0000-0000-0000-000000000002', 'Weg ermee');
+delete from invoices where id = '71000000-0000-0000-0000-000000000002';
+select t_ok((select count(*) = 0 from invoices where id = '71000000-0000-0000-0000-000000000002'), 'een concept mag weg');
+delete from quotes where id = '70000000-0000-0000-0000-000000000001';
+select t_ok((select count(*) = 1 from quotes where id = '70000000-0000-0000-0000-000000000001'), 'gefactureerde offerte niet te verwijderen');
+reset role; set role authenticated; select as_user(1);
+update invoices set status = 'betaald' where nr = 1007;
+select t_ok((select status = 'betaald' and paid_at is not null from invoices where nr = 1007), 'directie zet op betaald');
+select t_fails($q$update invoices set klant = 'Ander' where nr = 1007$q$, 'ook de directie wijzigt een definitieve factuur niet');
+update invoices set status = 'definitief' where nr = 1007;
+select t_ok((select status = 'definitief' and paid_at is null from invoices where nr = 1007), 'betaald kan terug naar open');
+insert into quote_presets (name, price, vat) values ('Taart', 45, 9);
+select t_ok((select count(*) = 9 from quote_presets), 'directie beheert de vaste regels');
+select t_ok((select count(*) = 3 and min(nr) = 1007 and max(nr) = 1009 from invoices where nr is not null), 'nummers 1007 t/m 1009, geen gaten');
+reset role;
 \echo ''
 \echo 'ALLE DATABASETESTS GESLAAGD'

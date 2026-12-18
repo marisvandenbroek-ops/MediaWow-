@@ -1981,6 +1981,113 @@ async function test(name, fn) {
       await c2.close();
     }
   });
+  await test('offertes en facturen: shiftleader maakt offerte en factuur, btw splitsen, nummer bij definitief; directie zet op betaald; medewerker ziet niets (ook in het Engels)', async () => {
+    const LEAD = `db.employees.find(x => x.name === 'Daan Jansen').role = 'planner';`;
+    const yes = async p => { await p.waitForSelector('dialog[open] button[value=save]'); await p.click('dialog[open] button[value=save]'); };
+    const ctx = await browser.newContext({ viewport: { width: 1440, height: 900 } }); const p = watch(await ctx.newPage());
+    await fresh(p, '#personeel'); await setDemoDb(p, LEAD); await p.reload(); await p.waitForSelector('[data-demo]'); await login(p, 'Daan'); await p.evaluate(() => document.querySelectorAll('dialog[open]').forEach(d => d.close()));
+    assert.ok(/Offertes & facturen/.test(await p.textContent('.tabs [data-tab=offertes]')), 'tabblad ontbreekt bij de shiftleader');
+    await p.click('.tabs [data-tab=offertes]'); await p.waitForSelector('#view [data-offnew=q]');
+    assert.ok(!(await p.$('#view [data-offtab=o]')) && !(await p.$('#view [data-offpresets]')), 'shiftleader ziet overzicht of beheer van vaste regels');
+    await p.click('#view [data-offnew=q]'); await p.waitForSelector('#view [data-offform]');
+    assert.strictEqual(await p.inputValue('#view [name=contact]'), 'Daan', 'contact Lilou is niet de ingelogde shiftleader');
+    await p.click('#view [data-offact=save]'); await p.waitForSelector('.toast.error');
+    assert.ok(/Vul in voor wie de offerte is/.test(await p.textContent('.toast.error')), 'geen melding zonder klant');
+    await p.fill('#view [name=klant]', 'Voorbeeld B.V.'); await p.fill('#view [name=gasten]', '14');
+    await p.click('#view [data-lpre] >> text=Menu Lilou 3 gangen'); await p.click('#view [data-lpre] >> text=Glas champagne Rothschild');
+    assert.strictEqual(await p.$$eval('#view .off-line', l => l.length), 2, 'vaste regel vult de lege regel niet');
+    assert.strictEqual(await p.inputValue('#view .off-line >> nth=0 >> [data-lk=q]'), '14', 'aantal gasten niet overgenomen');
+    const tot = () => p.$eval('#view [data-tot]', e => e.innerText.replace(/\s+/g, ' '));
+    assert.ok(/Totaal excl\. btw € 987,93 Btw 9% over € 744,95 € 67,05 Btw 21% over € 242,98 € 51,02 Totaal incl\. btw € 1\.106,00/.test(await tot()), 'totalen kloppen niet: ' + await tot());
+    await p.click('#view [data-offact=save]'); await p.waitForSelector('#view h1:has-text("Offerte OFF-")');
+    const nr = (await p.textContent('#view h1')).replace('Offerte ', '');
+    assert.ok(new RegExp('^OFF-' + new Date().getFullYear() + '-001$').test(nr), 'offertenummer: ' + nr);
+    await p.click('#view [data-offact="st:verstuurd"]'); await p.waitForSelector('#view .od-page');
+    assert.ok(!(await p.$('#view [data-offform]')), 'verstuurde offerte is nog aan te passen');
+    assert.strictEqual(await p.$$eval('#view .od-page', l => l.length), 1, 'offerte past niet op één pagina');
+    assert.ok(/Offerte/.test(await p.textContent('#view .od-h1')) && /Voor akkoord/.test(await p.textContent('#view .od-ak')) && /€ 1\.106,00/.test(await p.textContent('#view .od-f')), 'document klopt niet');
+    assert.strictEqual(await p.evaluate(() => getComputedStyle(document.querySelector('#view .od-h1')).fontFamily.includes('LilouVonca') && document.fonts.check('36pt LilouVonca') && document.fonts.check('10pt LilouDMS')), true, 'lettertypes niet geladen');
+    // van offerte naar factuur; daarna is alles aanpasbaar
+    await p.click('#view [data-offact=toinv]'); await yes(p); await p.waitForSelector('#view h1:has-text("Factuur (concept)")'); await p.waitForSelector('#view [data-offform]');
+    assert.strictEqual(await p.inputValue('#view [name=klant]'), 'Voorbeeld B.V.');
+    assert.strictEqual(await p.inputValue('#view [name=kenmerk]'), 'Offerte ' + nr);
+    await p.click('#view .off-line >> nth=0 >> [data-lsplit]'); await p.waitForSelector('dialog[open] [name=p9]');
+    await p.fill('dialog[open] [name=p9]', '48'); assert.strictEqual(await p.inputValue('dialog[open] [name=p21]'), '€ 10,00');
+    await yes(p); await p.waitForFunction(() => document.querySelectorAll('#view .off-line').length === 3);
+    assert.deepStrictEqual(await p.$$eval('#view .off-line [data-lk=n]', l => l.map(x => x.value)), ['Menu Lilou 3 gangen (eten)', 'Menu Lilou 3 gangen (dranken)', 'Glas champagne Rothschild']);
+    assert.ok(/Btw 9% over € 616,51 € 55,49 Btw 21% over € 358,68 € 75,32 Totaal te voldoen € 1\.106,00/.test(await tot()), 'totalen na splitsen: ' + await tot());
+    await p.click('#view [data-ladd]'); await p.fill('#view .off-line >> nth=3 >> [data-lk=n]', 'Extra gast'); await p.fill('#view .off-line >> nth=3 >> [data-lk=p]', '58');
+    await p.click('#view [data-offact=final]'); await yes(p); await p.waitForSelector('#view h1:has-text("Factuur 1007")');
+    assert.ok(!(await p.$('#view [data-offform]')) && !(await p.$('#view [data-offact=paid]')) && !(await p.$('#view [data-offact=del]')), 'definitieve factuur: aanpassen, betaald of verwijderen kan nog');
+    assert.ok(/Factuurnummer\s*1007/.test(await p.$eval('#view .od-meta', e => e.innerText)) && /€ 1\.164,00/.test(await p.textContent('#view .od-f')) && /onder vermelding van factuurnummer 1007/.test(await p.textContent('#view .od-note')), 'factuurdocument klopt niet');
+    const inv = await p.evaluate(() => window.__rooster.store.invoices().then(l => l.find(i => i.nr === 1007)));
+    assert.ok(await p.evaluate(i => window.__rooster.store.saveInvoice({ ...i, klant: 'Ander' }).then(() => false, e => /niet meer wijzigen/.test(e.message)), inv), 'definitieve factuur is toch te wijzigen');
+    assert.ok(await p.evaluate(i => window.__rooster.store.deleteInvoice(i.id).then(() => false, e => /niet verwijderen/.test(e.message)), inv), 'definitieve factuur is toch te verwijderen');
+    assert.ok(await p.evaluate(i => window.__rooster.store.setInvoicePaid(i.id, true).then(() => false, e => /Alleen de directie/.test(e.message)), inv), 'shiftleader kan op betaald zetten');
+    // losse factuur: volgend nummer; de offerte zelf is niet veranderd
+    await p.click('#view [data-offback]'); await p.waitForSelector('#view [data-offnew=i]'); await p.click('#view [data-offnew=i]'); await p.waitForSelector('#view [data-offform]');
+    await p.fill('#view [name=klant]', 'Gemeente Ede'); await p.click('#view [data-lhead]'); await p.fill('#view .off-line.head input', 'Tafel 11');
+    await p.fill('#view .off-line >> nth=0 >> [data-lk=n]', 'Lunch'); await p.fill('#view .off-line >> nth=0 >> [data-lk=p]', '32,50'); await p.fill('#view .off-line >> nth=0 >> [data-lk=q]', '2');
+    await p.click('#view [data-offact=final]'); await yes(p); await p.waitForSelector('#view h1:has-text("Factuur 1008")');
+    const q = await p.evaluate(() => window.__rooster.store.quotes().then(l => l[0]));
+    assert.ok(q.status === 'gefactureerd' && q.lines.length === 2 && q.lines[0].p === 58 && q.invoice_id === inv.id, 'offerte is veranderd door de factuur');
+    // lange factuur loopt door op meer pagina's, met kolomkoppen en voetregel op elke pagina
+    const long = await p.evaluate(async () => { window.__offNoPrint = true; const d = { klant: 'Lang', datum: '2026-12-18', vervaldatum: '2027-01-01', kenmerk: '', boekingsregel: '', kassabon: '', nr: 1, status: 'definitief', lines: Array.from({ length: 70 }, (_, i) => ({ q: 1, n: 'Regel ' + i, p: 10, b: 9 })) };
+      await window.__rooster.offPrint('i', d); const pg = [...document.querySelectorAll('#offprint .od-page')];
+      const r = { n: pg.length, th: pg.filter(x => x.querySelector('.od-it thead th')).length >= 2 && pg.every(x => !x.querySelector('.od-it tbody tr') || x.querySelector('.od-it thead th')), ft: pg.every(x => /KvK 94197644/.test(x.querySelector('.od-ft').textContent)), rows: document.querySelectorAll('#offprint .od-it tbody tr').length, fits: pg.every(x => x.querySelector('.od-body').getBoundingClientRect().bottom <= x.querySelector('.od-ft').getBoundingClientRect().top), pn: pg[1] && pg[1].querySelector('.od-pn').textContent };
+      window.dispatchEvent(new Event('afterprint')); return r; });
+    assert.ok(long.n >= 2 && long.th && long.ft && long.rows === 70 && long.fits && /pagina 2 van \d/.test(long.pn), 'lange factuur loopt niet goed door: ' + JSON.stringify(long));
+    await ctx.close();
+    // directie op de telefoon: betaald zetten, creditfactuur, overzicht; daarna in het Engels
+    const c2 = await browser.newContext({ viewport: { width: 390, height: 844 } }); const d = watch(await c2.newPage());
+    await fresh(d, '#directie'); await login(d, 'Mariska'); await d.evaluate(() => document.querySelectorAll('dialog[open]').forEach(x => x.close()));
+    const seed = async pg => pg.evaluate(async () => { const st = window.__rooster.store; const L = [{ q: 2, n: 'Lunch', p: 32.5, b: 9 }, { q: 2, n: 'Wijn', p: 8.5, b: 21 }];
+      const a = await st.saveInvoice({ klant: 'Gemeente Ede', datum: '2026-11-01', vervaldatum: '2026-11-15', lines: L }); await st.finalizeInvoice(a.id);
+      const b = await st.saveInvoice({ klant: 'BMV Makelaars', lines: L }); await st.finalizeInvoice(b.id); await st.saveQuote({ klant: 'Offerteklant', lines: L }); });
+    await seed(d);
+    await d.click('[data-more]'); await d.waitForSelector('#view [data-mgo=offertes]');
+    assert.ok(/Voor groepen en bedrijven, als pdf/.test(await d.textContent('#view [data-mgo=offertes]')), 'rij onder Meer klopt niet');
+    await d.click('#view [data-mgo=offertes]'); await d.waitForSelector('#view [data-offtab=i]'); await d.click('#view [data-offtab=i]'); await d.waitForSelector('#view [data-offopen]');
+    assert.ok(/1007[^]*Gemeente Ede[^]*dagen te laat/.test(await d.$eval('#view [data-offopen] >> nth=0', e => e.innerText)), 'te late factuur staat niet bovenaan');
+    assert.ok((await d.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)) <= 1, 'lijst is te breed op de telefoon');
+    await d.click('#view [data-offopen] >> nth=0'); await d.waitForSelector('#view [data-offact=paid]'); await d.click('#view [data-offact=paid]'); await d.waitForSelector('#view [data-offact=unpaid]');
+    assert.ok(/Betaald/.test(await d.textContent('#view .off-st')), 'status betaald ontbreekt');
+    await d.click('#view [data-offact=credit]'); await yes(d); await d.waitForSelector('#view h1:has-text("Creditfactuur (concept)")');
+    assert.strictEqual(await d.inputValue('#view .off-line >> nth=0 >> [data-lk=q]'), '-2', 'creditfactuur heeft geen min-aantallen');
+    assert.strictEqual(await d.inputValue('#view [name=kenmerk]'), 'Creditfactuur bij factuur 1007');
+    await d.click('#view [data-offact=final]'); await yes(d); await d.waitForSelector('#view h1:has-text("Creditfactuur 1009")');
+    assert.ok(/Creditfactuur/.test(await d.textContent('#view .od-h1')) && /− € 82,00/.test(await d.textContent('#view .od-f')), 'creditdocument klopt niet');
+    await d.click('#view [data-offback]'); await d.click('#view [data-offtab=o]'); await d.waitForSelector('#view .off-tab');
+    assert.ok(/Openstaand\s*€ 82,00/.test(await d.$eval('#view .off-open', e => e.innerText)), 'openstaand klopt niet: ' + await d.$eval('#view .off-open', e => e.innerText));
+    assert.ok((await d.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)) <= 1, 'overzicht is te breed op de telefoon');
+    // Engels: geen Nederlands meer op de schermen (het document zelf blijft Nederlands)
+    await d.evaluate(() => localStorage.setItem('lilou-lang', 'en')); await d.reload(); await d.waitForSelector('[data-more]'); await d.waitForTimeout(300); await d.evaluate(() => document.querySelectorAll('dialog[open]').forEach(x => x.close()));
+    const NL = /\b(offerte|offertes|factuur|facturen|btw|regel|regels|opslaan|verwijderen|nieuwe|klant|datum|aantal|prijs|totaal|betaald|definitief|voorwaarden|gegevens|maak|alle|zoek|voor|aan|door|maand|dagen|omschrijving|kopje|ruimte|gasten|bedrijf|adres|plaats|tijd|geldig|vervaldatum|kenmerk|kassabon|snel)\b/i;
+    const dutch = () => d.evaluate(() => { const out = []; const w = document.createTreeWalker(document.querySelector('#view'), NodeFilter.SHOW_TEXT);
+      while (w.nextNode()) { const n = w.currentNode; if (n.parentElement.closest('[data-noi18n], option[data-noi18n]')) continue; const t = n.textContent.trim(); if (t) out.push(t); }
+      document.querySelectorAll('#view [placeholder], #view [aria-label]').forEach(e => { if (!e.closest('[data-noi18n]') || e.matches('input,select,textarea')) ['placeholder', 'aria-label'].forEach(a => e.getAttribute(a) && out.push(e.getAttribute(a))); });
+      return out; });
+    const check = async where => { await d.waitForTimeout(350); const bad = (await dutch()).filter(t => NL.test(t)); assert.deepStrictEqual(bad, [], 'Nederlands in het Engels (' + where + ')'); };
+    await d.evaluate(() => window.__rooster.go('offertes')); await d.waitForSelector('#view [data-offtab=i]'); await check('overzicht');
+    assert.ok(/Quotes & invoices/.test(await d.$eval('#view h1', e => e.innerText)), 'titel niet vertaald');
+    await d.click('#view [data-offtab=q]'); await d.waitForSelector('#view [data-offopen]'); await check('offertes');
+    await d.click('#view [data-offopen] >> nth=0'); await d.waitForSelector('#view [data-offform]'); await check('offerte invullen');
+    assert.ok(/Quote OFF-/.test(await d.$eval('#view h1', e => e.innerText)), 'offertetitel niet vertaald');
+    await d.click('#view [data-offback]'); await d.click('#view [data-offtab=i]'); await d.waitForSelector('#view [data-offopen]'); await check('facturen');
+    await d.click('#view [data-offopen]:has-text("BMV")'); await d.waitForSelector('#view .od-page'); await check('factuur bekijken');
+    assert.ok(/Factuur/.test(await d.textContent('#view .od-h1')), 'het document zelf moet Nederlands blijven');
+    await c2.close();
+    // medewerker: geen tab, geen gegevens
+    const c3 = await browser.newContext({ viewport: { width: 390, height: 844 } }); const m = watch(await c3.newPage());
+    await fresh(m, '#personeel'); await login(m, 'Sanne'); await m.evaluate(() => document.querySelectorAll('dialog[open]').forEach(x => x.close()));
+    await m.evaluate(() => window.__rooster.go('offertes')); await m.waitForTimeout(400);
+    assert.ok(!(await m.$('#view [data-offnew]')), 'medewerker ziet het scherm Offertes & facturen');
+    assert.deepStrictEqual(await m.evaluate(() => Promise.all([window.__rooster.store.quotes(), window.__rooster.store.invoices(), window.__rooster.store.quotePresets()])), [[], [], []], 'medewerker krijgt offertes of facturen');
+    assert.ok(await m.evaluate(() => window.__rooster.store.saveInvoice({ klant: 'x', lines: [] }).then(() => false, () => true)), 'medewerker kan een factuur maken');
+    await m.click('[data-more]'); await m.waitForTimeout(300);
+    assert.ok(!(await m.$('#view [data-mgo=offertes]')), 'medewerker ziet de rij onder Meer');
+    await c3.close();
+  });
   await test('functieprofiel: wie is aangewezen ziet alleen het eigen profiel, de directie ziet bij wie het zichtbaar is (ook in het Engels)', async () => {
     const VIEW = `db.docViewers = { bedrijfsleider: [db.employees.find(x => x.name === 'Daan Jansen').id], bediening: [db.employees.find(x => x.name.startsWith('Sanne')).id] }; db.employees.find(x => x.name === 'Daan Jansen').role = 'planner';`;
     // shiftleader op de telefoon: rij onder Meer, opent meteen het eigen profiel

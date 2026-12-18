@@ -99,7 +99,7 @@ function errMsg(e) {
 const IC = {
   cal: '<rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/>',
   therm: '<path d="M14 14.76V3.5a2.5 2.5 0 0 0-5 0v11.26a4.5 4.5 0 1 0 5 0z"/>',
-  glass: '<path d="M8 2h8l-1 8a3 3 0 0 1-6 0zM12 13v8M8 21h8"/>', docfile: '<path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5M9 13h6M9 17h6"/>',
+  glass: '<path d="M8 2h8l-1 8a3 3 0 0 1-6 0zM12 13v8M8 21h8"/>', docfile: '<path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5M9 13h6M9 17h6"/>', invoice: '<path d="M6 3h12v18l-3-2-3 2-3-2-3 2z"/><path d="M9 8h6M9 12h6"/>',
   book: '<path d="M2 4h6a4 4 0 0 1 4 4v13a3 3 0 0 0-3-3H2zM22 4h-6a4 4 0 0 0-4 4v13a3 3 0 0 1 3-3h7z"/>',
   phone: '<path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.8 19.8 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6A19.8 19.8 0 0 1 2.12 4.18 2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72c.13.96.36 1.9.7 2.81a2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45c.91.34 1.85.57 2.81.7A2 2 0 0 1 22 16.92z"/>',
   clip: '<rect x="8" y="2" width="8" height="4" rx="1"/><path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2"/><path d="m9 14 2 2 4-4"/>',
@@ -443,6 +443,73 @@ function demoStore() {
     },
     async attachmentUrl(path) { return (db.files || {})[path] || ''; },
     async documents() { const v = db.docViewers || {}; return clone(DEMO_DOCS).map(d => ({ ...d, viewer_ids: v[d.slug] || [] })).filter(d => isMgr() || d.viewer_ids.includes(S.me.id)); },
+    // ---- offertes en facturen (demo): zelfde regels als de database
+    async quotePresets() { if (!canPlan()) return []; db.qpresets ||= OFF_PRESETS0.map((x, i) => ({ id: uid(), name: x[0], price: x[1], vat: x[2], sort: i })); return clone(db.qpresets).sort((a, b) => a.sort - b.sort); },
+    async saveQuotePresets(list) { if (!isMgr()) throw new Error('Geen rechten'); db.qpresets = list.filter(x => x.name).map((x, i) => ({ id: x.id || uid(), name: x.name, price: x.price, vat: x.vat === 21 ? 21 : 9, sort: i })); save(); },
+    async quotes() { if (!canPlan()) return []; return clone(db.quotes ||= []); },
+    async invoices() { if (!canPlan()) return []; return clone(db.invoices ||= []); },
+    async saveQuote(q) {
+      if (!canPlan()) throw new Error('Geen rechten'); db.quotes ||= [];
+      const v = offPick(q, OFF_QF), now = new Date().toISOString();
+      if (q.id) {
+        const o = db.quotes.find(x => x.id === q.id); if (!o) throw new Error('Offerte niet gevonden.');
+        if (o.status !== 'concept') throw new Error('Alleen een concept kun je aanpassen. Zet de offerte eerst terug naar concept.');
+        Object.assign(o, v, { updated_at: now }); save(); return clone(o);
+      }
+      v.datum ||= todayIso(); v.geldig ||= offPlus(v.datum, 14);
+      const y = v.datum.slice(0, 4), n = Math.max(0, ...db.quotes.filter(x => x.nr.startsWith(`OFF-${y}-`)).map(x => +x.nr.slice(-3))) + 1;
+      const o = { id: uid(), nr: `OFF-${y}-${String(n).padStart(3, '0')}`, status: 'concept', invoice_id: null, created_by: mem, created_at: now, updated_at: now, ...v };
+      db.quotes.push(o); save(); return clone(o);
+    },
+    async deleteQuote(id) { const o = (db.quotes || []).find(x => x.id === id); if (!canPlan() || !o) throw new Error('Geen rechten'); if (o.status !== 'concept') throw new Error('Alleen een concept kun je verwijderen.'); db.quotes = db.quotes.filter(x => x.id !== id); save(); },
+    async setQuoteStatus(id, st) {
+      const o = (db.quotes || []).find(x => x.id === id); if (!canPlan() || !o) throw new Error('Geen rechten');
+      if (o.status === 'gefactureerd') throw new Error('Van deze offerte is al een factuur gemaakt.');
+      if (!['concept', 'verstuurd', 'akkoord', 'afgewezen'].includes(st)) throw new Error('Maak de factuur met de knop bij de offerte.');
+      o.status = st; save();
+    },
+    async saveInvoice(i) {
+      if (!canPlan()) throw new Error('Geen rechten'); db.invoices ||= [];
+      const v = offPick(i, OFF_IF), now = new Date().toISOString();
+      if (i.id) {
+        const o = db.invoices.find(x => x.id === i.id); if (!o) throw new Error('Factuur niet gevonden.');
+        if (o.status !== 'concept') throw new Error('Een definitieve factuur kun je niet meer wijzigen. Maak een creditfactuur.');
+        Object.assign(o, v, { updated_at: now }); save(); return clone(o);
+      }
+      v.datum ||= todayIso();
+      const o = { id: uid(), nr: null, status: 'concept', credit_of: null, quote_id: null, created_by: mem, created_at: now, updated_at: now, finalized_at: null, finalized_by: null, paid_at: null, ...v };
+      db.invoices.push(o); save(); return clone(o);
+    },
+    async deleteInvoice(id) { const o = (db.invoices || []).find(x => x.id === id); if (!canPlan() || !o) throw new Error('Geen rechten'); if (o.status !== 'concept') throw new Error('Een definitieve factuur kun je niet verwijderen. Maak een creditfactuur.'); db.invoices = db.invoices.filter(x => x.id !== id); save(); },
+    async finalizeInvoice(id) {
+      const o = (db.invoices || []).find(x => x.id === id); if (!canPlan() || !o) throw new Error('Factuur niet gevonden.');
+      if (o.status !== 'concept') throw new Error(`Deze factuur is al definitief (nummer ${o.nr}).`);
+      if (!String(o.klant || '').trim()) throw new Error('Vul eerst in voor wie de factuur is.');
+      if (!o.lines.some(l => l.h == null && l.n)) throw new Error('Zet eerst minstens één regel op de factuur.');
+      o.nr = Math.max(1006, ...db.invoices.map(x => x.nr || 0)) + 1; o.status = 'definitief'; o.finalized_at = new Date().toISOString(); o.finalized_by = mem; o.vervaldatum ||= offPlus(o.datum, 14);
+      save(); return o.nr;
+    },
+    async setInvoicePaid(id, paid) {
+      const o = (db.invoices || []).find(x => x.id === id); if (!o) throw new Error('Factuur niet gevonden.');
+      if (!isMgr()) throw new Error('Alleen de directie zet een factuur op betaald.');
+      if (o.status === 'concept') throw new Error('Gebruik de knop Definitief maken.');
+      o.status = paid ? 'betaald' : 'definitief'; o.paid_at = paid ? new Date().toISOString() : null; save();
+    },
+    async quoteToInvoice(id) {
+      const q = (db.quotes || []).find(x => x.id === id); if (!canPlan() || !q) throw new Error('Offerte niet gevonden.');
+      if (q.invoice_id) throw new Error('Van deze offerte is al een factuur gemaakt.');
+      const now = new Date().toISOString(); db.invoices ||= [];
+      const o = { id: uid(), nr: null, status: 'concept', credit_of: null, quote_id: q.id, klant: q.klant, tav: q.tav, adres: q.adres, pc: q.pc, mail: q.mail, datum: todayIso(), leverdatum: q.event_date, vervaldatum: offPlus(todayIso(), 14), kenmerk: 'Offerte ' + q.nr, boekingsregel: '', kassabon: '', lines: clone(q.lines), created_by: mem, created_at: now, updated_at: now, finalized_at: null, finalized_by: null, paid_at: null };
+      db.invoices.push(o); q.status = 'gefactureerd'; q.invoice_id = o.id; save(); return o.id;
+    },
+    async creditInvoice(id) {
+      const i = (db.invoices || []).find(x => x.id === id); if (!canPlan() || !i) throw new Error('Factuur niet gevonden.');
+      if (i.status === 'concept') throw new Error('Een concept kun je gewoon aanpassen of verwijderen.');
+      if (i.credit_of) throw new Error('Dit is zelf een creditfactuur.');
+      const now = new Date().toISOString();
+      const o = { id: uid(), nr: null, status: 'concept', credit_of: i.id, quote_id: null, klant: i.klant, tav: i.tav, adres: i.adres, pc: i.pc, mail: i.mail, datum: todayIso(), leverdatum: i.leverdatum, vervaldatum: offPlus(todayIso(), 14), kenmerk: 'Creditfactuur bij factuur ' + i.nr, boekingsregel: i.boekingsregel, kassabon: '', lines: i.lines.map(l => (l.h != null ? { ...l } : { ...l, q: -offNum(l.q) })), created_by: mem, created_at: now, updated_at: now, finalized_at: null, finalized_by: null, paid_at: null };
+      db.invoices.push(o); save(); return o.id;
+    },
     async menuCards() { if (!db.menuCards) { db.menuCards = DEFAULT_CARDS.map((c, i) => ({ id: uid(), sort: i, ...c, updated_at: new Date(Date.now() - 30 * 864e5).toISOString() })); save(); } return clone(db.menuCards).sort((a, b) => a.sort - b.sort || a.title.localeCompare(b.title)); },
     async saveMenuCard(c) {
       if (!isMgr()) throw new Error('Alleen de directie kan dit');
@@ -1000,6 +1067,25 @@ async function supabaseStore() {
     },
     async attachmentUrl(path) { const { data } = await sb.storage.from('mededelingen').createSignedUrl(path, 3600); return data?.signedUrl || ''; },
     async documents() { return ok(await sb.from('mgmt_documents').select('*').order('sort').order('title')) || []; },
+    // ---- offertes en facturen
+    async quotePresets() { return ok(await sb.from('quote_presets').select('*').order('sort').order('name')) || []; },
+    async saveQuotePresets(list) {
+      const cur = ok(await sb.from('quote_presets').select('id')) || [], keep = list.filter(x => x.id).map(x => x.id);
+      const gone = cur.map(x => x.id).filter(id => !keep.includes(id));
+      if (gone.length) ok(await sb.from('quote_presets').delete().in('id', gone));
+      for (const [i, x] of list.entries()) { const v = { name: x.name, price: x.price, vat: x.vat === 21 ? 21 : 9, sort: i }; ok(x.id ? await sb.from('quote_presets').update(v).eq('id', x.id) : await sb.from('quote_presets').insert(v)); }
+    },
+    async quotes() { return ok(await sb.from('quotes').select('*').order('created_at', { ascending: false })) || []; },
+    async invoices() { return ok(await sb.from('invoices').select('*').order('created_at', { ascending: false })) || []; },
+    async saveQuote(q) { const v = offPick(q, OFF_QF); return ok(q.id ? await sb.from('quotes').update(v).eq('id', q.id).select().single() : await sb.from('quotes').insert(v).select().single()); },
+    async deleteQuote(id) { ok(await sb.from('quotes').delete().eq('id', id)); },
+    async setQuoteStatus(id, st) { ok(await sb.from('quotes').update({ status: st }).eq('id', id).select().single()); },
+    async saveInvoice(i) { const v = offPick(i, OFF_IF); return ok(i.id ? await sb.from('invoices').update(v).eq('id', i.id).select().single() : await sb.from('invoices').insert(v).select().single()); },
+    async deleteInvoice(id) { ok(await sb.from('invoices').delete().eq('id', id)); },
+    async finalizeInvoice(id) { return ok(await sb.rpc('finalize_invoice', { p_id: id })); },
+    async setInvoicePaid(id, paid) { ok(await sb.from('invoices').update({ status: paid ? 'betaald' : 'definitief' }).eq('id', id).select().single()); },
+    async quoteToInvoice(id) { return ok(await sb.rpc('quote_to_invoice', { p_quote: id })); },
+    async creditInvoice(id) { return ok(await sb.rpc('credit_invoice', { p_id: id })); },
     async menuCards() { return ok(await sb.from('menu_cards').select('*').order('sort').order('title')) || []; },
     async myProfile() { return ok(await sb.rpc('my_profile')); },
     async saveMyProfile(v) { ok(await sb.rpc('save_my_profile', { p_phone: v.phone, p_birth: v.birth_date, p_emergency: v.emergency || [], p_shirt: v.shirt_size || null, p_share: !!v.share_phone })); },
@@ -1532,14 +1618,14 @@ const canRecipes = () => !!S.me && (isMgr() || (/keuken|\bkok\b|\bchef\b|sous-ch
 const recipeLink = (cls, inner) => `<a class="${cls}" href="${RECEPTEN_URL}" target="_blank" rel="noopener">${inner}</a>`;
 
 // medewerker: Rooster krijgt de kalender, Klokken de klok
-const navIco = k => k === 'training' || k === 'documenten' ? ICON.kaarten.replace(/<path[^]*$/, IC[k === 'training' ? 'glass' : 'docfile'] + '</svg>') : ICON[canPlan() ? k : ({ planning: 'team', mijn: 'planning', klokken: 'mijn' }[k] || k)] || '';
+const navIco = k => k === 'training' || k === 'documenten' || k === 'offertes' ? ICON.kaarten.replace(/<path[^]*$/, IC[k === 'training' ? 'glass' : k === 'offertes' ? 'invoice' : 'docfile'] + '</svg>') : ICON[canPlan() ? k : ({ planning: 'team', mijn: 'planning', klokken: 'mijn' }[k] || k)] || '';
 // schermen die niet in het menu staan maar wel bestaan: de tabjes bovenin het Rooster van de medewerker
 const canView = v => tabsFor().some(([k]) => k === v) || (v === 'documenten' && S.hasDocs) || (!isMgr() && (['planning', 'diensten'].includes(v) || (v === 'beschikbaar' && isFlex(S.me))));
 function tabsFor() {
   return isMgr()
-    ? [['overzicht', 'Overzicht'], ['planning', 'Planning'], ['klokken', 'Klokken'], ['aanvragen', 'Aanvragen'], ['lijsten', 'Lijsten'], ['team', 'Team'], ['uren', 'Uren & export'], ['kaarten', 'Menukaarten'], ['training', 'Training'], ['documenten', 'Documenten']]
+    ? [['overzicht', 'Overzicht'], ['planning', 'Planning'], ['klokken', 'Klokken'], ['aanvragen', 'Aanvragen'], ['lijsten', 'Lijsten'], ['team', 'Team'], ['uren', 'Uren & export'], ['kaarten', 'Menukaarten'], ['training', 'Training'], ['offertes', 'Offertes & facturen'], ['documenten', 'Documenten']]
     : canPlan()
-      ? [['overzicht', 'Overzicht'], ['planning', 'Planning'], ['klokken', 'Klokken'], ['mijn', 'Mijn rooster'], ['lijsten', 'Lijsten'], ['diensten', 'Diensten'], ['aanvragen', 'Verlof'], ['beschikbaar', 'Beschikbaar'], ['kaarten', 'Menukaarten'], ['training', 'Training'], ['documenten', 'Functieprofiel']].filter(([k]) => (k !== 'beschikbaar' || isFlex(S.me)) && (k !== 'documenten' || S.hasDocs))
+      ? [['overzicht', 'Overzicht'], ['planning', 'Planning'], ['klokken', 'Klokken'], ['mijn', 'Mijn rooster'], ['lijsten', 'Lijsten'], ['diensten', 'Diensten'], ['aanvragen', 'Verlof'], ['beschikbaar', 'Beschikbaar'], ['kaarten', 'Menukaarten'], ['training', 'Training'], ['offertes', 'Offertes & facturen'], ['documenten', 'Functieprofiel']].filter(([k]) => (k !== 'beschikbaar' || isFlex(S.me)) && (k !== 'documenten' || S.hasDocs))
       : [['mijn', 'Rooster'], ['klokken', 'Klokken'], ['lijsten', 'Lijsten'], ['kaarten', 'Menukaarten'], ['aanvragen', 'Verlof']];
 }
 
@@ -1684,6 +1770,7 @@ async function renderView(view, el) {
     else if (view === 'nieuws' && !isMgr()) await viewNieuws(el);
     else if (view === 'training') await viewTraining(el);
     else if (view === 'documenten' && (isMgr() || S.hasDocs)) await viewDocumenten(el);
+    else if (view === 'offertes' && canPlan()) await viewOffertes(el);
     else if (view === 'instellingen' && isMgr()) await viewSettings(el);
     else if (view === 'overzicht' && canPlan()) await viewDashboard(el);
   }
@@ -2017,7 +2104,7 @@ async function viewMeer(el) {
   const ini = esc(S.me.name.split(' ').filter(Boolean).map(w => w[0]).slice(0, 2).join('').toUpperCase());
   const role = isMgr() ? 'Directie' : S.me.role === 'planner' ? 'Shiftleader' : esc(S.me.position || 'Team');
   const row = (attr, iconHTML, label, sub) => `<button type="button" class="mrow" ${attr}><span class="mic">${iconHTML}</span><span class="mt">${label}${sub ? `<small>${sub}</small>` : ''}</span><span class="chev" aria-hidden="true">›</span></button>`;
-  const SUB = { team: isMgr() ? 'Medewerkers, contracten en lonen' : 'Wie werkt wanneer', planning: canPlan() ? 'Rooster maken' : 'Het rooster van iedereen', beschikbaar: 'Wanneer je kunt werken', kaarten: 'Menu, lunch, bites en wijn', aanvragen: isMgr() ? 'Verlof en ruilen' : 'Vrij vragen en je verlofsaldo', lijsten: 'Afvinken en registraties', uren: 'Gewerkte uren en export voor de salarisadministratie', klokken: 'In- en uitklokken', diensten: 'Ruilen en open diensten', training: 'Wijnkennis en quiz', documenten: isMgr() ? 'Functieprofielen en takenlijsten' : 'Jouw taken en verantwoordelijkheden' };
+  const SUB = { team: isMgr() ? 'Medewerkers, contracten en lonen' : 'Wie werkt wanneer', planning: canPlan() ? 'Rooster maken' : 'Het rooster van iedereen', beschikbaar: 'Wanneer je kunt werken', kaarten: 'Menu, lunch, bites en wijn', aanvragen: isMgr() ? 'Verlof en ruilen' : 'Vrij vragen en je verlofsaldo', lijsten: 'Afvinken en registraties', uren: 'Gewerkte uren en export voor de salarisadministratie', klokken: 'In- en uitklokken', diensten: 'Ruilen en open diensten', training: 'Wijnkennis en quiz', offertes: 'Voor groepen en bedrijven, als pdf', documenten: isMgr() ? 'Functieprofielen en takenlijsten' : 'Jouw taken en verantwoordelijkheden' };
   const main = [
     ...rest.map(([k, l]) => row(`data-mgo="${k}"`, navIco(k), esc(l), SUB[k] || '')),
     ...(isMgr() ? [] : [row('data-mgo="mijnuren"', ico('clock'), 'Mijn uren', 'Gewerkt en goedgekeurd'), row('data-msick', ico('therm'), 'Ziek melden', 'Je melding gaat naar de directie')]),
@@ -4055,6 +4142,10 @@ async function viewSettings(el) {
   el.innerHTML = `
     <div class="page-head"><div><h1>Instellingen</h1><p>Pas de app aan aan hoe jullie werken. Wijzigingen gelden meteen voor iedereen.</p></div></div>
     <div class="settings">
+      <details class="card pad setsec" data-k="off"><summary><h2>Offertes en facturen</h2></summary>
+        <p class="hint">De vaste regels (menu's, arrangementen) met hun prijs. Ze staan als knop klaar bij het maken van een offerte of factuur.</p>
+        <div><button type="button" class="btn" data-offpresets>Vaste regels beheren</button></div>
+      </details>
       <details class="card pad setsec" data-k="1"><summary><h2>Functies</h2></summary>
         <p class="hint">De functies waarvoor je inplant, zoals Bediening, Keuken of Afwas. Per functie stel je de rechten in; bij Team kun je per persoon een uitzondering maken. Bestaande diensten en medewerkers houden hun functie als je er een weghaalt.</p>
         <div class="posrows">${pos.map((p, i) => { const r = (CFG.posRights || {})[p] || {}; return `<div class="posrow"><span class="pn"><strong>${esc(p)}</strong><small>${LEVEL[levelOf(r)]}${levelOf(r) === 'medewerker' && (r.lists || []).length ? ' · ook lijsten van ' + esc(r.lists.join(', ')) : ''}</small></span>
@@ -6814,6 +6905,430 @@ async function viewClockMgr(el) {
   };
 }
 
+/* ================= Offertes & facturen ================= */
+// Shiftleaders en de directie maken offertes en facturen in Lilou-opmaak (A4, pdf via afdrukken).
+// Factuurnummers deelt de database uit bij 'Definitief maken' (doorlopend vanaf 1007); daarna ligt de factuur vast.
+const OFF_PRESETS0 = [['Menu Lilou 3 gangen', 58, 9], ['Brood & boter', 6.5, 9], ['Pata Negra', 18, 9], ['Open keuken', 7, 9], ['Friandises', 18, 9], ['Koffie / thee', 3.95, 9], ['Water groot (fles)', 6, 9], ['Glas champagne Rothschild', 21, 21]];
+const OFF_VW = 'Deze offerte is geldig tot de genoemde datum. Alle prijzen zijn inclusief btw. Dranken die niet in deze offerte staan, worden achteraf berekend op basis van verbruik. Het definitieve aantal gasten ontvangen wij graag uiterlijk drie dagen van tevoren.\nU kunt deze offerte bevestigen door hem ondertekend terug te sturen naar info@lilou-ede.nl.';
+const OFF_QF = ['klant', 'tav', 'adres', 'pc', 'mail', 'datum', 'geldig', 'event_date', 'tijd', 'gasten', 'ruimte', 'contact', 'voorwaarden', 'lines'];
+const OFF_IF = ['klant', 'tav', 'adres', 'pc', 'mail', 'datum', 'leverdatum', 'vervaldatum', 'kenmerk', 'boekingsregel', 'kassabon', 'lines'];
+const OFF_DATES = ['datum', 'geldig', 'event_date', 'leverdatum', 'vervaldatum'];
+const offPick = (o, F) => Object.fromEntries(F.map(k => [k, k === 'lines' ? offCleanLines(o.lines) : OFF_DATES.includes(k) ? (o[k] || null) : String(o[k] ?? '').trim()]));
+const OFF_QST = { concept: 'Concept', verstuurd: 'Verstuurd', akkoord: 'Akkoord', afgewezen: 'Afgewezen', gefactureerd: 'Gefactureerd' };
+const OFF_IST = { concept: 'Concept', definitief: 'Definitief', betaald: 'Betaald', vervallen: 'Vervallen' };
+const OFF_PILL = { concept: '', verstuurd: 'warn', akkoord: 'ok', afgewezen: 'bad', gefactureerd: 'ok', definitief: 'warn', betaald: 'ok', vervallen: 'bad' };
+const OFF_MND = ['januari', 'februari', 'maart', 'april', 'mei', 'juni', 'juli', 'augustus', 'september', 'oktober', 'november', 'december'];
+const OFF_DAG = ['zondag', 'maandag', 'dinsdag', 'woensdag', 'donderdag', 'vrijdag', 'zaterdag'];
+const offR2 = x => Math.round((x + Number.EPSILON * Math.sign(x)) * 100) / 100;
+const offEur = x => (x < 0 ? '− ' : '') + '€ ' + Math.abs(x).toFixed(2).replace('.', ',').replace(/\B(?=(\d{3})+(?!\d))/g, '.');
+const offNum = s => (typeof s === 'number' ? s : parseFloat(String(s ?? '').replace(/[€\s]/g, '').replace('−', '-').replace(/\.(?=\d{3}(\D|$))/g, '').replace(',', '.')) || 0);
+const offDate = d => (d ? `${+d.slice(8, 10)} ${OFF_MND[+d.slice(5, 7) - 1]} ${d.slice(0, 4)}` : '');
+const offDay = d => (d ? `${OFF_DAG[new Date(d + 'T12:00').getDay()]} ${offDate(d)}` : '');
+const offShort = d => (d ? `${d.slice(8, 10)}-${d.slice(5, 7)}-${d.slice(0, 4)}` : '');
+const offPlus = (d, n) => iso(addDays(new Date((d || todayIso()) + 'T12:00'), n));
+const offQty = q => String(q).replace('.', ',');
+function offCleanLines(ls) {
+  return (ls || []).map(l => (l.h != null ? { h: String(l.h).trim() } : { q: offNum(l.q), n: String(l.n ?? '').trim(), p: offR2(offNum(l.p)), b: +l.b === 21 ? 21 : 9 }))
+    .filter(l => (l.h != null ? l.h : l.n || l.p));
+}
+// Prijzen zijn inclusief btw. Per tarief: excl. = totaal incl. / 1,09 of / 1,21 (afgerond op centen), btw = incl. − excl.
+function offTotals(lines) {
+  const s = { 9: 0, 21: 0 };
+  (lines || []).forEach(l => { if (l.h == null) s[+l.b === 21 ? 21 : 9] += offR2(offNum(l.q) * offNum(l.p)); });
+  const s9 = offR2(s[9]), s21 = offR2(s[21]), e9 = offR2(s9 / 1.09), e21 = offR2(s21 / 1.21);
+  return { s9, s21, e9, e21, b9: offR2(s9 - e9), b21: offR2(s21 - e21), ex: offR2(e9 + e21), tot: offR2(s9 + s21) };
+}
+const offInvState = i => (i.status === 'definitief' && !i.credit_of && i.vervaldatum && i.vervaldatum < todayIso() ? 'vervallen' : i.status);
+const offDaysLate = i => Math.round((new Date(todayIso() + 'T12:00') - new Date(i.vervaldatum + 'T12:00')) / 864e5);
+const offPillHTML = st => `<span class="pill ${OFF_PILL[st] || ''}">${(OFF_QST[st] || OFF_IST[st] || st)}</span>`;
+
+// ---------- het document zelf (A4) ----------
+function offDocParts(kind, d) {
+  const inv = kind === 'i', credit = inv && !!d.credit_of, t = offTotals(d.lines);
+  const nr = inv ? (d.nr ? String(d.nr) : 'Concept') : (d.nr || 'Concept');
+  const meta = inv
+    ? [['Factuurnummer', nr], ['Factuurdatum', offDate(d.datum)], ['Leverdatum', offDate(d.leverdatum)], ['Vervaldatum', credit ? '' : offDate(d.vervaldatum)], ['Onderwerp', d.kenmerk], ['Boekingsregel', d.boekingsregel], ['Kassabon', d.kassabon]]
+    : [['Offertenummer', nr], ['Datum', offDate(d.datum)], ['Geldig tot', offDate(d.geldig)], ['Datum event', offDay(d.event_date)], ['Tijd', d.tijd], ['Aantal gasten', d.gasten], ['Ruimte', d.ruimte], ['Contact Lilou', d.contact]];
+  const title = inv ? (credit ? 'Creditfactuur' : 'Factuur') : 'Offerte';
+  const note = inv
+    ? (credit ? `Deze creditfactuur hoort bij ${esc(d.kenmerk.replace(/^Creditfactuur bij /, '') || 'de oorspronkelijke factuur')}. Het bedrag wordt met u verrekend of teruggestort.`
+      : `Graag het bedrag vóór ${esc(offDate(d.vervaldatum) || 'de vervaldatum')} overmaken op NL32 INGB 0107 3842 64 t.n.v. Lilou Ede, onder vermelding van factuurnummer ${esc(nr)}.`)
+    : esc(d.voorwaarden || '').replace(/\n/g, '<br>');
+  const head = `
+    <div class="od-top"><img src="brand/lilou-logo-O-rood.png" alt=""><div class="od-ad"><span>Lilou · Pomphuis Ede</span><br><span class="od-g">Klinkenbergerweg 41<br>6711 MJ Ede<br>+31 318 742 125<br>info@lilou-ede.nl<br>${inv ? 'Facturen: administratie@lilou-ede.nl<br>' : ''}lilou-ede.nl</span></div></div>
+    <h1 class="od-h1">${title}</h1>
+    <div class="od-two">
+      <div class="od-aan"><div class="od-lbl">${inv ? 'Aan' : 'Voor'}</div>${[d.klant, d.tav ? (/^t\.?a\.?v/i.test(d.tav) ? d.tav : 't.a.v. ' + d.tav) : '', d.adres, d.pc].filter(Boolean).map(x => `<div>${esc(x)}</div>`).join('')}${d.mail ? `<div class="od-g">${esc(d.mail)}</div>` : ''}</div>
+      <div><div class="od-lbl">Gegevens</div><table class="od-meta">${meta.filter(m => m[1]).map(m => `<tr><td>${m[0]}</td><td>${esc(m[1])}</td></tr>`).join('')}</table></div>
+    </div>`;
+  const rows = (d.lines || []).map(l => (l.h != null
+    ? `<tr class="od-grp"><td></td><td colspan="4">${esc(l.h)}</td></tr>`
+    : `<tr><td>${esc(offQty(l.q))}</td><td>${esc(l.n)}</td><td class="od-r">${offEur(offNum(l.p))}</td><td class="od-r od-g">${+l.b === 21 ? 21 : 9}%</td><td class="od-r">${offEur(offR2(offNum(l.q) * offNum(l.p)))}</td></tr>`));
+  const tail = `
+    <div class="od-tot">
+      <div><span>Totaal excl. btw</span><span>${offEur(t.ex)}</span></div>
+      ${t.s9 || !t.s21 ? `<div><span class="od-g">Btw 9% over ${offEur(t.e9)}</span><span>${offEur(t.b9)}</span></div>` : ''}
+      ${t.s21 ? `<div><span class="od-g">Btw 21% over ${offEur(t.e21)}</span><span>${offEur(t.b21)}</span></div>` : ''}
+      <div class="od-f"><span>${inv ? (credit ? 'Totaal creditfactuur' : 'Totaal te voldoen') : 'Totaal incl. btw'}</span><span>${offEur(t.tot)}</span></div>
+    </div>
+    <div class="od-note">${note}</div>
+    ${inv ? '' : '<div class="od-ak"><div><div class="od-lbl">Voor akkoord · naam</div><div class="od-ln"></div></div><div><div class="od-lbl">Datum</div><div class="od-ln"></div></div><div><div class="od-lbl">Handtekening</div><div class="od-ln"></div></div></div>'}`;
+  return { head, rows, tail, title, nr, cont: `${title} ${nr}${d.klant ? ' · ' + d.klant : ''}` };
+}
+// Verdeelt het document over pagina's door te meten: regels lopen netjes door, kolomkoppen en voetregel staan op elke pagina.
+async function offBuildPages(kind, d, host) {
+  const P = offDocParts(kind, d);
+  try { await Promise.all([document.fonts.load('10pt LilouDMS'), document.fonts.load('36pt LilouVonca')]); } catch (e) { /* dan met het reservelettertype */ }
+  host.innerHTML = '';
+  host.className = 'od-host'; host.setAttribute('data-noi18n', ''); host.lang = 'nl';
+  const TH = '<thead><tr><th class="od-c1">Aantal</th><th>Omschrijving</th><th class="od-r od-c3">Prijs</th><th class="od-r od-c4">Btw</th><th class="od-r od-c5">Bedrag</th></tr></thead>';
+  const mk = (first, table = true) => {
+    const page = document.createElement('div');
+    page.className = 'od-page';
+    page.innerHTML = `<div class="od-body">${first ? P.head : `<div class="od-cont"><span>${esc(P.cont)}</span><span class="od-pn"></span></div>`}${table ? `<table class="od-it${first ? '' : ' od-next'}">${TH}<tbody></tbody></table>` : ''}</div>
+      <div class="od-ft"><span>KvK 94197644</span><span>Btw-id NL866675280B01</span><span>IBAN NL32 INGB 0107 3842 64</span></div>`;
+    host.append(page);
+    return { page, body: page.querySelector('.od-body'), tb: page.querySelector('.od-it tbody') };
+  };
+  let cur = mk(true);
+  const logo = cur.page.querySelector('img');
+  if (logo && !logo.complete) await new Promise(r => { logo.onload = logo.onerror = r; setTimeout(r, 3000); });
+  const over = c => { const pr = c.page.getBoundingClientRect(); return c.body.getBoundingClientRect().bottom > c.page.querySelector('.od-ft').getBoundingClientRect().top - pr.height / 297 * 3.5; };
+  const tmp = document.createElement('tbody');
+  for (const r of P.rows) {
+    tmp.innerHTML = r;
+    const tr = tmp.firstElementChild;
+    cur.tb.append(tr);
+    if (over(cur) && cur.tb.children.length > 1) {
+      tr.remove();
+      const prev = cur.tb.lastElementChild;                         // een kopje blijft bij zijn eerste regel
+      const carry = prev && prev.classList.contains('od-grp') && cur.tb.children.length > 1 ? prev : null;
+      if (carry) carry.remove();
+      cur = mk(false);
+      if (carry) cur.tb.append(carry);
+      cur.tb.append(tr);
+    }
+  }
+  const tail = document.createElement('div');
+  tail.innerHTML = P.tail;
+  cur.body.append(tail);
+  if (over(cur)) { tail.remove(); cur = mk(false, false); cur.body.append(tail); }
+  const pages = [...host.children];
+  pages.forEach((p, i) => { const pn = p.querySelector('.od-pn'); if (pn) pn.textContent = `pagina ${i + 1} van ${pages.length}`; });
+  return { pages: pages.length, name: [P.title, P.nr, d.klant].filter(Boolean).join(' - ').replace(/[\/\\:*?"<>|]/g, '-') };
+}
+// Pdf: het document wordt afgedrukt (kies 'Opslaan als pdf'); de app zelf wordt daarbij verborgen.
+async function offPrint(kind, d) {
+  let host = $('#offprint');
+  if (!host) { host = document.createElement('div'); host.id = 'offprint'; document.body.append(host); }
+  const r = await offBuildPages(kind, d, host);
+  host.id = 'offprint';
+  const st = document.createElement('style');
+  st.textContent = '@page { size: A4; margin: 0 }';
+  document.head.append(st);
+  const old = document.title;
+  document.title = r.name;
+  document.body.classList.add('offprinting');
+  const done = () => { document.body.classList.remove('offprinting'); document.title = old; st.remove(); host.innerHTML = ''; window.removeEventListener('afterprint', done); };
+  window.addEventListener('afterprint', done);
+  if (window.__offNoPrint) return r;            // tests: opmaak controleren zonder printvenster
+  window.print();
+  setTimeout(() => { if (document.body.classList.contains('offprinting') && !window.matchMedia('print').matches) done(); }, 60000);
+  return r;
+}
+// Voorbeeld op het scherm: dezelfde pagina's, passend gemaakt in de breedte.
+async function offPreviewInto(box, kind, d) {
+  box.innerHTML = '<div class="od-fit"><div></div></div>';
+  const fit = box.firstElementChild, host = fit.firstElementChild;
+  await offBuildPages(kind, d, host);
+  const scale = () => { const w = fit.clientWidth, pw = host.firstElementChild ? host.firstElementChild.offsetWidth : 794; host.style.zoom = Math.min(1, w / pw); };
+  scale();
+  if (window.ResizeObserver) new ResizeObserver(scale).observe(fit);
+}
+function offPreviewDialog(kind, d) {
+  const dlg = openDialog(kind === 'i' ? 'Voorbeeld factuur' : 'Voorbeeld offerte', `<div class="off-prev" data-offprev></div>
+    <p class="hint">Kies in het printvenster ‘Opslaan als pdf’. Op de telefoon: tik op het deel-icoon en kies ‘Bewaar in Bestanden’.</p>
+    <div class="dlg-foot"><button type="button" class="btn" data-close>Sluiten</button><button class="btn primary" value="save">Opslaan als pdf</button></div>`,
+    { async onSubmit() { await offPrint(kind, d); return false; } });
+  dlg.classList.add('wide');
+  offPreviewInto($('[data-offprev]', dlg), kind, d);
+  return dlg;
+}
+
+// ---------- vaste regels (directie) ----------
+async function offPresetsDialog(after) {
+  const list = (await store.quotePresets()).map(p => ({ ...p }));
+  const row = p => `<div class="off-prow"><label class="field">Omschrijving<input name="name" maxlength="80" value="${esc(p.name || '')}" required data-noi18n></label><label class="field">Prijs incl. btw<input name="price" inputmode="decimal" value="${p.price != null ? esc(String(p.price).replace('.', ',')) : ''}" required></label><label class="field">Btw<select name="vat"><option value="9" ${+p.vat !== 21 ? 'selected' : ''}>9%</option><option value="21" ${+p.vat === 21 ? 'selected' : ''}>21%</option></select></label><input type="hidden" name="id" value="${esc(p.id || '')}"><button type="button" class="btn ghost sm" data-prdel aria-label="Regel verwijderen">✕</button></div>`;
+  const dlg = openDialog('Vaste regels voor offertes', `<p class="hint">Deze regels staan als knop klaar bij een offerte of factuur. De prijs is daar nog aan te passen.</p>
+    <div data-prows>${list.map(row).join('')}</div>
+    <div><button type="button" class="btn sm" data-pradd>+ Regel</button></div>
+    <div class="dlg-foot"><button type="button" class="btn" data-close>Annuleren</button><button class="btn primary" value="save">Opslaan</button></div>`,
+    { async onSubmit() {
+      const out = $$('.off-prow', dlg).map(r => ({ id: $('[name=id]', r).value || null, name: $('[name=name]', r).value.trim(), price: offR2(offNum($('[name=price]', r).value)), vat: +$('[name=vat]', r).value }));
+      await store.saveQuotePresets(out);
+      toast('Vaste regels opgeslagen');
+      if (after) after();
+    } });
+  dlg.addEventListener('click', ev => {
+    if (ev.target.closest('[data-pradd]')) { $('[data-prows]', dlg).insertAdjacentHTML('beforeend', row({})); $$('.off-prow [name=name]', dlg).pop().focus(); }
+    const del = ev.target.closest('[data-prdel]'); if (del) del.closest('.off-prow').remove();
+  });
+}
+document.addEventListener('click', ev => { if (ev.target.closest('[data-offpresets]') && isMgr()) offPresetsDialog(S.view === 'offertes' ? rerender : null); });
+
+// ---------- btw splitsen: één regel verdelen over 9% en 21% ----------
+function offSplitDialog(line, done) {
+  const p = offNum(line.p);
+  const dlg = openDialog('Btw splitsen', `<p class="hint">Verdeel de prijs per stuk (${offEur(p)} incl. btw) over een deel met 9% en een deel met 21%. Bijvoorbeeld een arrangement: eten 9%, alcohol 21%.</p>
+    <div class="grid2">
+      <label class="field">Omschrijving 9%-deel<input name="n9" maxlength="120" value="${esc(line.n ? line.n + ' (eten)' : '')}" required data-noi18n></label>
+      <label class="field">Prijs 9%-deel, per stuk<input name="p9" inputmode="decimal" value="${esc(offR2(p / 2).toFixed(2).replace('.', ','))}" required></label>
+      <label class="field">Omschrijving 21%-deel<input name="n21" maxlength="120" value="${esc(line.n ? line.n + ' (dranken)' : '')}" required data-noi18n></label>
+      <label class="field">Prijs 21%-deel, per stuk<input name="p21" value="" readonly tabindex="-1"></label>
+    </div>
+    <div class="dlg-foot"><button type="button" class="btn" data-close>Annuleren</button><button class="btn primary" value="save">Splitsen</button></div>`,
+    { onSubmit(fd) {
+      const p9 = offR2(offNum(fd.get('p9')));
+      if (p9 <= 0 || p9 >= p) throw new Error('Het 9%-deel moet tussen € 0 en de hele prijs liggen.');
+      done([{ q: line.q, n: String(fd.get('n9')).trim(), p: p9, b: 9 }, { q: line.q, n: String(fd.get('n21')).trim(), p: offR2(p - p9), b: 21 }]);
+    } });
+  const upd = () => { $('[name=p21]', dlg).value = offEur(Math.max(0, offR2(p - offNum($('[name=p9]', dlg).value)))); };
+  $('[name=p9]', dlg).addEventListener('input', upd); upd();
+}
+
+// ---------- scherm ----------
+async function viewOffertes(el) {
+  S.off ||= { tab: 'q', open: null, q: '', st: '', mon: '', by: '' };
+  const F = S.off;
+  if (F.tab === 'o' && !isMgr()) F.tab = 'q';
+  const [quotes, invoices, emps, presets] = await Promise.all([store.quotes(), store.invoices(), store.employees().catch(() => []), store.quotePresets().catch(() => [])]);
+  const nameOf = id => (emps.find(e => e.id === id)?.name || '').split(' ')[0] || '—';
+  const invNr = i => (i.nr ? String(i.nr) : 'Concept');
+  if (F.open) {
+    const src = F.open.kind === 'q' ? quotes : invoices;
+    const doc = F.open.id ? src.find(x => x.id === F.open.id) : null;
+    if (F.open.id && !doc) F.open = null; else return offEditor(el, F.open.kind, doc, { quotes, invoices, presets, nameOf });
+  }
+  const isQ = F.tab === 'q', isI = F.tab === 'i';
+  const all = isQ ? quotes : invoices;
+  const stOf = x => (isQ ? x.status : offInvState(x));
+  const months = [...new Set(all.map(x => (x.datum || '').slice(0, 7)).filter(Boolean))].sort().reverse();
+  const makers = [...new Set(all.map(x => x.created_by).filter(Boolean))];
+  const needle = F.q.trim().toLowerCase();
+  let list = all.filter(x => (!needle || [x.klant, x.tav, x.nr, x.kenmerk, x.mail].some(v => String(v ?? '').toLowerCase().includes(needle)))
+    && (!F.st || stOf(x) === F.st) && (!F.mon || (x.datum || '').startsWith(F.mon)) && (!F.by || x.created_by === F.by));
+  if (isQ) list.sort((a, b) => (b.nr || '').localeCompare(a.nr || ''));
+  else {
+    const rank = i => ({ vervallen: 0, definitief: 1, concept: 2, betaald: 3 }[offInvState(i)]);
+    list.sort((a, b) => rank(a) - rank(b) || (rank(a) < 2 ? (a.vervaldatum || '').localeCompare(b.vervaldatum || '') : 0) || (b.nr || 1e9) - (a.nr || 1e9) || (b.created_at || '').localeCompare(a.created_at || ''));
+  }
+  const monLabel = m => `${OFF_MND[+m.slice(5) - 1]} ${m.slice(0, 4)}`;
+  const rowOf = x => {
+    const st = stOf(x), t = offTotals(x.lines), late = !isQ && st === 'vervallen' ? offDaysLate(x) : 0;
+    const nr = isQ ? x.nr : (x.credit_of ? 'Credit ' : '') + invNr(x);
+    return `<button type="button" class="offrow" data-offopen="${esc(x.id)}">
+      <span class="on"><strong data-noi18n>${esc(nr)}</strong><span data-noi18n>${esc(x.klant || '—')}</span></span>
+      <span class="om"><span>${esc(offShort(x.datum))}</span><span data-noi18n>${esc(nameOf(x.created_by))}</span></span>
+      <span class="oa" data-noi18n>${offEur(t.tot)}</span>
+      <span class="os">${late > 0 ? `<span class="pill bad">${late} ${late === 1 ? 'dag' : 'dagen'} te laat</span>` : offPillHTML(st)}</span>
+    </button>`;
+  };
+  const openInv = invoices.filter(i => ['definitief', 'vervallen'].includes(offInvState(i)) && !i.credit_of);
+  let body = '';
+  if (F.tab === 'o') {
+    const fin = invoices.filter(i => i.status !== 'concept');
+    const ms = [...new Set(fin.map(i => i.datum.slice(0, 7)))].sort().reverse();
+    const sum = arr => arr.reduce((a, i) => { const t = offTotals(i.lines); a.n++; a.ex += t.ex; a.b9 += t.b9; a.b21 += t.b21; a.tot += t.tot; return a; }, { n: 0, ex: 0, b9: 0, b21: 0, tot: 0 });
+    const openSum = offR2(openInv.reduce((a, i) => a + offTotals(i.lines).tot, 0));
+    body = `
+      <div class="card pad off-open"><div><strong>Openstaand</strong><span data-noi18n>${offEur(openSum)}</span></div><p class="hint">${openInv.length ? `${openInv.length} ${openInv.length === 1 ? 'factuur' : 'facturen'} nog niet betaald${openInv.some(i => offInvState(i) === 'vervallen') ? `, waarvan ${openInv.filter(i => offInvState(i) === 'vervallen').length} te laat` : ''}.` : 'Alle facturen zijn betaald.'}</p></div>
+      <div class="card pad"><div class="off-ovh"><h2>Totalen per maand</h2><button type="button" class="btn sm" data-offcsv>Export voor de boekhouder</button></div>
+        ${ms.length ? `<div class="tablewrap"><table class="off-tab"><thead><tr><th>Maand</th><th class="r">Facturen</th><th class="r">Excl. btw</th><th class="r">Btw 9%</th><th class="r">Btw 21%</th><th class="r">Totaal</th></tr></thead><tbody>${ms.map(m => { const s = sum(fin.filter(i => i.datum.startsWith(m))); return `<tr><td>${monLabel(m)}</td><td class="r">${s.n}</td><td class="r" data-noi18n>${offEur(offR2(s.ex))}</td><td class="r" data-noi18n>${offEur(offR2(s.b9))}</td><td class="r" data-noi18n>${offEur(offR2(s.b21))}</td><td class="r" data-noi18n><strong>${offEur(offR2(s.tot))}</strong></td></tr>`; }).join('')}</tbody></table></div>` : '<p class="muted">Nog geen definitieve facturen.</p>'}
+        <p class="hint">Alleen definitieve facturen tellen mee, op factuurdatum. Webshopfacturen (WEB-…) staan in WooCommerce en horen hier niet bij.</p>
+      </div>`;
+  } else {
+    const stOpts = isQ ? Object.keys(OFF_QST) : ['concept', 'definitief', 'vervallen', 'betaald'];
+    body = `
+      <div class="off-filters">
+        <input class="input" type="search" data-offq placeholder="Zoek op klant of nummer" value="${esc(F.q)}" aria-label="Zoek op klant of nummer">
+        <select class="input" data-offf="st" aria-label="Status"><option value="">Alle statussen</option>${stOpts.map(s => `<option value="${s}" ${F.st === s ? 'selected' : ''}>${OFF_QST[s] || OFF_IST[s]}</option>`).join('')}</select>
+        <select class="input" data-offf="mon" aria-label="Maand"><option value="">Alle maanden</option>${months.map(m => `<option value="${m}" ${F.mon === m ? 'selected' : ''}>${monLabel(m)}</option>`).join('')}</select>
+        <select class="input" data-offf="by" aria-label="Gemaakt door"><option value="">Iedereen</option>${makers.map(id => `<option value="${esc(id)}" ${F.by === id ? 'selected' : ''} data-noi18n>${esc(nameOf(id))}</option>`).join('')}</select>
+      </div>
+      ${isI ? '<p class="docnote">Betaalt een groep op factuur? Zet de bon in Lightspeed dan ‘op rekening’, anders telt de omzet dubbel.</p>' : ''}
+      <div class="card off-list" data-offlist>${list.length ? list.map(rowOf).join('') : `<p class="muted off-empty">${all.length ? 'Niets gevonden met dit filter.' : isQ ? 'Nog geen offertes. Maak de eerste met de knop hierboven.' : 'Nog geen facturen. Maak de eerste met de knop hierboven.'}</p>`}</div>`;
+  }
+  el.innerHTML = `
+    <div class="page-head"><div><h1>Offertes &amp; facturen</h1></div>
+      <div class="off-new"><button type="button" class="btn primary" data-offnew="q">+ Nieuwe offerte</button><button type="button" class="btn" data-offnew="i">+ Nieuwe factuur</button></div></div>
+    <div class="off-bar"><div class="seg" role="group" aria-label="Onderdeel">
+      <button type="button" class="${isQ ? 'on' : ''}" data-offtab="q">Offertes</button><button type="button" class="${isI ? 'on' : ''}" data-offtab="i">Facturen${openInv.length ? ` <span class="off-n">${openInv.length}</span>` : ''}</button>${isMgr() ? `<button type="button" class="${F.tab === 'o' ? 'on' : ''}" data-offtab="o">Overzicht</button>` : ''}
+    </div>${isMgr() ? '<button type="button" class="btn ghost sm" data-offpresets>Vaste regels</button>' : ''}</div>
+    ${body}`;
+  el.onclick = async ev => {
+    const tab = ev.target.closest('[data-offtab]'); if (tab) { Object.assign(F, { tab: tab.dataset.offtab, st: '', mon: '', by: '', q: '' }); return rerender(); }
+    const nw = ev.target.closest('[data-offnew]'); if (nw) { F.open = { kind: nw.dataset.offnew, id: null }; return rerender(); }
+    const op = ev.target.closest('[data-offopen]'); if (op) { F.open = { kind: isQ ? 'q' : 'i', id: op.dataset.offopen }; return rerender(); }
+    if (ev.target.closest('[data-offcsv]')) {
+      const fin = invoices.filter(i => i.status !== 'concept').sort((a, b) => a.nr - b.nr);
+      const rows = [['Factuurnummer', 'Factuurdatum', 'Vervaldatum', 'Klant', 'Onderwerp', 'Excl. btw 9%', 'Btw 9%', 'Excl. btw 21%', 'Btw 21%', 'Totaal excl. btw', 'Totaal incl. btw', 'Status', 'Betaald op', 'Gemaakt door'],
+        ...fin.map(i => { const t = offTotals(i.lines); return [i.nr, offShort(i.datum), offShort(i.vervaldatum), i.klant, i.kenmerk, t.e9, t.b9, t.e21, t.b21, t.ex, t.tot, OFF_IST[offInvState(i)], i.paid_at ? offShort(i.paid_at.slice(0, 10)) : '', nameOf(i.created_by)]; })];
+      return exportCsv('facturen-lilou-' + todayIso(), rows);
+    }
+  };
+  el.onchange = ev => { const f = ev.target.closest('[data-offf]'); if (f) { F[f.dataset.offf] = f.value; rerender(); } };
+  const qi = $('[data-offq]', el);
+  if (qi) qi.oninput = () => {
+    F.q = qi.value; const n = F.q.trim().toLowerCase();
+    $$('[data-offopen]', el).forEach(b => { b.hidden = !!n && !b.textContent.toLowerCase().includes(n); });   // meteen filteren zonder het veld te verliezen
+  };
+}
+
+// Eén offerte of factuur: invullen (concept) of bekijken (daarna).
+async function offEditor(el, kind, doc, ctx) {
+  const inv = kind === 'i', F = S.off;
+  const fresh = () => (inv
+    ? { klant: '', tav: '', adres: '', pc: '', mail: '', datum: todayIso(), leverdatum: todayIso(), vervaldatum: offPlus(todayIso(), 14), kenmerk: '', boekingsregel: '', kassabon: '', lines: [{ q: 1, n: '', p: '', b: 9 }], status: 'concept' }
+    : { klant: '', tav: '', adres: '', pc: '', mail: '', datum: todayIso(), geldig: offPlus(todayIso(), 14), event_date: null, tijd: '', gasten: '', ruimte: '', contact: S.me.name.split(' ')[0], voorwaarden: OFF_VW, lines: [{ q: 1, n: '', p: '', b: 9 }], status: 'concept' });
+  const w = doc ? clone(doc) : fresh();
+  w.lines = (w.lines || []).map(l => ({ ...l }));
+  const st = inv ? offInvState(w) : w.status;
+  const edit = w.status === 'concept';
+  const credit = inv && !!w.credit_of;
+  const linked = inv ? ctx.quotes.find(q => q.id === w.quote_id) : ctx.invoices.find(i => i.id === w.invoice_id);
+  const orig = credit ? ctx.invoices.find(i => i.id === w.credit_of) : null;
+  const credits = inv && w.id ? ctx.invoices.filter(i => i.credit_of === w.id) : [];
+  const title = inv ? (w.nr ? `${credit ? 'Creditfactuur' : 'Factuur'} ${w.nr}` : w.id ? `${credit ? 'Creditfactuur' : 'Factuur'} (concept)` : 'Nieuwe factuur') : (w.nr ? `Offerte ${w.nr}` : 'Nieuwe offerte');
+  const fld = (k, label, o = {}) => `<label class="field${o.wide ? ' wide' : ''}">${label}<input name="${k}" type="${o.type || 'text'}" value="${esc(w[k] ?? '')}" ${o.req ? 'required' : ''} ${o.ph ? `placeholder="${esc(o.ph)}"` : ''} maxlength="${o.max || 120}" ${o.type === 'date' ? '' : 'data-noi18n'}></label>`;
+  const lineHTML = (l, i) => (l.h != null
+    ? `<div class="off-line head" data-li="${i}"><input class="input" data-lk="h" value="${esc(l.h)}" maxlength="120" placeholder="Kopje, bv. Tafel 11 · kassabon R123" aria-label="Kopje" data-noi18n><button type="button" class="btn ghost sm" data-ldel aria-label="Regel verwijderen">✕</button></div>`
+    : `<div class="off-line" data-li="${i}">
+        <label class="lq"><span>Aantal</span><input class="input" data-lk="q" inputmode="decimal" value="${esc(l.q === '' || l.q == null ? '' : offQty(l.q))}" aria-label="Aantal"></label>
+        <label class="ln"><span>Omschrijving</span><input class="input" data-lk="n" value="${esc(l.n || '')}" maxlength="160" aria-label="Omschrijving" data-noi18n></label>
+        <label class="lp"><span>Prijs incl. btw</span><input class="input" data-lk="p" inputmode="decimal" value="${l.p === '' || l.p == null ? '' : esc(offNum(l.p).toFixed(2).replace('.', ','))}" aria-label="Prijs incl. btw"></label>
+        <label class="lb"><span>Btw</span><select class="input" data-lk="b" aria-label="Btw"><option value="9" ${+l.b !== 21 ? 'selected' : ''}>9%</option><option value="21" ${+l.b === 21 ? 'selected' : ''}>21%</option></select></label>
+        <span class="lt" data-lt data-noi18n></span>
+        <span class="lx"><button type="button" class="btn ghost sm" data-lsplit>Splits btw</button><button type="button" class="btn ghost sm" data-ldel aria-label="Regel verwijderen">✕</button></span>
+      </div>`);
+  const meta = w.id ? `<p class="docnote">Gemaakt door <span data-noi18n>${esc(ctx.nameOf(w.created_by))}</span> op ${esc(offShort((w.created_at || '').slice(0, 10)))}${inv && w.finalized_at ? ` · definitief gemaakt door <span data-noi18n>${esc(ctx.nameOf(w.finalized_by))}</span> op ${esc(offShort(w.finalized_at.slice(0, 10)))}` : ''}${inv && w.paid_at ? ` · betaald op ${esc(offShort(w.paid_at.slice(0, 10)))}` : ''}</p>` : '';
+  const links = [
+    linked ? `<button type="button" class="btn ghost sm" data-offgo="${inv ? 'q' : 'i'}:${esc(linked.id)}">${inv ? `Hoort bij offerte <span data-noi18n>${esc(linked.nr)}</span>` : `Bekijk factuur <span data-noi18n>${esc(linked.nr || '(concept)')}</span>`} ›</button>` : '',
+    orig ? `<button type="button" class="btn ghost sm" data-offgo="i:${esc(orig.id)}">Hoort bij factuur <span data-noi18n>${esc(orig.nr)}</span> ›</button>` : '',
+    ...credits.map(c => `<button type="button" class="btn ghost sm" data-offgo="i:${esc(c.id)}">Creditfactuur <span data-noi18n>${esc(c.nr || '(concept)')}</span> ›</button>`),
+  ].filter(Boolean).join('');
+  const act = (a, label, cls = '') => `<button type="button" class="btn ${cls}" data-offact="${a}">${label}</button>`;
+  let actions = '';
+  if (edit) actions = act('save', 'Opslaan', 'primary') + act('pdf', 'Voorbeeld en pdf') + (inv ? act('final', 'Definitief maken') : act('st:verstuurd', 'Markeer als verstuurd') + act('toinv', 'Maak factuur van deze offerte')) + (w.id ? act('del', 'Verwijderen', 'danger') : '');
+  else if (!inv) actions = act('pdf', 'Voorbeeld en pdf', 'primary')
+    + (st === 'verstuurd' ? act('st:akkoord', 'Akkoord') + act('st:afgewezen', 'Afgewezen') : '')
+    + (st !== 'gefactureerd' ? act('toinv', 'Maak factuur van deze offerte') + act('st:concept', 'Terug naar concept') : '');
+  else actions = act('pdf', 'Voorbeeld en pdf', 'primary')
+    + (isMgr() && !credit ? (w.status === 'betaald' ? act('unpaid', 'Toch niet betaald') : act('paid', 'Zet op betaald', 'ok')) : '')
+    + (!credit && !credits.length ? act('credit', 'Maak creditfactuur') : '');
+  el.innerHTML = `
+    <div class="page-head"><div><button type="button" class="backlink" data-offback>‹ ${inv ? 'Alle facturen' : 'Alle offertes'}</button><h1>${esc(title)}</h1></div><div class="off-st">${st === 'vervallen' ? `<span class="pill bad">${offDaysLate(w)} ${offDaysLate(w) === 1 ? 'dag' : 'dagen'} te laat</span>` : ''}${offPillHTML(st)}</div></div>
+    ${meta}${links ? `<div class="off-links">${links}</div>` : ''}
+    ${edit ? `<form class="off-form" novalidate data-offform>
+      <div class="off-cols">
+        <section class="card pad"><h2>${inv ? 'Aan' : 'Voor'}</h2><div class="grid2">
+          ${fld('klant', 'Bedrijf of naam', { req: true, wide: true })}${fld('tav', 'T.a.v.', { ph: 'contactpersoon' })}${fld('mail', 'E-mailadres', { type: 'email' })}${fld('adres', 'Adres')}${fld('pc', 'Postcode en plaats')}
+        </div></section>
+        <section class="card pad"><h2>Gegevens</h2><div class="grid2">
+          ${inv ? fld('datum', 'Factuurdatum', { type: 'date', req: true }) + fld('leverdatum', 'Leverdatum', { type: 'date' }) + fld('vervaldatum', 'Vervaldatum', { type: 'date' }) + fld('kenmerk', 'Kenmerk of onderwerp', { ph: 'bv. Lunch 17 december 2026' }) + fld('boekingsregel', 'Boekingsregel of inkoopnummer', { ph: 'alleen als de klant erom vraagt' }) + fld('kassabon', 'Kassabon', { ph: 'nummer(s), als die er zijn' })
+            : fld('datum', 'Datum', { type: 'date', req: true }) + fld('geldig', 'Geldig tot', { type: 'date' }) + fld('event_date', 'Datum event', { type: 'date' }) + fld('tijd', 'Tijd', { ph: 'bv. 12.00 – 15.00 uur' }) + fld('gasten', 'Aantal gasten', { ph: 'bv. 14' }) + fld('ruimte', 'Ruimte', { ph: 'bv. Private dining' }) + fld('contact', 'Contact Lilou')}
+        </div></section>
+      </div>
+      <section class="card pad"><h2>Regels</h2><p class="hint">Prijzen vul je in inclusief btw, zoals op de kassabon. De btw rekent de app zelf uit.</p>
+        <div class="off-lines" data-lines></div>
+        <div class="off-add"><button type="button" class="btn sm" data-ladd>+ Regel</button><button type="button" class="btn sm" data-lhead>+ Kopje</button></div>
+        ${ctx.presets.length ? `<div class="off-presets"><span class="hint">Snel toevoegen:</span>${ctx.presets.map((p, i) => `<button type="button" class="chipbtn" data-lpre="${i}" data-noi18n>${esc(p.name)}</button>`).join('')}</div>` : ''}
+        <div class="off-tot" data-tot></div>
+      </section>
+      ${inv ? '' : `<section class="card pad"><h2>Voorwaarden</h2><label class="field"><span class="sr">Voorwaarden</span><textarea name="voorwaarden" rows="5" maxlength="1500" data-noi18n>${esc(w.voorwaarden || '')}</textarea></label></section>`}
+    </form>` : '<div class="off-prev inline" data-offprev></div>'}
+    <div class="off-actions">${actions}</div>`;
+  const totBox = $('[data-tot]', el), linesBox = $('[data-lines]', el);
+  const drawTot = () => {
+    if (!totBox) return;
+    const t = offTotals(w.lines);
+    $$('.off-line', linesBox).forEach(r => { const l = w.lines[+r.dataset.li], o = $('[data-lt]', r); if (o && l) o.textContent = offNum(l.q) && offNum(l.p) ? offEur(offR2(offNum(l.q) * offNum(l.p))) : ''; });
+    totBox.innerHTML = `<div><span>Totaal excl. btw</span><span data-noi18n>${offEur(t.ex)}</span></div>${t.s9 || !t.s21 ? `<div class="g"><span>Btw 9% over <span data-noi18n>${offEur(t.e9)}</span></span><span data-noi18n>${offEur(t.b9)}</span></div>` : ''}${t.s21 ? `<div class="g"><span>Btw 21% over <span data-noi18n>${offEur(t.e21)}</span></span><span data-noi18n>${offEur(t.b21)}</span></div>` : ''}<div class="f"><span>${inv ? 'Totaal te voldoen' : 'Totaal incl. btw'}</span><span data-noi18n>${offEur(t.tot)}</span></div>`;
+  };
+  const drawLines = focus => { linesBox.innerHTML = w.lines.map(lineHTML).join(''); drawTot(); if (focus != null) $(`.off-line[data-li="${focus}"] input`, linesBox)?.focus(); };
+  const back = () => { F.open = null; F.tab = inv ? 'i' : 'q'; rerender(); };
+  const collect = () => { const form = $('[data-offform]', el); if (form) new FormData(form).forEach((v, k) => { w[k] = OFF_DATES.includes(k) ? (v || null) : v; }); return w; };
+  const saveNow = async () => {
+    collect();
+    if (!String(w.klant || '').trim()) { $('[name=klant]', el)?.focus(); throw new Error(inv ? 'Vul in voor wie de factuur is.' : 'Vul in voor wie de offerte is.'); }
+    const saved = inv ? await store.saveInvoice({ id: w.id, ...offPick(w, OFF_IF) }) : await store.saveQuote({ id: w.id, ...offPick(w, OFF_QF) });
+    Object.assign(w, saved);
+    F.open = { kind, id: saved.id };
+    return saved;
+  };
+  if (edit) {
+    drawLines();
+    linesBox.addEventListener('input', ev => {
+      const r = ev.target.closest('.off-line'), k = ev.target.dataset.lk; if (!r || !k) return;
+      const l = w.lines[+r.dataset.li]; l[k] = k === 'b' ? +ev.target.value : ev.target.value; drawTot();
+    });
+    linesBox.addEventListener('change', ev => {
+      if (ev.target.dataset.lk === 'p' && ev.target.value.trim()) ev.target.value = offNum(ev.target.value).toFixed(2).replace('.', ',');
+    });
+  } else offPreviewInto($('[data-offprev]', el), kind, w);
+  el.onclick = async ev => {
+    if (ev.target.closest('[data-offback]')) return back();
+    const g = ev.target.closest('[data-offgo]'); if (g) { const [k, id] = g.dataset.offgo.split(':'); F.open = { kind: k, id }; return rerender(); }
+    if (ev.target.closest('[data-ladd]')) { w.lines.push({ q: 1, n: '', p: '', b: 9 }); return drawLines(w.lines.length - 1); }
+    if (ev.target.closest('[data-lhead]')) { w.lines.push({ h: '' }); return drawLines(w.lines.length - 1); }
+    const pre = ev.target.closest('[data-lpre]'); if (pre) {
+      const p = ctx.presets[+pre.dataset.lpre], g0 = !inv ? parseInt($('[name=gasten]', el)?.value, 10) : 0;
+      const empty = w.lines.findIndex(l => l.h == null && !String(l.n || '').trim() && !offNum(l.p));
+      const nl = { q: g0 > 0 ? g0 : 1, n: p.name, p: +p.price, b: +p.vat };
+      if (empty >= 0) w.lines[empty] = nl; else w.lines.push(nl);
+      return drawLines();
+    }
+    const lr = ev.target.closest('.off-line');
+    if (lr && ev.target.closest('[data-ldel]')) { w.lines.splice(+lr.dataset.li, 1); return drawLines(); }
+    if (lr && ev.target.closest('[data-lsplit]')) {
+      const i = +lr.dataset.li, l = w.lines[i];
+      if (!(offNum(l.p) > 0)) return toast('Vul eerst de prijs van deze regel in.', 'error');
+      return offSplitDialog(l, two => { w.lines.splice(i, 1, ...two); drawLines(); });
+    }
+    const a = ev.target.closest('[data-offact]'); if (!a || a.disabled) return;
+    const what = a.dataset.offact;
+    a.disabled = true;
+    try {
+      if (what === 'save') { await saveNow(); toast(inv ? 'Factuur opgeslagen' : 'Offerte opgeslagen'); return rerender(); }
+      if (what === 'pdf') { if (edit) { await saveNow(); await rerender(); } return offPreviewDialog(kind, clone(w)); }
+      if (what === 'del') {
+        if (!(await ask(inv ? 'Deze conceptfactuur verwijderen?' : 'Deze offerte verwijderen?', 'Verwijderen'))) return;
+        await (inv ? store.deleteInvoice(w.id) : store.deleteQuote(w.id)); toast('Verwijderd'); return back();
+      }
+      if (what.startsWith('st:')) {
+        const to = what.slice(3);
+        if (edit) await saveNow();
+        await store.setQuoteStatus(w.id, to); toast({ concept: 'De offerte is weer een concept', verstuurd: 'Offerte staat op verstuurd', akkoord: 'Offerte staat op akkoord', afgewezen: 'Offerte staat op afgewezen' }[to]); return rerender();
+      }
+      if (what === 'toinv') {
+        if (edit) await saveNow();
+        if (!(await ask('Er komt een conceptfactuur met dezelfde klant en regels. Daarin kun je alles nog aanpassen; de offerte zelf blijft zoals hij is.', 'Maak factuur'))) return rerender();
+        const id = await store.quoteToInvoice(w.id); F.open = { kind: 'i', id }; toast('Conceptfactuur gemaakt'); return rerender();
+      }
+      if (what === 'final') {
+        await saveNow();
+        if (!(await ask('De factuur krijgt nu een factuurnummer. Daarna kun je hem niet meer wijzigen of verwijderen; corrigeren kan dan alleen met een creditfactuur.', 'Definitief maken'))) return rerender();
+        const nr = await store.finalizeInvoice(w.id); toast(`Factuur ${nr} is definitief`); return rerender();
+      }
+      if (what === 'paid' || what === 'unpaid') { await store.setInvoicePaid(w.id, what === 'paid'); toast(what === 'paid' ? 'Factuur staat op betaald' : 'Factuur staat weer open'); return rerender(); }
+      if (what === 'credit') {
+        if (!(await ask(`Er komt een concept-creditfactuur met dezelfde regels in min. Die verwijst naar factuur ${w.nr}.`, 'Maak creditfactuur'))) return;
+        const id = await store.creditInvoice(w.id); F.open = { kind: 'i', id }; toast('Concept-creditfactuur gemaakt'); return rerender();
+      }
+    } catch (e) { toast(errMsg(e), 'error'); }
+    finally { a.disabled = false; }
+  };
+}
+
 /* ================= English (per toestel aan te zetten via Meer > English) ================= */
 // De app is in het Nederlands geschreven. Staat de taal op Engels, dan vertaalt deze laag de vaste teksten op het scherm
 // (knoppen, kopjes, meldingen, vensters). Ingevoerde inhoud zoals lijsten, notities en namen blijft zoals hij is.
@@ -6954,6 +7469,152 @@ const EN = {
   'E-mailadres of wachtwoord klopt niet.': 'Email address or password is wrong.', 'Bevestig eerst je e-mailadres via de link in je mail.': 'First confirm your email address via the link in your email.',
   'Even te vaak geprobeerd. Wacht een paar minuten en probeer het opnieuw.': 'Too many attempts. Wait a few minutes and try again.', 'Kies een ander wachtwoord dan je huidige.': 'Choose a different password from your current one.',
   'Opnieuw proberen': 'Try again', 'Laden…': 'Loading…', 'Er ging iets mis bij het laden:': 'Something went wrong while loading:',
+  // offertes en facturen
+  'Aantal': 'Quantity', 'Adres': 'Address', 'Tijd': 'Time',
+  'Offertes & facturen': 'Quotes & invoices',
+  '+ Nieuwe offerte': '+ New quote',
+  '+ Nieuwe factuur': '+ New invoice',
+  'Offertes': 'Quotes',
+  'Facturen': 'Invoices',
+  'Vaste regels': 'Fixed lines',
+  'Zoek op klant of nummer': 'Search by customer or number',
+  'Alle statussen': 'All statuses',
+  'Alle maanden': 'All months',
+  'Iedereen': 'Everyone',
+  'Gemaakt door': 'Created by',
+  'Onderdeel': 'Section',
+  'Concept': 'Draft',
+  'Verstuurd': 'Sent',
+  'Akkoord': 'Accepted',
+  'Afgewezen': 'Declined',
+  'Gefactureerd': 'Invoiced',
+  'Definitief': 'Final',
+  'Betaald': 'Paid',
+  'Vervallen': 'Overdue',
+  'Betaalt een groep op factuur? Zet de bon in Lightspeed dan ‘op rekening’, anders telt de omzet dubbel.': 'Is a group paying by invoice? Then put the receipt ‘on account’ in Lightspeed, otherwise the revenue is counted twice.',
+  'Niets gevonden met dit filter.': 'Nothing found with this filter.',
+  'Nog geen offertes. Maak de eerste met de knop hierboven.': 'No quotes yet. Create the first one with the button above.',
+  'Nog geen facturen. Maak de eerste met de knop hierboven.': 'No invoices yet. Create the first one with the button above.',
+  'Alle facturen zijn betaald.': 'All invoices have been paid.',
+  'Totalen per maand': 'Totals per month',
+  'Export voor de boekhouder': 'Export for the bookkeeper',
+  'Excl. btw': 'Excl. VAT',
+  'Btw 9%': 'VAT 9%',
+  'Btw 21%': 'VAT 21%',
+  'Totaal': 'Total',
+  'Nog geen definitieve facturen.': 'No final invoices yet.',
+  'Alleen definitieve facturen tellen mee, op factuurdatum. Webshopfacturen (WEB-…) staan in WooCommerce en horen hier niet bij.': 'Only final invoices count, by invoice date. Webshop invoices (WEB-…) are in WooCommerce and are not included here.',
+  '‹ Alle facturen': '‹ All invoices',
+  '‹ Alle offertes': '‹ All quotes',
+  'Nieuwe factuur': 'New invoice',
+  'Nieuwe offerte': 'New quote',
+  'Factuur (concept)': 'Invoice (draft)',
+  'Creditfactuur (concept)': 'Credit note (draft)',
+  'Aan': 'To',
+  'Voor': 'For',
+  'Gegevens': 'Details',
+  'Bedrijf of naam': 'Company or name',
+  'T.a.v.': 'Attn.',
+  'contactpersoon': 'contact person',
+  'Postcode en plaats': 'Postcode and town',
+  'Factuurdatum': 'Invoice date',
+  'Leverdatum': 'Delivery date',
+  'Vervaldatum': 'Due date',
+  'Kenmerk of onderwerp': 'Reference or subject',
+  'bv. Lunch 17 december 2026': 'e.g. Lunch 17 December 2026',
+  'Boekingsregel of inkoopnummer': 'Booking line or purchase order number',
+  'alleen als de klant erom vraagt': 'only if the customer asks for it',
+  'Kassabon': 'Receipt',
+  'nummer(s), als die er zijn': 'number(s), if any',
+  'Geldig tot': 'Valid until',
+  'Datum event': 'Event date',
+  'bv. 12.00 – 15.00 uur': 'e.g. 12.00 – 15.00',
+  'Aantal gasten': 'Number of guests',
+  'bv. 14': 'e.g. 14',
+  'Ruimte': 'Room',
+  'bv. Private dining': 'e.g. Private dining',
+  'Contact Lilou': 'Contact at Lilou',
+  'Regels': 'Lines',
+  'Prijzen vul je in inclusief btw, zoals op de kassabon. De btw rekent de app zelf uit.': 'Enter prices including VAT, as on the receipt. The app works out the VAT itself.',
+  '+ Regel': '+ Line',
+  '+ Kopje': '+ Heading',
+  'Snel toevoegen:': 'Quick add:',
+  'Voorwaarden': 'Terms',
+  'Kopje, bv. Tafel 11 · kassabon R123': 'Heading, e.g. Table 11 · receipt R123',
+  'Kopje': 'Heading',
+  'Prijs incl. btw': 'Price incl. VAT',
+  'Btw': 'VAT',
+  'Splits btw': 'Split VAT',
+  'Regel verwijderen': 'Remove line',
+  'Totaal excl. btw': 'Total excl. VAT',
+  'Btw 9% over': 'VAT 9% on',
+  'Btw 21% over': 'VAT 21% on',
+  'Totaal incl. btw': 'Total incl. VAT',
+  'Totaal te voldoen': 'Total due',
+  'Voorbeeld en pdf': 'Preview and PDF',
+  'Definitief maken': 'Make final',
+  'Markeer als verstuurd': 'Mark as sent',
+  'Maak factuur van deze offerte': 'Create invoice from this quote',
+  'Terug naar concept': 'Back to draft',
+  'Toch niet betaald': 'Not paid after all',
+  'Zet op betaald': 'Mark as paid',
+  'Maak creditfactuur': 'Create credit note',
+  'Hoort bij offerte': 'Belongs to quote',
+  'Bekijk factuur': 'View invoice',
+  'Hoort bij factuur': 'Belongs to invoice',
+  'Creditfactuur': 'Credit note',
+  'Vul in voor wie de factuur is.': 'Enter who the invoice is for.',
+  'Vul in voor wie de offerte is.': 'Enter who the quote is for.',
+  'Factuur opgeslagen': 'Invoice saved',
+  'Offerte opgeslagen': 'Quote saved',
+  'Deze conceptfactuur verwijderen?': 'Delete this draft invoice?',
+  'Deze offerte verwijderen?': 'Delete this quote?',
+  'Verwijderd': 'Deleted',
+  'De offerte is weer een concept': 'The quote is a draft again',
+  'Offerte staat op verstuurd': 'Quote marked as sent',
+  'Offerte staat op akkoord': 'Quote marked as accepted',
+  'Offerte staat op afgewezen': 'Quote marked as declined',
+  'Er komt een conceptfactuur met dezelfde klant en regels. Daarin kun je alles nog aanpassen; de offerte zelf blijft zoals hij is.': 'A draft invoice is created with the same customer and lines. You can still change everything in it; the quote itself stays as it is.',
+  'Maak factuur': 'Create invoice',
+  'Conceptfactuur gemaakt': 'Draft invoice created',
+  'De factuur krijgt nu een factuurnummer. Daarna kun je hem niet meer wijzigen of verwijderen; corrigeren kan dan alleen met een creditfactuur.': 'The invoice now gets an invoice number. After that it can no longer be changed or deleted; corrections are then only possible with a credit note.',
+  'Factuur staat op betaald': 'Invoice marked as paid',
+  'Factuur staat weer open': 'Invoice is open again',
+  'Concept-creditfactuur gemaakt': 'Draft credit note created',
+  'Vul eerst de prijs van deze regel in.': 'Enter the price of this line first.',
+  'Voorbeeld factuur': 'Invoice preview',
+  'Voorbeeld offerte': 'Quote preview',
+  'Opslaan als pdf': 'Save as PDF',
+  'Kies in het printvenster ‘Opslaan als pdf’. Op de telefoon: tik op het deel-icoon en kies ‘Bewaar in Bestanden’.': 'Choose ‘Save as PDF’ in the print window. On a phone: tap the share icon and choose ‘Save to Files’.',
+  'Vaste regels voor offertes': 'Fixed lines for quotes',
+  'Deze regels staan als knop klaar bij een offerte of factuur. De prijs is daar nog aan te passen.': 'These lines are ready as a button when making a quote or invoice. The price can still be changed there.',
+  'Vaste regels opgeslagen': 'Fixed lines saved',
+  'Btw splitsen': 'Split VAT',
+  'Omschrijving 9%-deel': 'Description 9% part',
+  'Prijs 9%-deel, per stuk': 'Price 9% part, each',
+  'Omschrijving 21%-deel': 'Description 21% part',
+  'Prijs 21%-deel, per stuk': 'Price 21% part, each',
+  'Splitsen': 'Split',
+  'Het 9%-deel moet tussen € 0 en de hele prijs liggen.': 'The 9% part must be between € 0 and the full price.',
+  'Offertes en facturen': 'Quotes and invoices',
+  'De vaste regels (menu\'s, arrangementen) met hun prijs. Ze staan als knop klaar bij het maken van een offerte of factuur.': 'The fixed lines (menus, packages) with their price. They are ready as a button when making a quote or invoice.',
+  'Vaste regels beheren': 'Manage fixed lines',
+  'Voor groepen en bedrijven, als pdf': 'For groups and companies, as PDF',
+  'Alleen een concept kun je aanpassen. Zet de offerte eerst terug naar concept.': 'Only a draft can be changed. Set the quote back to draft first.',
+  'Maak de factuur met de knop bij de offerte.': 'Create the invoice with the button on the quote.',
+  'Van deze offerte is al een factuur gemaakt.': 'An invoice has already been created from this quote.',
+  'Gebruik de knop Definitief maken.': 'Use the Make final button.',
+  'Een definitieve factuur kun je niet meer wijzigen. Maak een creditfactuur.': 'A final invoice can no longer be changed. Create a credit note.',
+  'Alleen de directie zet een factuur op betaald.': 'Only management marks an invoice as paid.',
+  'Een definitieve factuur kun je niet verwijderen. Maak een creditfactuur.': 'A final invoice cannot be deleted. Create a credit note.',
+  'Factuur niet gevonden.': 'Invoice not found.',
+  'Offerte niet gevonden.': 'Quote not found.',
+  'Vul eerst in voor wie de factuur is.': 'First enter who the invoice is for.',
+  'Zet eerst minstens één regel op de factuur.': 'First put at least one line on the invoice.',
+  'Een concept kun je gewoon aanpassen of verwijderen.': 'A draft can simply be changed or deleted.',
+  'Dit is zelf een creditfactuur.': 'This is itself a credit note.',
+  'Alleen een concept kun je verwijderen.': 'Only a draft can be deleted.',
+  'Status': 'Status',
 };
 const EN_DAY = { ma: 'Mon', di: 'Tue', wo: 'Wed', do: 'Thu', vr: 'Fri', za: 'Sat', zo: 'Sun', maandag: 'Monday', dinsdag: 'Tuesday', woensdag: 'Wednesday', donderdag: 'Thursday', vrijdag: 'Friday', zaterdag: 'Saturday', zondag: 'Sunday' };
 const EN_MON = { jan: 'Jan', feb: 'Feb', mrt: 'Mar', apr: 'Apr', mei: 'May', jun: 'Jun', jul: 'Jul', aug: 'Aug', sep: 'Sep', okt: 'Oct', nov: 'Nov', dec: 'Dec',
@@ -6975,6 +7636,7 @@ Object.assign(EN, { 'Documenten': 'Documents', 'Functieprofielen en takenlijsten
   'Functieprofiel': 'Job profile', 'Jouw taken en verantwoordelijkheden': 'Your tasks and responsibilities', 'Ook zichtbaar voor:': 'Also visible to:',
   'Alleen zichtbaar voor de directie, tenzij er een naam bij staat': 'Only visible to management, unless a name is shown' });
 const EN_RX = [
+  [/^(\d+) dag te laat$/, '$1 day overdue'], [/^(\d+) dagen te laat$/, '$1 days overdue'], [/^op (\d\d-\d\d-\d{4})$/, 'on $1'], [/^op (\d\d-\d\d-\d{4}) · definitief gemaakt door$/, 'on $1 · made final by'], [/^op (\d\d-\d\d-\d{4}) · betaald op (\d\d-\d\d-\d{4})$/, 'on $1 · paid on $2'], [/^(\d+) factuur nog niet betaald\.$/, '$1 invoice not paid yet.'], [/^(\d+) facturen nog niet betaald\.$/, '$1 invoices not paid yet.'], [/^(\d+) factuur nog niet betaald, waarvan (\d+) te laat\.$/, '$1 invoice not paid yet, $2 of which overdue.'], [/^(\d+) facturen nog niet betaald, waarvan (\d+) te laat\.$/, '$1 invoices not paid yet, $2 of which overdue.'], [/^Offerte (OFF-\d{4}-\d+)$/, 'Quote $1'], [/^Factuur (\d+)$/, 'Invoice $1'], [/^Creditfactuur (\d+)$/, 'Credit note $1'], [/^Factuur (\d+) is definitief$/, 'Invoice $1 is final'], [/^Verdeel de prijs per stuk \((.+) incl\. btw\) over een deel met 9% en een deel met 21%\. Bijvoorbeeld een arrangement: eten 9%, alcohol 21%\.$/, 'Divide the price each ($1 incl. VAT) over a part at 9% and a part at 21%. For example a package: food 9%, alcohol 21%.'], [/^Er komt een concept-creditfactuur met dezelfde regels in min\. Die verwijst naar factuur (\d+)\.$/, 'A draft credit note is created with the same lines as negatives. It refers to invoice $1.'], [/^Deze factuur is al definitief \(nummer (\d+)\)\.$/, 'This invoice is already final (number $1).'], [/^januari (\d{4})$/, 'January $1'], [/^februari (\d{4})$/, 'February $1'], [/^maart (\d{4})$/, 'March $1'], [/^april (\d{4})$/, 'April $1'], [/^mei (\d{4})$/, 'May $1'], [/^juni (\d{4})$/, 'June $1'], [/^juli (\d{4})$/, 'July $1'], [/^augustus (\d{4})$/, 'August $1'], [/^september (\d{4})$/, 'September $1'], [/^oktober (\d{4})$/, 'October $1'], [/^november (\d{4})$/, 'November $1'], [/^december (\d{4})$/, 'December $1'],
   [/^Beste score: (\d+) van (\d+)$/, 'Best score: $1 of $2'], [/^(\d+) vragen$/, '$1 questions'], [/^Vraag (\d+) van (\d+)$/, 'Question $1 of $2'],
   [/^Klopt het dat (.+) eerder is begonnen\? Ingeklokt om (\d\d:\d\d), de dienst begon om (\d\d:\d\d)\.$/, 'Is it right that $1 started earlier? Clocked in at $2, the shift started at $3.'],
   [/^Je publiceert (\d+) diensten:$/, 'You are publishing $1 shifts:'], [/^en nog (\d+) meer$/, 'and $1 more'],
@@ -7336,6 +7998,6 @@ if ('serviceWorker' in navigator && location.protocol === 'https:') {
   try { if (sessionStorage.getItem('rooster-updated')) { sessionStorage.removeItem('rooster-updated'); setTimeout(() => toast('De app is bijgewerkt naar de nieuwste versie'), 1500); } } catch (e) { /* geen opslag */ }
 })();
 // Alleen in de demo: haakje voor de automatische tests
-if (DEMO) window.__rooster = { S, CFG, get store() { return store; }, agendaDialog, kpiOf, fillPlan, go };
+if (DEMO) window.__rooster = { S, CFG, get store() { return store; }, agendaDialog, kpiOf, fillPlan, go, offPrint, offTotals };
 boot();
 })();
