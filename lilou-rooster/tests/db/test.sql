@@ -1250,5 +1250,9 @@ set role authenticated; select as_user(3);
 select t_fails($q$select request_correction('60000000-0000-0000-0000-000000000710', null, ((today_nl() - 5) + time '12:00') at time zone 'Europe/Amsterdam', ((today_nl() - 5) + time '17:00') at time zone 'Europe/Amsterdam', 0, 'nog een keer')$q$, 'afgekeurde uren: geen tijd meer doorgeven');
 reset role;
 delete from time_entries where id = '60000000-0000-0000-0000-000000000710';
+\echo '== Update 72: MediaWow bij marketing, website en social media'
+select t_ok((select count(*) = 4 from mgmt_documents where body like '%MediaWow%'), 'vier documenten noemen MediaWow');
+select t_ok((select body like '%| Marketing, website, social media | – | MediaWow (verantwoordelijk) |%' from mgmt_documents where slug = 'taakverdeling'), 'taakverdeling: MediaWow verantwoordelijk');
+select t_ok((select count(*) = 0 from mgmt_documents where body like '%Gastvrouw (marketing)%' or body like '%(tevens marketing)%'), 'oude omschrijving is weg');
 \echo ''
 \echo 'ALLE DATABASETESTS GESLAAGD'
