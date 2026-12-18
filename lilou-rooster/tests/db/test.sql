@@ -1343,9 +1343,11 @@ select as_user(2);
 select t_ok(t_count($q$select * from employee_private where employee_id <> 'a0000000-0000-0000-0000-000000000002'$q$) = 0, 'update 81: medewerker ziet de loongegevens van anderen niet');
 update employees set contract_start = '2020-01-01' where id = 'a0000000-0000-0000-0000-000000000002';
 update employee_private set no_holiday_pay = true;
+update employee_private set tvt_correction = 40;
 select t_ok(t_count($q$select 1 from employees where id <> 'a0000000-0000-0000-0000-000000000002'$q$) = 0, 'update 80: medewerker leest geen rij (en dus geen datum in dienst) van een ander');
 reset role;
 select t_ok((select contract_start is distinct from '2020-01-01' from employees where id = 'a0000000-0000-0000-0000-000000000002'), 'update 80: medewerker kan de eigen datum in dienst niet wijzigen');
 select t_ok((select not coalesce(bool_or(no_holiday_pay), false) from employee_private where employee_id = 'a0000000-0000-0000-0000-000000000002'), 'update 81: medewerker kan vakantiegeld niet zelf uitzetten');
+select t_ok((select coalesce(max(tvt_correction), 0) = 0 from employee_private where employee_id = 'a0000000-0000-0000-0000-000000000002'), 'update 82: medewerker kan de eigen tijd voor tijd niet wijzigen');
 \echo ''
 \echo 'ALLE DATABASETESTS GESLAAGD'

@@ -2160,6 +2160,54 @@ async function test(name, fn) {
     await ctx.close();
   });
 
+  await test('tijd voor tijd: gewerkt min contract vanaf de datum in dienst, verlof en ziekte tellen mee, correctie door de directie', async () => {
+    const ctx = await browser.newContext({ viewport: { width: 1440, height: 900 }, timezoneId: 'Europe/Amsterdam' }); const p = watch(await ctx.newPage());
+    await fresh(p, '#directie'); await login(p, 'Mark'); await p.evaluate(() => document.querySelectorAll('dialog[open]').forEach(d => d.close()));
+    const r = await p.evaluate(() => {
+      const { tvtBalance, leaveBalance } = window.__rooster, st = { plan_leading: false };
+      const e = { id: 'x', contract_type: 'vast', role: 'staff', contract_hours: 38, contract_start: '2026-12-01' };
+      const ent = (d, a, b, status = 'approved') => ({ id: d + a, employee_id: 'x', clock_in: new Date(`${d}T${a}:00`).toISOString(), clock_out: new Date(`${d}T${b}:00`).toISOString(), break_minutes: 0, break_set: true, status, flags: [] });
+      // di 1 t/m zo 13 dec = 13 dagen → 38 × 13 / 7 = 70,57 → 70,5 u contract
+      const E = [ent('2026-12-01', '12:00', '22:00'), ent('2026-12-02', '12:00', '22:00'), ent('2026-12-08', '10:00', '22:00'), ent('2026-12-09', '12:00', '20:00', 'pending'), ent('2026-11-27', '12:00', '22:00'), ent('2026-12-15', '12:00', '22:00')];
+      const b0 = tvtBalance(e, {}, E, [], [], st, '2026-12-13');
+      const ziek = [{ employee_id: 'x', type: 'ziek', status: 'approved', start_date: '2026-12-10', end_date: '2026-12-11' }, { employee_id: 'x', type: 'vakantie', status: 'approved', start_date: '2026-12-12', end_date: '2026-12-12', leave_hours: 8 }];
+      const b1 = tvtBalance(e, { tvt_correction: -4 }, E, [], ziek, st, '2026-12-13');
+      return { b0, b1, flex: tvtBalance({ ...e, contract_type: 'oproep' }, {}, E, [], [], st, '2026-12-13'), noStart: tvtBalance({ ...e, contract_start: null }, {}, E, [], [], st, '2026-12-13'),
+        before: tvtBalance(e, {}, E, [], [], st, '2026-11-29'),
+        lv: [leaveBalance(e, { leave_hours_year: 190, leave_year: 2026, leave_opening: 0 }, [], 2026).entitlement, leaveBalance({ ...e, contract_hours: 40 }, { leave_hours_year: 200, leave_year: 2026, leave_opening: 0 }, [], 2026).entitlement, leaveBalance(e, { leave_hours_year: 190, leave_year: 2026, leave_opening: 0 }, [], 2027).rest, leaveBalance(e, { leave_hours_year: 190 }, [], 2025).entitlement] };
+    });
+    assert.equal(r.b0.worked, 32, 'alleen goedgekeurde uren binnen de periode tellen: ' + JSON.stringify(r.b0)); assert.equal(r.b0.target, 70.5); assert.equal(r.b0.saldo, -38.5); assert.equal(r.b0.pending, 1);
+    // 2 dagen ziek = 38 × 2/7 = 10,86; verlof 8 → contract 70,57 − 18,86 = 51,71 → 51,75; saldo 32 − 51,75 − 4 = −23,75
+    assert.equal(r.b1.target, 51.75, JSON.stringify(r.b1)); assert.equal(r.b1.saldo, -23.75);
+    assert.equal(r.flex, null, 'oproepkracht heeft geen tijd voor tijd'); assert.equal(r.noStart, null); assert.equal(r.before.saldo, 0);
+    assert.deepEqual(r.lv, [16, 17, 206, 0], 'verlof naar rato (cao): dec 2026, 40 u, 2027 incl. meegenomen, jaar ervoor');
+    // scherm: Mehmet (vast team) krijgt een datum in dienst, de kolom en het venster tonen het saldo
+    const meh = await p.evaluate(() => window.__rooster.store.employees().then(l => l.find(e => e.name.startsWith('Mehmet'))));
+    await p.evaluate(async id => { const { store } = window.__rooster; const e = (await store.employees()).find(x => x.id === id); const d = new Date(); d.setDate(d.getDate() - 28); await store.saveEmployee({ ...e, contract_start: d.toISOString().slice(0, 10) }); }, meh.id);
+    await tab(p, 'planning'); await tab(p, 'team'); await p.waitForSelector(`tr[data-id="${meh.id}"]`);
+    const cell = await p.$eval(`tr[data-id="${meh.id}"] td:nth-child(8)`, x => x.textContent.trim());
+    assert.ok(/^[+−]?\d/.test(cell), 'kolom Tijd voor tijd is leeg voor het vaste team: ' + cell);
+    await p.click(`tr[data-id="${meh.id}"]`); await p.waitForSelector('dialog [name=tvt_correction]', { state: 'attached' });
+    const hint = (await p.textContent('dialog[open]')).replace(/\s+/g, ' ');
+    assert.ok(/Tijd voor tijd t\/m .{4,12}: .+ gewerkt − .+ contract = /.test(hint), 'venster toont geen berekening: ' + (hint.match(/Tijd voor tijd.{0,120}/) || [''])[0]);
+    await p.fill('dialog[open] [name=tvt_correction]', '8'); await p.click('dialog[open] button[value=save]'); await p.waitForTimeout(500); await p.evaluate(() => document.querySelectorAll('dialog[open]').forEach(d => d.close()));
+    const pv = await p.evaluate(id => window.__rooster.store.privates().then(l => l.find(x => x.employee_id === id).tvt_correction), meh.id);
+    assert.equal(pv, 8, 'correctie is niet opgeslagen');
+    await tab(p, 'planning'); await tab(p, 'team'); await p.click(`tr[data-id="${meh.id}"]`); await p.waitForSelector('dialog [name=tvt_correction]', { state: 'attached' });
+    assert.ok(/\+ 8 u correctie = /.test((await p.textContent('dialog[open]')).replace(/\s+/g, ' ')), 'correctie staat niet in de berekening');
+    await p.evaluate(() => document.querySelectorAll('dialog[open]').forEach(d => d.close()));
+    const sanne = await p.evaluate(() => window.__rooster.store.employees().then(l => l.find(e => e.name.startsWith('Sanne')).id));
+    await p.click(`tr[data-id="${sanne}"]`); await p.waitForSelector('dialog [name=contract_start]', { state: 'attached' });
+    assert.equal(await p.$('dialog[open] [name=tvt_correction]'), null, 'parttimer heeft geen tijd voor tijd');
+    await p.evaluate(() => document.querySelectorAll('dialog[open]').forEach(d => d.close()));
+    await p.evaluate(() => localStorage.setItem('lilou-lang', 'en')); await p.reload(); await p.waitForSelector('[data-usermenu]'); await p.waitForTimeout(400); await p.evaluate(() => document.querySelectorAll('dialog[open]').forEach(d => d.close()));
+    await tab(p, 'team'); await p.click(`tr[data-id="${meh.id}"]`); await p.waitForSelector('dialog [name=tvt_correction]', { state: 'attached' }); await p.waitForTimeout(300);
+    const en = (await p.textContent('dialog[open]')).replace(/\s+/g, ' ');
+    assert.ok(/Time off in lieu up to .+ worked − .+ contract \+ 8 h correction =/.test(en) && !/Tijd voor tijd|gewerkt|correctie/.test(en), 'niet in het Engels: ' + (en.match(/Time off in lieu.{0,160}|Tijd voor tijd.{0,160}/) || [''])[0]);
+    assert.ok(/Time off in lieu/.test(await p.textContent('#view thead')), 'kolomkop niet in het Engels');
+    await p.evaluate(() => localStorage.setItem('lilou-lang', 'nl'));
+    await ctx.close();
+  });
   await test('verlof naar rato: directie vult "in dienst sinds" in, medewerker ziet het juiste saldo (ook in het Engels)', async () => {
     const ctx = await browser.newContext({ viewport: { width: 1440, height: 900 } }); const p = watch(await ctx.newPage());
     await fresh(p, '#directie'); await login(p, 'Mark'); await p.evaluate(() => document.querySelectorAll('dialog[open]').forEach(d => d.close()));

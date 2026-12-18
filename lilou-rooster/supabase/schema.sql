@@ -5712,3 +5712,6 @@ alter table public.employees add column if not exists contract_start date;
 
 -- Update 81: maandloon zonder vakantiegeld (bijvoorbeeld de eigenaar)
 alter table public.employee_private add column if not exists no_holiday_pay boolean not null default false;
+
+-- Update 82: tijd voor tijd: correctie door de directie (bijvoorbeeld uitbetaalde uren)
+alter table public.employee_private add column if not exists tvt_correction numeric(7, 2) not null default 0;
