@@ -1334,5 +1334,13 @@ select t_ok((select contract_start = '2026-12-01' from employees where id = 'a00
 select as_user(2);
 select t_ok((select not (to_jsonb(t) ? 'contract_start') from team() t limit 1), 'update 80: collega''s zien de datum in dienst niet');
 reset role;
+
+-- Update 81: maandloon zonder vakantiegeld
+set role authenticated; select as_user(1);
+insert into employee_private (employee_id, monthly_salary, no_holiday_pay) values ('a0000000-0000-0000-0000-000000000001', 3000, true) on conflict (employee_id) do update set no_holiday_pay = true;
+select t_ok((select no_holiday_pay from employee_private where employee_id = 'a0000000-0000-0000-0000-000000000001'), 'update 81: directie zet vakantiegeld uit');
+select as_user(2);
+select t_ok(t_count($q$select * from employee_private where employee_id <> 'a0000000-0000-0000-0000-000000000002'$q$) = 0, 'update 81: medewerker ziet de loongegevens van anderen niet');
+reset role;
 \echo ''
 \echo 'ALLE DATABASETESTS GESLAAGD'

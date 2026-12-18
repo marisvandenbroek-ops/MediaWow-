@@ -597,6 +597,12 @@ async function test(name, fn) {
     });
     assert.ok(Math.abs(r[0].cost - 120) < 0.001, 'maandloon per dag = 12/365 deel'); assert.equal(r[0].noWage, 0);
     assert.equal(r[1].cost, 0);
+    // zonder vakantiegeld (bijv. de eigenaar): alleen werkgeverslasten erbij
+    const v = await shared.evaluate(() => {
+      const { kpiOf } = window.__rooster, st = { pct_vakantiegeld: 8, pct_werkgever: 25 };
+      return [kpiOf([], { m: { monthly_salary: 3650 } }, st, 0, 1).cost, kpiOf([], { m: { monthly_salary: 3650, no_holiday_pay: true } }, st, 0, 1).cost];
+    });
+    assert.ok(Math.abs(v[0] - 162) < 0.001 && Math.abs(v[1] - 150) < 0.001, 'vakantiegeld aan/uit per persoon: ' + v.join(' / '));
   });
   await test('afdrukken: geen loonkosten of omzet op het geprinte rooster', async () => {
     await shared.evaluate(() => document.querySelectorAll('dialog[open]').forEach(d => d.close()));
