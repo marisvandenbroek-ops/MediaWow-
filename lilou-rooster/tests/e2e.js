@@ -2175,7 +2175,7 @@ async function test(name, fn) {
     assert.equal(saved, `${Y}-12-01`, 'datum in dienst is niet opgeslagen');
     await tab(p, 'team'); await p.click(`tr[data-id="${noor.id}"]`); await p.waitForSelector('dialog [name=contract_start]', { state: 'attached' });
     const hint = (await p.textContent('dialog[open]')).replace(/\s+/g, ' ');
-    assert.ok(/\+ 11 u recht \(naar rato, in dienst sinds .{0,4}1 dec/.test(hint) || noor.contract_hours !== 32, 'venster toont geen recht naar rato (' + exp + '): ' + (hint.match(/Verlof \d{4}:.{0,160}/) || [''])[0]);
+    assert.ok(/\+ 11 u recht \(naar rato, in dienst sinds .{0,4}1 dec/.test(hint), 'venster toont geen recht naar rato (' + exp + '): ' + (hint.match(/Verlof \d{4}:.{0,160}/) || [''])[0]);
     await p.evaluate(() => document.querySelectorAll('dialog[open]').forEach(d => d.close()));
     await logout(p, '#personeel'); await login(p, 'Noor'); await p.evaluate(() => document.querySelectorAll('dialog[open]').forEach(d => d.close()));
     await tab(p, 'aanvragen'); await p.waitForSelector('#view > *'); await p.waitForTimeout(300);
@@ -2185,7 +2185,7 @@ async function test(name, fn) {
     await p.evaluate(() => document.querySelectorAll('dialog[open]').forEach(d => d.close()));
     await tab(p, 'aanvragen'); await p.waitForTimeout(400);
     const en = (await p.textContent('#view')).replace(/\s+/g, ' ');
-    assert.ok(/pro rata, employed since/.test(en) && !/naar rato|in dienst/.test(en), 'niet in het Engels: ' + en.slice(0, 400));
+    assert.ok(/pro rata, employed since Tue 1 Dec/.test(en) && !/naar rato|in dienst/.test(en), 'niet in het Engels: ' + en.slice(0, 600));
     await p.evaluate(() => localStorage.setItem('lilou-lang', 'nl'));
     await ctx.close();
   });
