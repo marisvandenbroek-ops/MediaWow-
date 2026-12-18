@@ -5706,3 +5706,6 @@ language sql stable security definer set search_path = public as $$
 $$;
 revoke execute on function public.staff_settings() from public, anon;
 grant execute on function public.staff_settings() to authenticated;
+
+-- Update 80: datum in dienst, zodat het verlof in het eerste jaar naar rato wordt berekend
+alter table public.employees add column if not exists contract_start date;

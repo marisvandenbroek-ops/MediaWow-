@@ -2153,6 +2153,36 @@ async function test(name, fn) {
     assert.equal(await p.evaluate(() => window.__rooster.store.settings().then(s => 'plan_rules' in s)), false, 'medewerker ziet de planningsregels');
     await ctx.close();
   });
+
+  await test('verlof naar rato: directie vult "in dienst sinds" in, medewerker ziet het juiste saldo (ook in het Engels)', async () => {
+    const ctx = await browser.newContext({ viewport: { width: 1440, height: 900 } }); const p = watch(await ctx.newPage());
+    await fresh(p, '#directie'); await login(p, 'Mark'); await p.evaluate(() => document.querySelectorAll('dialog[open]').forEach(d => d.close()));
+    const noor = await p.evaluate(() => window.__rooster.store.employees().then(l => l.find(e => e.name.startsWith('Noor'))));
+    assert.ok(Number(noor.contract_hours) > 0, 'Noor heeft contracturen nodig voor deze test');
+    const Y = new Date().getFullYear(), exp = String(Math.round(4 * noor.contract_hours / 12 * 10) / 10).replace('.', ',');
+    await tab(p, 'team'); await p.click(`tr[data-id="${noor.id}"]`); await p.waitForSelector('dialog [name=contract_start]', { state: 'attached' });
+    assert.ok(!/naar rato/.test(await p.textContent('dialog[open]')), 'zonder datum in dienst geen naar rato');
+    await p.evaluate(d => { document.querySelector('dialog[open] [name=contract_start]').value = d; }, `${Y}-12-01`);
+    await p.click('dialog[open] button[value=save]'); await p.waitForSelector('dialog[open]', { state: 'detached' }).catch(() => {});
+    await p.waitForTimeout(300); await p.evaluate(() => document.querySelectorAll('dialog[open]').forEach(d => d.close()));
+    const saved = await p.evaluate(id => window.__rooster.store.employees().then(l => l.find(e => e.id === id).contract_start), noor.id);
+    assert.equal(saved, `${Y}-12-01`, 'datum in dienst is niet opgeslagen');
+    await tab(p, 'team'); await p.click(`tr[data-id="${noor.id}"]`); await p.waitForSelector('dialog [name=contract_start]', { state: 'attached' });
+    const hint = (await p.textContent('dialog[open]')).replace(/\s+/g, ' ');
+    assert.ok(/\+ 11 u recht \(naar rato, in dienst sinds .{0,4}1 dec/.test(hint) || noor.contract_hours !== 32, 'venster toont geen recht naar rato (' + exp + '): ' + (hint.match(/Verlof \d{4}:.{0,160}/) || [''])[0]);
+    await p.evaluate(() => document.querySelectorAll('dialog[open]').forEach(d => d.close()));
+    await logout(p, '#personeel'); await login(p, 'Noor'); await p.evaluate(() => document.querySelectorAll('dialog[open]').forEach(d => d.close()));
+    await tab(p, 'aanvragen'); await p.waitForSelector('#view > *'); await p.waitForTimeout(300);
+    const nl = (await p.textContent('#view')).replace(/\s+/g, ' ');
+    assert.ok(/naar rato, in dienst sinds .{0,4}1 dec/.test(nl) && !/4 × je uren per week/.test(nl), 'medewerker ziet geen naar rato: ' + nl.slice(0, 400));
+    await p.evaluate(() => localStorage.setItem('lilou-lang', 'en')); await p.reload(); await p.waitForSelector('[data-usermenu]'); await p.waitForTimeout(400);
+    await p.evaluate(() => document.querySelectorAll('dialog[open]').forEach(d => d.close()));
+    await tab(p, 'aanvragen'); await p.waitForTimeout(400);
+    const en = (await p.textContent('#view')).replace(/\s+/g, ' ');
+    assert.ok(/pro rata, employed since/.test(en) && !/naar rato|in dienst/.test(en), 'niet in het Engels: ' + en.slice(0, 400));
+    await p.evaluate(() => localStorage.setItem('lilou-lang', 'nl'));
+    await ctx.close();
+  });
   await test('functieprofiel: wie is aangewezen ziet alleen het eigen profiel, de directie ziet bij wie het zichtbaar is (ook in het Engels)', async () => {
     const VIEW = `db.docViewers = { bedrijfsleider: [db.employees.find(x => x.name === 'Daan Jansen').id], bediening: [db.employees.find(x => x.name.startsWith('Sanne')).id] }; db.employees.find(x => x.name === 'Daan Jansen').role = 'planner';`;
     // shiftleader op de telefoon: rij onder Meer, opent meteen het eigen profiel

@@ -1326,5 +1326,13 @@ insert into quote_presets (name, price, vat) values ('Taart', 45, 9);
 select t_ok((select count(*) = 9 from quote_presets), 'directie beheert de vaste regels');
 select t_ok((select count(*) = 3 and min(nr) = 1007 and max(nr) = 1009 from invoices where nr is not null), 'nummers 1007 t/m 1009, geen gaten');
 reset role;
+
+-- Update 80: datum in dienst (verlof naar rato)
+set role authenticated; select as_user(1);
+update employees set contract_start = '2026-12-01' where id = 'a0000000-0000-0000-0000-000000000003';
+select t_ok((select contract_start = '2026-12-01' from employees where id = 'a0000000-0000-0000-0000-000000000003'), 'update 80: directie vult de datum in dienst in');
+select as_user(2);
+select t_ok((select not (to_jsonb(t) ? 'contract_start') from team() t limit 1), 'update 80: collega''s zien de datum in dienst niet');
+reset role;
 \echo ''
 \echo 'ALLE DATABASETESTS GESLAAGD'
