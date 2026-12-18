@@ -2728,6 +2728,11 @@ dialog.dlg.wide { width: min(920px, calc(100vw - 24px)); }
 .rulesform { display: grid; gap: 20px; }
 .rulesform strong { display: block; margin-bottom: 2px; }
 .rulesform .hint { margin: 0 0 10px; }
-.fixrow { display: grid; grid-template-columns: minmax(0, 1fr) 130px 40px; gap: 10px; align-items: end; margin-bottom: 10px; }
+.fixrow { display: grid; grid-template-columns: 150px 40px; gap: 10px; align-items: end; margin-bottom: 10px; }
+.fixlist { margin-top: 12px; }
+table.list tr.grp th { text-align: left; font-size: 12px; letter-spacing: .08em; text-transform: uppercase; color: var(--muted); background: var(--bg); padding: 14px 14px 6px; border-bottom: 1px solid var(--line); }
+.grpseg { flex: none; }
+.grphint { margin: -4px 0 12px; }
 .fixrow .btn { height: 44px; padding: 0; }
-.days.names label { padding: 6px 12px; }
+.days.names { display: flex; flex-wrap: wrap; gap: 6px; }
+.days.names label { padding: 6px 12px; min-width: 40px; min-height: 36px; white-space: nowrap; }

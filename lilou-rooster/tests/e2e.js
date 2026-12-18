@@ -2092,9 +2092,12 @@ async function test(name, fn) {
     const ctx = await browser.newContext({ viewport: { width: 1440, height: 900 } }); const p = watch(await ctx.newPage());
     await fresh(p, '#directie'); await login(p, 'Mark'); await p.evaluate(() => document.querySelectorAll('dialog[open]').forEach(d => d.close()));
     await p.click('[data-usermenu]'); await p.click('[data-gosettings]'); await p.waitForSelector('[data-rulesform]', { state: 'attached' }); await p.evaluate(() => document.querySelectorAll('details.setsec').forEach(d => (d.open = true)));
-    await p.click('[data-fixadd]'); await p.selectOption('.fixrow [name=femp]', { label: 'Sanne Bakker' }); await p.fill('.fixrow [name=fstart]', '11:00');
+    const idOf = n => p.evaluate(n => window.__rooster.store.employees().then(l => l.find(e => e.name.startsWith(n)).id), n);
+    const sanne = await idOf('Sanne'), noor = await idOf('Noor');
+    await p.check(`[name=rfix][value="${sanne}"]`, { force: true }); await p.check(`[name=rfix][value="${noor}"]`, { force: true });
+    for (const t of ['11:00', '13:00', '16:00']) { await p.click('[data-fixadd]'); await p.fill('.fixrow >> nth=-1 >> [name=fstart]', t); }
     await p.check('[name=rpos][value=Bediening]', { force: true }); await p.check('[name=rpos][value=Bar]', { force: true });
-    const eva = await p.evaluate(() => window.__rooster.store.employees().then(l => l.find(e => e.name.startsWith('Eva')).id));
+    const eva = await idOf('Eva');
     await p.check(`[name=rno][value="${eva}"]`, { force: true });
     await p.selectOption('[name=barPos]', 'Bar'); await p.check('[name=rbar][value="5"]', { force: true });
     await p.click('[data-rulesform] button.primary'); await p.waitForSelector('.toast:has-text("Planningsregels opgeslagen")');
@@ -2105,8 +2108,12 @@ async function test(name, fn) {
     assert.ok(/parttimers beginnen tussen 17:00 en 18:00/.test(await warn()) && /parttimers werken tot uiterlijk 23:00/.test(await warn()), 'geen waarschuwing voor parttimer: ' + await warn());
     await setShift('Daan', '17:00', '23:00', 'Bediening'); assert.ok(!/parttimers/.test(await warn()), 'onterechte waarschuwing: ' + await warn());
     await setShift('Daan', '12:00', '17:00', 'Keuken'); assert.ok(!/parttimers/.test(await warn()), 'regel geldt ook buiten de zaal: ' + await warn());
-    await setShift('Sanne', '13:00', '21:00', 'Bediening'); assert.ok(/Sanne begint vast om 11:00/.test(await warn()) && !/parttimers/.test(await warn()), 'vaste bezetting: ' + await warn());
-    await setShift('Sanne', '11:00', '19:00', 'Bediening'); assert.ok(!/begint vast/.test(await warn()), 'vaste tijd klopt, toch waarschuwing: ' + await warn());
+    await setShift('Sanne', '14:00', '21:00', 'Bediening'); assert.ok(/Sanne begint op een vaste tijd: 11:00, 13:00, 16:00/.test(await warn()) && !/parttimers/.test(await warn()), 'vaste bezetting: ' + await warn());
+    await setShift('Sanne', '13:00', '21:00', 'Bediening'); assert.ok(!/vaste tijd|vaste team/.test(await warn()), 'vaste tijd klopt, toch waarschuwing: ' + await warn());
+    // rouleren: twee van het vaste team op dezelfde begintijd geeft een waarschuwing
+    await p.click('dialog[open] button[value=save]'); await p.waitForSelector('dialog[open] [data-close]'); await p.click('dialog[open] [data-close]'); await p.waitForTimeout(300); await p.evaluate(() => document.querySelectorAll('dialog[open]').forEach(d => d.close())); await p.click('td.cell.editable >> nth=0'); await p.waitForSelector('dialog [name=position]');
+    await setShift('Noor', '13:00', '21:00', 'Keuken'); assert.ok(/er begint al iemand van het vaste team om 13:00/.test(await warn()), 'dubbele begintijd niet gemeld: ' + await warn());
+    await setShift('Noor', '16:00', '23:00', 'Keuken'); assert.ok(!/vaste team|vaste tijd/.test(await warn()), 'andere tijd, toch waarschuwing: ' + await warn());
     await setShift('Eva', '17:00', '22:00', 'Bediening'); assert.ok(/Eva plannen we niet in als Bediening/.test(await warn()), 'niet-inplannen ontbreekt: ' + await warn());
     await setShift('Eva', '17:00', '22:00', 'Afwas'); assert.ok(!/plannen we niet in/.test(await warn()), 'afwas mag wel: ' + await warn());
     await setShift('Daan', '17:00', '23:00', 'Bar'); assert.ok(/functie Bar alleen op za/.test(await warn()), 'bar doordeweeks: ' + await warn());
@@ -2115,14 +2122,34 @@ async function test(name, fn) {
     await p.evaluate(() => localStorage.setItem('lilou-lang', 'en')); await p.reload(); await p.waitForSelector('[data-usermenu]'); await p.waitForTimeout(300); await p.evaluate(() => document.querySelectorAll('dialog[open]').forEach(d => d.close()));
     await p.click('[data-usermenu]'); await p.click('[data-gosettings]'); await p.waitForSelector('[data-rulesform]', { state: 'attached' }); await p.evaluate(() => document.querySelectorAll('details.setsec').forEach(d => (d.open = true)));
     const sec = await p.textContent('details[data-k=rules]');
-    assert.ok(/Scheduling rules front of house/.test(sec) && /Fixed staff/.test(sec) && /Part-timers/.test(sec) && !/Vaste bezetting|Parttimers|Uiterlijk|Aparte bar|Begint/.test(sec), 'instellingen niet in het Engels: ' + sec.slice(0, 300));
-    assert.equal(await p.inputValue('.fixrow [name=fstart]'), '11:00');
+    assert.ok(/Scheduling rules front of house/.test(sec) && /Fixed staff/.test(sec) && /Part-timers/.test(sec) && !/Vaste bezetting|Parttimers|Uiterlijk|Aparte bar|Begint|wisselen/.test(sec), 'instellingen niet in het Engels: ' + sec.slice(0, 300));
+    assert.equal(await p.inputValue('.fixrow [name=fstart]'), '11:00'); assert.equal(await p.$$eval('.fixrow', l => l.length), 3);
     await tab(p, 'planning'); await p.click('td.cell.editable >> nth=0'); await p.waitForSelector('dialog [name=position]');
     await setShift('Daan', '12:00', '23:30', 'Bediening'); await p.waitForFunction(() => /part-timers start between 17:00 and 18:00/.test(document.querySelector('dialog[open] [data-warn]').textContent));
     assert.ok(!/parttimers|uiterlijk/.test(await warn()), 'waarschuwing niet in het Engels: ' + await warn());
     await p.evaluate(() => document.querySelectorAll('dialog[open]').forEach(d => d.close()));
+    // vast team en parttimers: gegroepeerd bij Team, kostenfilter bij Cijfers en Uren & export
+    await p.evaluate(() => localStorage.setItem('lilou-lang', 'nl')); await p.reload(); await p.waitForSelector('[data-usermenu]'); await p.waitForTimeout(300); await p.evaluate(() => document.querySelectorAll('dialog[open]').forEach(d => d.close()));
+    await tab(p, 'team'); await p.waitForSelector('tr.grp');
+    const grps = await p.$$eval('tr.grp th', l => l.map(x => x.textContent.replace(/\s+/g, ' ').trim()));
+    assert.ok(/^Vast team \(\d+\)$/.test(grps[0]) && /^Parttimers \(\d+\)$/.test(grps[1]) && /^Directie/.test(grps[2]), 'groepen bij Team kloppen niet: ' + grps.join(' | '));
+    const partNames = await p.evaluate(() => { const o = []; let g = ''; document.querySelectorAll('table.list tbody tr').forEach(r => { if (r.classList.contains('grp')) g = r.textContent; else if (/Parttimers/.test(g)) o.push(r.querySelector('.nm').textContent); }); return o.join(','); });
+    assert.ok(/Sanne/.test(partNames) && /Eva/.test(partNames) && !/Mark/.test(partNames), 'oproepkrachten staan niet bij de parttimers: ' + partNames);
+    await tab(p, 'uren'); await p.waitForSelector('[data-hgrp=part]'); await p.click('[data-src=gepland]'); await p.waitForSelector('[data-src=gepland].active');
+    const nAll = await p.$$eval('table.list tbody tr', l => l.length);
+    await p.click('[data-hgrp=part]'); await p.waitForSelector('[data-hgrp=part].on');
+    const nPart = await p.$$eval('table.list tbody tr', l => l.length), txtPart = await p.textContent('table.list tbody');
+    assert.ok(nPart > 0 && nPart < nAll && /Sanne/.test(txtPart) && !/Mark/.test(txtPart), `filter parttimers werkt niet (${nPart} van ${nAll})`);
+    await p.click('[data-hgrp=vast]'); await p.waitForSelector('[data-hgrp=vast].on');
+    assert.ok(!/Sanne/.test(await p.textContent('table.list tbody')), 'filter vast team toont parttimers');
+    await p.click('[data-hgrp=all]');
+    await tab(p, 'overzicht'); await p.click('[data-dcijfers]'); await p.waitForSelector('[data-cgrp=part]');
+    const costOfTile = () => p.evaluate(() => document.querySelector('.pw span.muted.small').textContent);
+    const cAll = await costOfTile(); await p.click('[data-cgrp=part]'); await p.waitForSelector('[data-cgrp=part].on'); const cPart = await costOfTile();
+    assert.ok(await p.$('.grphint') && cAll !== cPart, `kostenfilter verandert niets (${cAll} / ${cPart})`);
+    await p.click('[data-cgrp=all]'); await p.waitForSelector('[data-cgrp=all].on'); assert.equal(await costOfTile(), cAll);
     // medewerker krijgt de regels niet
-    await p.evaluate(() => localStorage.setItem('lilou-lang', 'nl')); await logout(p, '#personeel'); await login(p, 'Sanne');
+    await logout(p, '#personeel'); await login(p, 'Sanne');
     assert.equal(await p.evaluate(() => window.__rooster.store.settings().then(s => 'plan_rules' in s)), false, 'medewerker ziet de planningsregels');
     await ctx.close();
   });

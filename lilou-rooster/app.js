@@ -1278,6 +1278,12 @@ const effRole = (e, rights = CFG.posRights || {}) => {
 const KLOK_DELETE = 'Deze medewerker heeft kloktijden. Die horen bij de loonadministratie en moeten bewaard blijven. Zet de medewerker op inactief in plaats van te verwijderen.';
 const CT = { vast: 'Vaste uren', minmax: 'Min-max', nuluren: 'Nuluren', oproep: 'Oproep', stage: 'Stage / BBL' };
 const isFlex = e => ['nuluren', 'oproep'].includes(e?.contract_type);
+// Vast team = contract 'Vaste uren'; de rest zijn parttimers. De directie staat apart, maar telt bij de kosten mee als vast.
+const teamGrp = e => (e?.role === 'manager' ? 'dir' : (e?.contract_type || 'vast') === 'vast' ? 'vast' : 'part');
+const inCostGrp = (e, g) => !g || g === 'all' || (g === 'part' ? teamGrp(e) === 'part' : teamGrp(e) !== 'part');
+const GRPS = [['all', 'Iedereen'], ['vast', 'Vast team'], ['part', 'Parttimers']];
+const grpSeg = (cur, attr, flt) => `<div class="${flt ? 'filters' : 'seg grpseg'}" role="group" aria-label="Wie telt mee">${GRPS.map(([k, l]) => `<button type="button" class="${(cur || 'all') === k ? 'on active' : ''}" ${attr}="${k}">${l}</button>`).join('')}</div>`;
+const grpHint = g => (g === 'vast' ? 'Je ziet alleen het vaste team (met de directie). De percentages zijn ten opzichte van de hele omzet.' : g === 'part' ? 'Je ziet alleen de parttimers. De percentages zijn ten opzichte van de hele omzet.' : '');
 const sortEmps = list => list.sort((a, b) => (a.role === 'manager' ? 0 : 1) - (b.role === 'manager' ? 0 : 1) || a.name.localeCompare(b.name, 'nl'));
 
 /* ================= Dialog ================= */
@@ -2938,8 +2944,12 @@ function planRuleIssues(x, e, dayShifts) {
   const R = CFG.planRules; if (!R || !x.employee_id || !x.start_time || !x.end_time) return [];
   const out = [], pos = x.position || e?.position || '', inPos = (R.pos || []).includes(pos);
   const st = hm(x.start_time), en = hm(x.end_time), first = (e?.name || '').split(' ')[0] || 'Deze medewerker';
-  const fx = (R.fixed || []).find(f => f.emp === x.employee_id);
-  if (fx) { if (fx.start && st !== fx.start) out.push(`${first} begint vast om ${fx.start}`); }
+  const fixE = R.fixEmps || [], fixT = R.fixTimes || [];
+  if (fixE.includes(x.employee_id)) {
+    if (fixT.length && !fixT.includes(st)) out.push(`${first} begint op een vaste tijd: ${fixT.join(', ')}`);
+    else { const o = (dayShifts || []).find(y => y.id !== x.id && y.date === x.date && y.employee_id !== x.employee_id && fixE.includes(y.employee_id) && hm(y.start_time) === st);
+      if (o && fixT.length) out.push(`er begint al iemand van het vaste team om ${st}`); }
+  }
   else if (inPos) {
     if (R.from && R.to && (st < R.from || st > R.to)) out.push(R.from === R.to ? `parttimers beginnen om ${R.from}` : `parttimers beginnen tussen ${R.from} en ${R.to}`);
     if (R.end && (en > R.end || en <= st)) out.push(`parttimers werken tot uiterlijk ${R.end}`);
@@ -3474,14 +3484,16 @@ async function viewDashboard(el) {
     soft(store.shifts(iso(addDays(parse(bizToday()), -1)), iso(addDays(new Date(), 70))), []), soft(store.swaps(), [])]);
   applySettings(st);
   const emps = sortEmps(emps0), byId = Object.fromEntries(emps.map(e => [e.id, e]));
-  const privs = Object.fromEntries(privList.map(p => [p.employee_id, p]));
+  const cgrp = !lead && S.dashTab === 'cijfers' ? (S.costGrp || 'all') : 'all';   // directie: kosten van iedereen, alleen het vaste team of alleen de parttimers
+  const inG = id => inCostGrp(byId[id], cgrp);
+  const privs = Object.fromEntries(privList.filter(p => inG(p.employee_id)).map(p => [p.employee_id, p]));
   const days = [...Array(7)].map((_, i) => iso(addDays(S.dashWeek, i)));
   const revMap = Object.fromEntries(revRows.map(r => [r.date, r]));
   const fc = days.reduce((t, d) => t + (Number(revMap[d]?.forecast) || 0), 0);
   const ac = days.reduce((t, d) => t + (Number(revMap[d]?.actual) || 0), 0);
   const hasActual = days.some(d => revMap[d]?.actual != null);
-  const planned = shifts.filter(x => x.employee_id);
-  const done = ents.filter(x => x.clock_out && x.status !== 'rejected');
+  const planned = shifts.filter(x => x.employee_id && inG(x.employee_id));
+  const done = ents.filter(x => x.clock_out && x.status !== 'rejected' && inG(x.employee_id));
   const prevS = done.length ? await store.shifts(iso(addDays(parse(from), -1)), iso(addDays(parse(from), -1))).catch(() => []) : [];
   const worked = done.map(x => entryAsShift(x, matchShift(x, [...prevS, ...shifts]), st));
   const agg = lead ? await soft(store.teamCosts(from, to), []) : null;
@@ -3553,7 +3565,8 @@ async function viewDashboard(el) {
       <div class="label"><strong>${wl.title}</strong><span>${wl.sub}</span></div>
       <button class="btn icon" data-dw="1" aria-label="Volgende week">›</button>
       <button class="btn ghost sm" data-dw="0">Deze week</button>
-    </div></div>
+    </div>${lead ? '' : grpSeg(cgrp, 'data-cgrp')}</div>
+    ${cgrp !== 'all' ? `<p class="hint grphint">${grpHint(cgrp)}</p>` : ''}
     ${!lead && !st.goal_labor_pct && !st.goal_productivity && !st.goal_cost_hour ? '<div class="pubbar"><span>Stel je doelen in, dan kleuren de cijfers groen, geel of rood.</span><button class="btn sm primary" data-gosettings2>Doelen instellen</button></div>' : ''}
     <div class="kpis">
       ${tile('omzet', 'Omzet', 'Verwachte omzet die je per dag invult. Werkelijk = omzet uit de kassa of zelf ingevuld.', fc || null, hasActual ? ac : undefined, euro0, '', 0)}
@@ -3698,6 +3711,7 @@ async function viewDashboard(el) {
     if (ev.target.closest('[data-dreps]')) return dayReportsList();
     if (ev.target.closest('[data-annallmgr]') || ev.target.closest('[data-annall]')) return annAllDialog(board, emps, !lead);
     if (ev.target.closest('[data-dcijfers]')) { S.dashTab = 'cijfers'; return rerender(); }
+    const cg = ev.target.closest('[data-cgrp]'); if (cg) { S.costGrp = cg.dataset.cgrp; return rerender(); }
     if (ev.target.closest('[data-dhome]')) { S.dashTab = ''; S.dashWeek = mondayOf(new Date()); return rerender(); }
     if (ev.target.closest('[data-hall]')) { S.dashAll = !S.dashAll; return rerender(); }
     const hok = ev.target.closest('[data-hok]'); if (hok) return approveRequest(reqs.find(r => r.id === hok.dataset.hok));
@@ -4151,9 +4165,9 @@ async function viewSettings(el) {
   const st = await store.settings();
   applySettings(st);
   const pos = [...CFG.posities];
-  const PR = Object.assign({ fixed: [], pos: [], from: '17:00', to: '18:00', end: '23:00', no: [], barPos: '', barDays: [] }, st.plan_rules || {});
+  const PR = Object.assign({ fixEmps: [], fixTimes: [], pos: [], from: '17:00', to: '18:00', end: '23:00', no: [], barPos: '', barDays: [] }, st.plan_rules || {});
   const remps = (await store.employees().catch(() => [])).filter(e => e.active !== false).sort((a, b) => a.name.localeCompare(b.name));
-  const fixRow = f => `<div class="fixrow"><label class="field">Medewerker<select name="femp" required data-noi18n><option value="">—</option>${remps.map(e => `<option value="${e.id}" ${e.id === f.emp ? 'selected' : ''}>${esc(e.name)}</option>`).join('')}</select></label><label class="field">Begint om<input type="time" name="fstart" value="${esc(f.start || '')}" required></label><button type="button" class="btn ghost sm" data-fixdel aria-label="Verwijderen">×</button></div>`;
+  const fixRow = t => `<div class="fixrow"><label class="field">Begint om<input type="time" name="fstart" value="${esc(t || '')}" required></label><button type="button" class="btn ghost sm" data-fixdel aria-label="Verwijderen">×</button></div>`;
   const tpl = CFG.diensten.map(d => ({ ...d }));
   const T = Object.assign({ avondVan: '20:00', avondTot: '24:00', nachtVan: '00:00', nachtTot: '06:00' }, CFG.toeslagen);
   const pf = (k, l, d) => `<label class="field">${l}<input type="number" name="${k}" min="0" max="300" step="0.5" value="${st[k] ?? d}"></label>`;
@@ -4174,9 +4188,10 @@ async function viewSettings(el) {
       <details class="card pad setsec" data-k="rules"><summary><h2>Planningsregels zaal</h2></summary>
         <p class="hint">Vaste afspraken voor het inplannen. Wijkt een dienst af, dan staat er een waarschuwing bij in de planning. Inplannen kan dan nog wel.</p>
         <form class="rulesform" data-rulesform>
-          <div><strong>Vaste bezetting</strong><p class="hint">Deze medewerkers beginnen altijd op hun vaste tijd.</p>
-            <div data-fixlist>${PR.fixed.map(fixRow).join('')}</div>
-            <button type="button" class="btn sm" data-fixadd>+ Medewerker</button></div>
+          <div><strong>Vaste bezetting</strong><p class="hint">Deze medewerkers beginnen op een van de vaste tijden hieronder. Ze wisselen de tijden onderling af: per dag begint er hoogstens één op elke tijd.</p>
+            <div class="days names" data-noi18n>${remps.map(e => `<label><input type="checkbox" name="rfix" value="${e.id}" ${PR.fixEmps.includes(e.id) ? 'checked' : ''}>${esc(e.name.split(' ')[0])}</label>`).join('')}</div>
+            <div class="fixlist" data-fixlist>${PR.fixTimes.map(fixRow).join('')}</div>
+            <button type="button" class="btn sm" data-fixadd>+ Begintijd</button></div>
           <div><strong>Parttimers</strong><p class="hint">Iedereen in deze functies die niet bij de vaste bezetting hoort.</p>
             <div class="days names">${pos.map(x => `<label><input type="checkbox" name="rpos" value="${esc(x)}" ${PR.pos.includes(x) ? 'checked' : ''}>${esc(x)}</label>`).join('')}</div>
             <div class="row three keep" style="margin-top:10px"><label class="field">Begint niet vóór<input type="time" name="from" value="${esc(PR.from)}" required></label><label class="field">Begint niet na<input type="time" name="to" value="${esc(PR.to)}" required></label><label class="field">Uiterlijk klaar om<input type="time" name="end" value="${esc(PR.end)}" required></label></div></div>
@@ -4344,16 +4359,14 @@ async function viewSettings(el) {
   };
   const rf = $('[data-rulesform]', el);
   rf.onclick = ev => {
-    if (ev.target.closest('[data-fixadd]')) $('[data-fixlist]', rf).insertAdjacentHTML('beforeend', fixRow({}));
+    if (ev.target.closest('[data-fixadd]')) $('[data-fixlist]', rf).insertAdjacentHTML('beforeend', fixRow(''));
     const d = ev.target.closest('[data-fixdel]'); if (d) d.closest('.fixrow').remove();
   };
   rf.onsubmit = async ev => {
     ev.preventDefault(); const fd = new FormData(rf);
-    const fixed = $$('.fixrow', rf).map(r => ({ emp: $('[name=femp]', r).value, start: $('[name=fstart]', r).value }));
-    if (fixed.some(x => !x.emp || !x.start)) return toast('Kies bij elke vaste medewerker een naam en een begintijd', 'error');
-    if (new Set(fixed.map(x => x.emp)).size !== fixed.length) return toast('Een medewerker staat twee keer bij de vaste bezetting', 'error');
+    const fixTimes = [...new Set(fd.getAll('fstart').filter(Boolean))].sort();
     if (fd.get('from') > fd.get('to')) return toast('"Begint niet vóór" moet eerder zijn dan "Begint niet na"', 'error');
-    await store.saveSettings({ plan_rules: { fixed, pos: fd.getAll('rpos'), from: fd.get('from'), to: fd.get('to'), end: fd.get('end'), no: fd.getAll('rno'), barPos: fd.get('barPos') || '', barDays: fd.getAll('rbar').map(Number) } });
+    await store.saveSettings({ plan_rules: { fixEmps: fd.getAll('rfix'), fixTimes, pos: fd.getAll('rpos'), from: fd.get('from'), to: fd.get('to'), end: fd.get('end'), no: fd.getAll('rno'), barPos: fd.get('barPos') || '', barDays: fd.getAll('rbar').map(Number) } });
     applySettings(await store.settings()); toast('Planningsregels opgeslagen');
   };
   $('[data-sickform]', el).onsubmit = async ev => {
@@ -5241,13 +5254,13 @@ async function viewTeam(el) {
     <div class="page-head"><div><h1>Team</h1><p>Medewerkers, functies en contracturen.</p></div><button class="btn primary" data-new>+ Medewerker</button></div>
     ${emps.length ? `<div class="card table-wrap"><table class="list">
       <thead><tr><th>Naam</th><th class="hide-sm">Functie</th><th class="hide-sm">E-mail</th><th class="hide-sm">Telefoon</th><th class="num">Contract</th><th class="num hide-sm">Loon</th><th class="num hide-sm">Verlof over</th><th class="hide-sm">Account</th></tr></thead>
-      <tbody>${emps.map(e => `<tr class="click ${e.active === false ? 'inactive' : ''}" data-id="${e.id}">
+      <tbody>${[['vast', 'Vast team'], ['part', 'Parttimers'], ['dir', 'Directie']].map(([g, gl]) => { const ge = emps.filter(e => teamGrp(e) === g); return !ge.length ? '' : `<tr class="grp"><th colspan="8">${gl} <span class="muted">(${ge.filter(e => e.active !== false).length})</span></th></tr>` + ge.map(e => `<tr class="click ${e.active === false ? 'inactive' : ''}" data-id="${e.id}">
         <td><div class="namecell"><span class="dot" style="background:${esc(e.color || COLORS[0])}"></span><span class="nm">${esc(e.name)}${e.role === 'manager' ? ' <span class="pill">directie</span>' : e.role === 'planner' ? ' <span class="pill">shiftleader</span>' : ''}<small class="show-sm">${esc(e.position || '')}</small><small class="show-sm">${e.active === false ? '<span class="acst off">inactief</span>' : e.user_id ? '<span class="acst ok">● actief</span>' : `<span class="acst wait">● ${e.invited_at ? 'nog niet geactiveerd' : 'niet uitgenodigd'}</span>`}</small></span></div></td>
         <td class="hide-sm">${esc(e.position || '—')}</td><td class="hide-sm">${esc(e.email)}</td><td class="hide-sm">${esc(e.phone || '—')}</td>
         <td class="num">${contractCell(e)}</td>
         <td class="num hide-sm">${privs[e.id]?.hourly_wage ? euro(Number(privs[e.id].hourly_wage)) : monthly(privs[e.id]) ? euro(monthly(privs[e.id])) + ' p/m' : '—'}${(() => { const a = ageOn(privs[e.id]?.birth_date, todayIso()); return a != null && a < 18 ? ` <span class="pill warn">${a} jr</span>` : ''; })()}</td>
         <td class="num hide-sm">${(() => { const b = leaveBalance(e, privs[e.id], reqs); return b.entitlement || b.opening ? fmtH(b.rest) : '—'; })()}</td>
-        <td class="hide-sm">${e.active === false ? '<span class="pill">inactief</span>' : e.user_id ? '<span class="pill ok">actief</span>' : e.invited_at ? `<span class="pill warn">uitgenodigd ${esc(fmtShort(iso(new Date(e.invited_at))))}</span>` : '<span class="pill warn">nog niet geactiveerd</span>'}</td></tr>`).join('')}</tbody>
+        <td class="hide-sm">${e.active === false ? '<span class="pill">inactief</span>' : e.user_id ? '<span class="pill ok">actief</span>' : e.invited_at ? `<span class="pill warn">uitgenodigd ${esc(fmtShort(iso(new Date(e.invited_at))))}</span>` : '<span class="pill warn">nog niet geactiveerd</span>'}</td></tr>`).join(''); }).join('')}</tbody>
     </table></div>` : '<div class="card empty">Nog geen medewerkers.</div>'}
     <p class="hint" style="margin-top:14px">Nieuwe medewerkers krijgen een uitnodiging per e-mail van ${esc(CFG.bedrijf)}. Komt die niet aan? Open de medewerker en kies <strong>Uitnodiging opnieuw sturen</strong>, of stuur het uitnodigingsbericht via WhatsApp.</p>`;
   el.onclick = ev => {
@@ -6216,7 +6229,7 @@ async function viewHours(el) {
   const approved = reqs.filter(r => r.status === 'approved');
 
   const onLeave = (empId, ds) => approved.some(r => r.employee_id === empId && ['vakantie', 'vrij', 'ziek'].includes(r.type) && !lvPart(r) && r.start_date <= ds && r.end_date >= ds);
-  const rows = emps.map(e => {
+  const rowsAll = emps.map(e => {
     // geplande diensten op goedgekeurde verlof- of ziektedagen tellen niet als gewerkt (gewerkt = echte kloktijden, die tellen wel)
     const mine0 = shifts.filter(s => s.employee_id === e.id && (S.hsrc === 'gewerkt' || !onLeave(e.id, s.date)));
     // gepland: het deel van een dienst dat onder goedgekeurd verlof voor een deel van de dag valt, telt niet (ook niet voor loon en toeslagen)
@@ -6238,6 +6251,7 @@ async function viewHours(el) {
     const target = contract != null ? Math.max(0, contract - verlofUren - ziekUren) : null;
     return { e, mine, n: mine0.length, h, pauze, ...sp, verlof, verlofUren, ziek, contract: target, diff: target != null ? h - target : null, wage, mnd, mndBruto, cs, lk };
   }).filter(r => r.n || r.verlof || r.ziek || r.e.active !== false);
+  const rows = rowsAll.filter(r => inCostGrp(r.e, S.hrGrp));   // op het scherm: iedereen, vast team of parttimers; de loonexport bevat altijd iedereen
   const T = rows.reduce((t, r) => ({ n: t.n + r.n, h: t.h + r.h, avond: t.avond + r.avond, nacht: t.nacht + r.nacht, zondag: t.zondag + r.zondag, feestdag: t.feestdag + r.feestdag, bruto: t.bruto + (r.lk?.bruto || 0), totaal: t.totaal + (r.lk?.totaal || 0) }), { n: 0, h: 0, avond: 0, nacht: 0, zondag: 0, feestdag: 0, bruto: 0, totaal: 0 });
   const conceptCount = allShifts.filter(s => !s.published).length;
   const fdIn = []; for (let d = new Date(P.from); d <= P.to; d = addDays(d, 1)) { const f = feestdag(iso(d)); if (f) fdIn.push(`${f} (${fmtShort(iso(d))})`); }
@@ -6245,7 +6259,7 @@ async function viewHours(el) {
 
   const payroll = () => [
     ['Periode van', 'Periode tot', 'Medewerker', 'E-mail', 'Functie', 'Contracttype', 'Contract u/week', 'Diensten', 'Gewerkte uren (netto)', 'Pauze (u)', 'Avonduren', 'Nachturen', 'Zondaguren', 'Feestdaguren', 'Vakantie/vrij (dagen)', 'Verlofuren', 'Ziek (dagen)', 'Contracturen periode', 'Verschil t.o.v. contract', 'Uurloon', 'Maandloon', 'Basisloon', 'Toeslagen', 'Bruto loon', 'Vakantiegeld', 'Werkgeverslasten (indicatie)', 'Totale loonkosten'],
-    ...rows.map(r => [from, to, r.e.name, r.e.email, r.e.position || '', CT[r.e.contract_type || 'vast'], r.e.contract_hours ?? '', r.n, r2(r.h), r2(r.pauze), r2(r.avond), r2(r.nacht), r2(r.zondag), r2(r.feestdag), r.verlof, r2(r.verlofUren), r.ziek, r.contract != null ? r2(r.contract) : '', r.diff != null ? r2(r.diff) : '',
+    ...rowsAll.map(r => [from, to, r.e.name, r.e.email, r.e.position || '', CT[r.e.contract_type || 'vast'], r.e.contract_hours ?? '', r.n, r2(r.h), r2(r.pauze), r2(r.avond), r2(r.nacht), r2(r.zondag), r2(r.feestdag), r.verlof, r2(r.verlofUren), r.ziek, r.contract != null ? r2(r.contract) : '', r.diff != null ? r2(r.diff) : '',
       r.wage || '', r.mnd || '', r.cs ? r2(r.cs.base) : '', r.cs ? r2(r.cs.toeslag) : '', r.lk ? r2(r.lk.bruto) : '', r.lk ? r2(r.lk.vg) : '', r.lk ? r2(r.lk.wg) : '', r.lk ? r2(r.lk.totaal) : '']),
   ];
   const detail = () => {
@@ -6295,6 +6309,7 @@ async function viewHours(el) {
       <div class="actions">
         <div class="filters">${[['maand', 'Maand'], ['4weken', '4 weken'], ['week', 'Week']].map(([k, l]) => `<button data-mode="${k}" class="${S.pmode === k ? 'active' : ''}">${l}</button>`).join('')}</div>
         <div class="filters">${[['gewerkt', 'Gewerkt (goedgekeurd)'], ['gepland', 'Gepland']].map(([k, l]) => `<button data-src="${k}" class="${S.hsrc === k ? 'active' : ''}">${l}</button>`).join('')}</div>
+        ${grpSeg(S.hrGrp, 'data-hgrp', true)}
         ${S.hsrc === 'gepland' ? `<label class="check small"><input type="checkbox" data-onlypub ${S.onlyPub ? 'checked' : ''}> Alleen gepubliceerd</label>` : ''}
       </div>
     </div>
@@ -6321,6 +6336,7 @@ async function viewHours(el) {
     const p = ev.target.closest('[data-p]'); if (p) { S.panchor = shiftPeriod(S.pmode, S.panchor, Number(p.dataset.p)); return rerender(); }
     const m = ev.target.closest('[data-mode]'); if (m) { S.pmode = m.dataset.mode; return rerender(); }
     const sr = ev.target.closest('[data-src]'); if (sr) { S.hsrc = sr.dataset.src; return rerender(); }
+    const hg = ev.target.closest('[data-hgrp]'); if (hg) { S.hrGrp = hg.dataset.hgrp; return rerender(); }
     const gt = ev.target.closest('[data-goto]'); if (gt) return go(gt.dataset.goto);
     if (ev.target.closest('[data-loonset]')) return loonSettingsDialog(stH);
     const c = ev.target.closest('[data-csv]'); if (c) { const x = EXPORTS[c.dataset.csv]; return exportCsv(x[3], x[2]()); }
@@ -7656,16 +7672,17 @@ const EN = {
   'De vaste regels (menu\'s, arrangementen) met hun prijs. Ze staan als knop klaar bij het maken van een offerte of factuur.': 'The fixed lines (menus, packages) with their price. They are ready as a button when making a quote or invoice.',
   'Planningsregels zaal': 'Scheduling rules front of house',
   'Vaste afspraken voor het inplannen. Wijkt een dienst af, dan staat er een waarschuwing bij in de planning. Inplannen kan dan nog wel.': 'Fixed agreements for scheduling. If a shift deviates, a warning is shown in the planning. You can still schedule it.',
-  'Vaste bezetting': 'Fixed staff', 'Deze medewerkers beginnen altijd op hun vaste tijd.': 'These employees always start at their fixed time.',
-  '+ Medewerker': '+ Employee', 'Begint om': 'Starts at', 'Parttimers': 'Part-timers',
+  'Vaste bezetting': 'Fixed staff', 'Deze medewerkers beginnen op een van de vaste tijden hieronder. Ze wisselen de tijden onderling af: per dag begint er hoogstens één op elke tijd.': 'These employees start at one of the fixed times below. They rotate the times among themselves: at most one starts at each time per day.',
+  '+ Begintijd': '+ Start time', 'Begint om': 'Starts at', 'Vast team': 'Fixed team', 'Directie': 'Management',
+  'Je ziet alleen het vaste team (met de directie). De percentages zijn ten opzichte van de hele omzet.': 'You only see the fixed team (including management). Percentages are relative to total revenue.',
+  'Je ziet alleen de parttimers. De percentages zijn ten opzichte van de hele omzet.': 'You only see the part-timers. Percentages are relative to total revenue.',
+  'Wie telt mee': 'Who is included', 'De export voor de loonadministratie bevat altijd iedereen.': 'The payroll export always includes everyone.', 'Parttimers': 'Part-timers',
   'Iedereen in deze functies die niet bij de vaste bezetting hoort.': 'Everyone in these positions who is not part of the fixed staff.',
   'Begint niet vóór': 'Starts no earlier than', 'Begint niet na': 'Starts no later than', 'Uiterlijk klaar om': 'Finished by',
   'Niet in deze functies inplannen': 'Do not schedule in these positions',
   'Tik aan wie je niet meer in de functies hierboven inplant. In een andere functie, zoals Afwas, kan nog wel.': 'Tap who you no longer schedule in the positions above. Another position, such as Dishwashing, is still possible.',
   'Aparte bar': 'Separate bar', 'Op welke dagen staat er iemand apart achter de bar? Op die dagen hoogstens één persoon.': 'On which days is someone behind the bar separately? On those days one person at most.',
   'Geen regel': 'No rule', 'Planningsregels opgeslagen': 'Scheduling rules saved',
-  'Kies bij elke vaste medewerker een naam en een begintijd': 'Choose a name and a start time for each fixed employee',
-  'Een medewerker staat twee keer bij de vaste bezetting': 'An employee is listed twice in the fixed staff',
   '"Begint niet vóór" moet eerder zijn dan "Begint niet na"': '"Starts no earlier than" must be before "Starts no later than"',
   'Vaste regels beheren': 'Manage fixed lines',
   'Voor groepen en bedrijven, als pdf': 'For groups and companies, as PDF',
@@ -7708,7 +7725,7 @@ const EN_RX = [
   [/^(\d+) dag te laat$/, '$1 day overdue'], [/^(\d+) dagen te laat$/, '$1 days overdue'], [/^op (\d\d-\d\d-\d{4})$/, 'on $1'], [/^op (\d\d-\d\d-\d{4}) · definitief gemaakt door$/, 'on $1 · made final by'], [/^op (\d\d-\d\d-\d{4}) · betaald op (\d\d-\d\d-\d{4})$/, 'on $1 · paid on $2'], [/^(\d+) factuur nog niet betaald\.$/, '$1 invoice not paid yet.'], [/^(\d+) facturen nog niet betaald\.$/, '$1 invoices not paid yet.'], [/^(\d+) factuur nog niet betaald, waarvan (\d+) te laat\.$/, '$1 invoice not paid yet, $2 of which overdue.'], [/^(\d+) facturen nog niet betaald, waarvan (\d+) te laat\.$/, '$1 invoices not paid yet, $2 of which overdue.'], [/^Offerte (OFF-\d{4}-\d+)$/, 'Quote $1'], [/^Factuur (\d+)$/, 'Invoice $1'], [/^Creditfactuur (\d+)$/, 'Credit note $1'], [/^Factuur (\d+) is definitief$/, 'Invoice $1 is final'], [/^Verdeel de prijs per stuk \((.+) incl\. btw\) over een deel met 9% en een deel met 21%\. Bijvoorbeeld een arrangement: eten 9%, alcohol 21%\.$/, 'Divide the price each ($1 incl. VAT) over a part at 9% and a part at 21%. For example a package: food 9%, alcohol 21%.'], [/^Er komt een concept-creditfactuur met dezelfde regels in min\. Die verwijst naar factuur (\d+)\.$/, 'A draft credit note is created with the same lines as negatives. It refers to invoice $1.'], [/^Deze factuur is al definitief \(nummer (\d+)\)\.$/, 'This invoice is already final (number $1).'], [/^januari (\d{4})$/, 'January $1'], [/^februari (\d{4})$/, 'February $1'], [/^maart (\d{4})$/, 'March $1'], [/^april (\d{4})$/, 'April $1'], [/^mei (\d{4})$/, 'May $1'], [/^juni (\d{4})$/, 'June $1'], [/^juli (\d{4})$/, 'July $1'], [/^augustus (\d{4})$/, 'August $1'], [/^september (\d{4})$/, 'September $1'], [/^oktober (\d{4})$/, 'October $1'], [/^november (\d{4})$/, 'November $1'], [/^december (\d{4})$/, 'December $1'],
   [/^Beste score: (\d+) van (\d+)$/, 'Best score: $1 of $2'], [/^(\d+) vragen$/, '$1 questions'], [/^Vraag (\d+) van (\d+)$/, 'Question $1 of $2'],
   [/^Klopt het dat (.+) eerder is begonnen\? Ingeklokt om (\d\d:\d\d), de dienst begon om (\d\d:\d\d)\.$/, 'Is it right that $1 started earlier? Clocked in at $2, the shift started at $3.'],
-  [/^(.*?: )?(\S+) begint vast om (\d\d:\d\d)$/, '$1$2 always starts at $3'], [/^(.*?: )?parttimers beginnen tussen (\d\d:\d\d) en (\d\d:\d\d)$/, '$1part-timers start between $2 and $3'], [/^(.*?: )?parttimers beginnen om (\d\d:\d\d)$/, '$1part-timers start at $2'],
+  [/^(.*?: )?(\S+) begint op een vaste tijd: (.+)$/, '$1$2 starts at a fixed time: $3'], [/^(.*?: )?er begint al iemand van het vaste team om (\d\d:\d\d)$/, '$1someone from the fixed team already starts at $2'], [/^(.*?: )?parttimers beginnen tussen (\d\d:\d\d) en (\d\d:\d\d)$/, '$1part-timers start between $2 and $3'], [/^(.*?: )?parttimers beginnen om (\d\d:\d\d)$/, '$1part-timers start at $2'],
   [/^(.*?: )?parttimers werken tot uiterlijk (\d\d:\d\d)$/, '$1part-timers work until $2 at the latest'], [/^(.*?: )?(\S+) plannen we niet in als (.+)$/, '$1$2 is not scheduled as $3'],
   [/^(.*?: )?functie (.+) alleen op (.+)$/, '$1position $2 only on $3'], [/^(.*?: )?functie (.+) plannen we niet apart in$/, '$1position $2 is not scheduled separately'], [/^(.*?: )?er staat al iemand ingepland als (.+)$/, '$1someone is already scheduled as $2'],
   [/^Je publiceert (\d+) diensten:$/, 'You are publishing $1 shifts:'], [/^en nog (\d+) meer$/, 'and $1 more'],
