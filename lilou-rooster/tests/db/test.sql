@@ -1255,9 +1255,14 @@ select t_ok((select count(*) = 4 from mgmt_documents where body like '%MediaWow%
 select t_ok((select count(*) = 0 from mgmt_documents where body ilike '%gastvrouw%'), 'gastvrouw komt niet meer voor');
 select t_ok((select body like '%| Onderwerp | Eigenaar/chef | MediaWow (Mariska) | Bedrijfsleider |%' and body like '%| Marketing, website, social media | – | Verantwoordelijk |%' from mgmt_documents where slug = 'taakverdeling'), 'taakverdeling: kolom MediaWow');
 select t_ok((select body like '%niet in dienst van Lilou%' from mgmt_documents where slug = 'afspraken'), 'afspraken: MediaWow is extern');
-select t_ok((select body like '%| Wie beantwoordt welke mail (info@lilou-ede.nl) | Geen. Leveranciers en facturen%' from mgmt_documents where slug = 'taakverdeling'), 'update 75: e-mailregel is duidelijk');
+select t_ok((select body like '%| Wie beantwoordt welke mail (info@lilou-ede.nl) | Geen. Leveranciers, facturen en pers%' from mgmt_documents where slug = 'taakverdeling'), 'update 75: e-mailregel is duidelijk');
 select t_ok((select count(*) = 4 from mgmt_documents where body like '%administratie@lilou-ede.nl%'), 'update 76: leveranciers en facturen naar administratie@');
 select t_ok((select count(*) = 0 from mgmt_documents where body like '%leveranciersmails%'), 'update 76: oude tekst is weg');
+\echo '== Update 78: fooienverdeling eigenaar, pers naar administratie'
+select t_ok((select count(*) = 0 from mgmt_documents where body ~* 'pers-, samenwerkings|over pers, samenwerking|dagafsluiting en fooienverdeling|kassa-afsluiting, fooienverdeling'), 'update 78: oude tekst over pers en fooien is weg');
+select t_ok((select count(*) = 2 from mgmt_documents where body like '%ooienverdeling%eigenaar%'), 'update 78: fooienverdeling doet de eigenaar');
+select t_ok((select count(*) = 4 from mgmt_documents where body ~* '(pers|Persmail)[^.|]*administratie@lilou-ede.nl'), 'update 78: pers naar administratie@');
+
 \echo '== Update 77: offertes en facturen'
 select t_ok((select count(*) = 8 from quote_presets), 'acht vaste regels staan klaar');
 select t_ok((select role = 'planner' from employees where id = 'a0000000-0000-0000-0000-000000000004'), 'Eva is shiftleader');
