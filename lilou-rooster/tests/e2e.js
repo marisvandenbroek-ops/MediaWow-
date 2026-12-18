@@ -2088,6 +2088,44 @@ async function test(name, fn) {
     assert.ok(!(await m.$('#view [data-mgo=offertes]')), 'medewerker ziet de rij onder Meer');
     await c3.close();
   });
+  await test('planningsregels zaal: directie stelt ze in, het inplanvenster waarschuwt (ook in het Engels), medewerker krijgt ze niet', async () => {
+    const ctx = await browser.newContext({ viewport: { width: 1440, height: 900 } }); const p = watch(await ctx.newPage());
+    await fresh(p, '#directie'); await login(p, 'Mark'); await p.evaluate(() => document.querySelectorAll('dialog[open]').forEach(d => d.close()));
+    await p.click('[data-usermenu]'); await p.click('[data-gosettings]'); await p.waitForSelector('[data-rulesform]', { state: 'attached' }); await p.evaluate(() => document.querySelectorAll('details.setsec').forEach(d => (d.open = true)));
+    await p.click('[data-fixadd]'); await p.selectOption('.fixrow [name=femp]', { label: 'Sanne Bakker' }); await p.fill('.fixrow [name=fstart]', '11:00');
+    await p.check('[name=rpos][value=Bediening]', { force: true }); await p.check('[name=rpos][value=Bar]', { force: true });
+    const eva = await p.evaluate(() => window.__rooster.store.employees().then(l => l.find(e => e.name.startsWith('Eva')).id));
+    await p.check(`[name=rno][value="${eva}"]`, { force: true });
+    await p.selectOption('[name=barPos]', 'Bar'); await p.check('[name=rbar][value="5"]', { force: true });
+    await p.click('[data-rulesform] button.primary'); await p.waitForSelector('.toast:has-text("Planningsregels opgeslagen")');
+    const setShift = (name, st, en, pos) => p.evaluate(([name, st, en, pos]) => { const f = document.querySelector('dialog[open] form'); f.employee_id.value = [...f.employee_id.options].find(x => x.textContent.startsWith(name)).value; f.start_time.value = st; f.end_time.value = en; f.position.value = pos; f.dispatchEvent(new Event('change', { bubbles: true })); }, [name, st, en, pos]);
+    const warn = () => p.textContent('dialog[open] [data-warn]');
+    await tab(p, 'planning'); await p.click('td.cell.editable >> nth=0'); await p.waitForSelector('dialog [name=position]');
+    await setShift('Daan', '12:00', '23:30', 'Bediening');
+    assert.ok(/parttimers beginnen tussen 17:00 en 18:00/.test(await warn()) && /parttimers werken tot uiterlijk 23:00/.test(await warn()), 'geen waarschuwing voor parttimer: ' + await warn());
+    await setShift('Daan', '17:00', '23:00', 'Bediening'); assert.ok(!/parttimers/.test(await warn()), 'onterechte waarschuwing: ' + await warn());
+    await setShift('Daan', '12:00', '17:00', 'Keuken'); assert.ok(!/parttimers/.test(await warn()), 'regel geldt ook buiten de zaal: ' + await warn());
+    await setShift('Sanne', '13:00', '21:00', 'Bediening'); assert.ok(/Sanne begint vast om 11:00/.test(await warn()) && !/parttimers/.test(await warn()), 'vaste bezetting: ' + await warn());
+    await setShift('Sanne', '11:00', '19:00', 'Bediening'); assert.ok(!/begint vast/.test(await warn()), 'vaste tijd klopt, toch waarschuwing: ' + await warn());
+    await setShift('Eva', '17:00', '22:00', 'Bediening'); assert.ok(/Eva plannen we niet in als Bediening/.test(await warn()), 'niet-inplannen ontbreekt: ' + await warn());
+    await setShift('Eva', '17:00', '22:00', 'Afwas'); assert.ok(!/plannen we niet in/.test(await warn()), 'afwas mag wel: ' + await warn());
+    await setShift('Daan', '17:00', '23:00', 'Bar'); assert.ok(/functie Bar alleen op za/.test(await warn()), 'bar doordeweeks: ' + await warn());
+    await p.evaluate(() => document.querySelectorAll('dialog[open]').forEach(d => d.close()));
+    // Engels
+    await p.evaluate(() => localStorage.setItem('lilou-lang', 'en')); await p.reload(); await p.waitForSelector('[data-usermenu]'); await p.waitForTimeout(300); await p.evaluate(() => document.querySelectorAll('dialog[open]').forEach(d => d.close()));
+    await p.click('[data-usermenu]'); await p.click('[data-gosettings]'); await p.waitForSelector('[data-rulesform]', { state: 'attached' }); await p.evaluate(() => document.querySelectorAll('details.setsec').forEach(d => (d.open = true)));
+    const sec = await p.textContent('details[data-k=rules]');
+    assert.ok(/Scheduling rules front of house/.test(sec) && /Fixed staff/.test(sec) && /Part-timers/.test(sec) && !/Vaste bezetting|Parttimers|Uiterlijk|Aparte bar|Begint/.test(sec), 'instellingen niet in het Engels: ' + sec.slice(0, 300));
+    assert.equal(await p.inputValue('.fixrow [name=fstart]'), '11:00');
+    await tab(p, 'planning'); await p.click('td.cell.editable >> nth=0'); await p.waitForSelector('dialog [name=position]');
+    await setShift('Daan', '12:00', '23:30', 'Bediening'); await p.waitForFunction(() => /part-timers start between 17:00 and 18:00/.test(document.querySelector('dialog[open] [data-warn]').textContent));
+    assert.ok(!/parttimers|uiterlijk/.test(await warn()), 'waarschuwing niet in het Engels: ' + await warn());
+    await p.evaluate(() => document.querySelectorAll('dialog[open]').forEach(d => d.close()));
+    // medewerker krijgt de regels niet
+    await p.evaluate(() => localStorage.setItem('lilou-lang', 'nl')); await logout(p, '#personeel'); await login(p, 'Sanne');
+    assert.equal(await p.evaluate(() => window.__rooster.store.settings().then(s => 'plan_rules' in s)), false, 'medewerker ziet de planningsregels');
+    await ctx.close();
+  });
   await test('functieprofiel: wie is aangewezen ziet alleen het eigen profiel, de directie ziet bij wie het zichtbaar is (ook in het Engels)', async () => {
     const VIEW = `db.docViewers = { bedrijfsleider: [db.employees.find(x => x.name === 'Daan Jansen').id], bediening: [db.employees.find(x => x.name.startsWith('Sanne')).id] }; db.employees.find(x => x.name === 'Daan Jansen').role = 'planner';`;
     // shiftleader op de telefoon: rij onder Meer, opent meteen het eigen profiel

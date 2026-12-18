@@ -746,7 +746,7 @@ function demoStore() {
     async settings() {
       if (!S.me || canPlan()) return clone(db.settings);
       const st = clone(db.settings);   // zelfde als staff_settings() in de database
-      ['wifi_ips', 'goal_labor_pct', 'goal_productivity', 'goal_cost_hour', 'pct_avond', 'pct_nacht', 'pct_zondag', 'pct_feestdag', 'pct_vakantiegeld', 'pct_werkgever', 'staffing', 'guest_ratios', 'mail_on_publish'].forEach(k => delete st[k]);
+      ['wifi_ips', 'goal_labor_pct', 'goal_productivity', 'goal_cost_hour', 'pct_avond', 'pct_nacht', 'pct_zondag', 'pct_feestdag', 'pct_vakantiegeld', 'pct_werkgever', 'staffing', 'guest_ratios', 'mail_on_publish', 'plan_rules'].forEach(k => delete st[k]);
       st.has_wifi = !!(db.settings.wifi_ips || []).length;
       return st;
     },
@@ -1464,6 +1464,7 @@ function applySettings(st) {
   CFG.otRound = st.overtime_round ?? 30;
   CFG.costSt = st;
   CFG.posRights = st.position_rights && typeof st.position_rights === 'object' ? st.position_rights : {};
+  CFG.planRules = st.plan_rules && typeof st.plan_rules === 'object' ? st.plan_rules : null;
   CFG.sickName = st.sick_contact || ''; CFG.sickPhone = st.sick_phone || '';   // voor de kosten per dienst in het inplanvenster
 }
 async function handleSession(r) {
@@ -2458,6 +2459,7 @@ async function viewWeek(el, editable) {
       const nv = avail.find(a => a.employee_id === x.employee_id && a.date === x.date && a.kind === 'niet');
       if (nv) addW(x, `heeft "niet beschikbaar" doorgegeven${nv.note ? ' (' + nv.note + ')' : ''}`);
       if (!e) return;
+      if (x.date >= todayIso()) planRuleIssues(x, e, shifts).forEach(m => addW(x, m));
       if (e.contract_end && x.date > e.contract_end) addW(x, `na einde contract (${fmtShort(e.contract_end)})`);
       if (isFlex(e)) {
         const start = shiftWindow(x)[0].getTime();
@@ -2931,6 +2933,25 @@ function fillPlan(open, emps, shifts, leaves, avail) {
   return out;
 }
 
+/* ---- Planningsregels zaal (instelbaar bij Instellingen): alleen waarschuwen, inplannen kan altijd */
+function planRuleIssues(x, e, dayShifts) {
+  const R = CFG.planRules; if (!R || !x.employee_id || !x.start_time || !x.end_time) return [];
+  const out = [], pos = x.position || e?.position || '', inPos = (R.pos || []).includes(pos);
+  const st = hm(x.start_time), en = hm(x.end_time), first = (e?.name || '').split(' ')[0] || 'Deze medewerker';
+  const fx = (R.fixed || []).find(f => f.emp === x.employee_id);
+  if (fx) { if (fx.start && st !== fx.start) out.push(`${first} begint vast om ${fx.start}`); }
+  else if (inPos) {
+    if (R.from && R.to && (st < R.from || st > R.to)) out.push(R.from === R.to ? `parttimers beginnen om ${R.from}` : `parttimers beginnen tussen ${R.from} en ${R.to}`);
+    if (R.end && (en > R.end || en <= st)) out.push(`parttimers werken tot uiterlijk ${R.end}`);
+  }
+  if (inPos && (R.no || []).includes(x.employee_id)) out.push(`${first} plannen we niet in als ${pos}`);
+  if (R.barPos && pos === R.barPos) {
+    const bd = R.barDays || [];
+    if (!bd.includes(dayIdx(parse(x.date)))) out.push(bd.length ? `functie ${R.barPos} alleen op ${bd.map(i => DAG[i]).join(', ')}` : `functie ${R.barPos} plannen we niet apart in`);
+    else if ((dayShifts || []).some(y => y.id !== x.id && y.date === x.date && y.employee_id && y.employee_id !== x.employee_id && (y.position || '') === R.barPos)) out.push(`er staat al iemand ingepland als ${R.barPos}`);
+  }
+  return out;
+}
 function shiftDialog(s, emps, weekShifts, leaves, avail = [], apps = [], privs = {}, around = null) {
   const isNew = !s.id;
   const locked = !isNew && !isMgr() && (s.date < todayIso() || (s.date === todayIso() && s.employee_id === S.me?.id));
@@ -3041,6 +3062,7 @@ function shiftDialog(s, emps, weekShifts, leaves, avail = [], apps = [], privs =
             }
           }
           else if (v && v.kind !== 'hele_dag') msgs.push(`${fmtShort(ds)}: alleen ${AVAIL[v.kind].toLowerCase()} beschikbaar`);
+          planRuleIssues({ id: s.id || '__nieuw', employee_id: emp, date: ds, start_time: f.start_time.value, end_time: f.end_time.value, position: f.position.value }, emps.find(y => y.id === emp), weekShifts).forEach(m => msgs.push(`${fmtShort(ds)}: ${m}`));
           // Arbeidstijdenwet
           const cand = { id: '__nieuw', employee_id: emp, date: ds, start_time: f.start_time.value, end_time: f.end_time.value, break_minutes: Number(f.break_minutes.value) || 0 };
           if (cand.start_time && cand.end_time && cand.start_time !== cand.end_time) {
@@ -4129,6 +4151,9 @@ async function viewSettings(el) {
   const st = await store.settings();
   applySettings(st);
   const pos = [...CFG.posities];
+  const PR = Object.assign({ fixed: [], pos: [], from: '17:00', to: '18:00', end: '23:00', no: [], barPos: '', barDays: [] }, st.plan_rules || {});
+  const remps = (await store.employees().catch(() => [])).filter(e => e.active !== false).sort((a, b) => a.name.localeCompare(b.name));
+  const fixRow = f => `<div class="fixrow"><label class="field">Medewerker<select name="femp" required data-noi18n><option value="">—</option>${remps.map(e => `<option value="${e.id}" ${e.id === f.emp ? 'selected' : ''}>${esc(e.name)}</option>`).join('')}</select></label><label class="field">Begint om<input type="time" name="fstart" value="${esc(f.start || '')}" required></label><button type="button" class="btn ghost sm" data-fixdel aria-label="Verwijderen">×</button></div>`;
   const tpl = CFG.diensten.map(d => ({ ...d }));
   const T = Object.assign({ avondVan: '20:00', avondTot: '24:00', nachtVan: '00:00', nachtTot: '06:00' }, CFG.toeslagen);
   const pf = (k, l, d) => `<label class="field">${l}<input type="number" name="${k}" min="0" max="300" step="0.5" value="${st[k] ?? d}"></label>`;
@@ -4145,6 +4170,23 @@ async function viewSettings(el) {
       <details class="card pad setsec" data-k="off"><summary><h2>Offertes en facturen</h2></summary>
         <p class="hint">De vaste regels (menu's, arrangementen) met hun prijs. Ze staan als knop klaar bij het maken van een offerte of factuur.</p>
         <div><button type="button" class="btn" data-offpresets>Vaste regels beheren</button></div>
+      </details>
+      <details class="card pad setsec" data-k="rules"><summary><h2>Planningsregels zaal</h2></summary>
+        <p class="hint">Vaste afspraken voor het inplannen. Wijkt een dienst af, dan staat er een waarschuwing bij in de planning. Inplannen kan dan nog wel.</p>
+        <form class="rulesform" data-rulesform>
+          <div><strong>Vaste bezetting</strong><p class="hint">Deze medewerkers beginnen altijd op hun vaste tijd.</p>
+            <div data-fixlist>${PR.fixed.map(fixRow).join('')}</div>
+            <button type="button" class="btn sm" data-fixadd>+ Medewerker</button></div>
+          <div><strong>Parttimers</strong><p class="hint">Iedereen in deze functies die niet bij de vaste bezetting hoort.</p>
+            <div class="days names">${pos.map(x => `<label><input type="checkbox" name="rpos" value="${esc(x)}" ${PR.pos.includes(x) ? 'checked' : ''}>${esc(x)}</label>`).join('')}</div>
+            <div class="row three keep" style="margin-top:10px"><label class="field">Begint niet vóór<input type="time" name="from" value="${esc(PR.from)}" required></label><label class="field">Begint niet na<input type="time" name="to" value="${esc(PR.to)}" required></label><label class="field">Uiterlijk klaar om<input type="time" name="end" value="${esc(PR.end)}" required></label></div></div>
+          <div><strong>Niet in deze functies inplannen</strong><p class="hint">Tik aan wie je niet meer in de functies hierboven inplant. In een andere functie, zoals Afwas, kan nog wel.</p>
+            <div class="days names" data-noi18n>${remps.map(e => `<label><input type="checkbox" name="rno" value="${e.id}" ${PR.no.includes(e.id) ? 'checked' : ''}>${esc(e.name.split(' ')[0])}</label>`).join('')}</div></div>
+          <div><strong>Aparte bar</strong><p class="hint">Op welke dagen staat er iemand apart achter de bar? Op die dagen hoogstens één persoon.</p>
+            <label class="field" style="max-width:240px">Functie<select name="barPos"><option value="">Geen regel</option>${pos.map(x => `<option value="${esc(x)}" ${PR.barPos === x ? 'selected' : ''}>${esc(x)}</option>`).join('')}</select></label>
+            <div class="days" style="margin-top:10px">${DAG.map((d, i) => `<label><input type="checkbox" name="rbar" value="${i}" ${PR.barDays.includes(i) ? 'checked' : ''}>${d}</label>`).join('')}</div></div>
+          <div class="actions"><button class="btn primary">Opslaan</button></div>
+        </form>
       </details>
       <details class="card pad setsec" data-k="1"><summary><h2>Functies</h2></summary>
         <p class="hint">De functies waarvoor je inplant, zoals Bediening, Keuken of Afwas. Per functie stel je de rechten in; bij Team kun je per persoon een uitzondering maken. Bestaande diensten en medewerkers houden hun functie als je er een weghaalt.</p>
@@ -4299,6 +4341,20 @@ async function viewSettings(el) {
     if (list.some(d => !d.label || !d.start || !d.end)) return toast('Vul bij elke dienst een naam, begin- en eindtijd in', 'error');
     if (list.some(d => d.start === d.end)) return toast('Begin- en eindtijd mogen niet gelijk zijn', 'error');
     await store.saveSettings({ shift_templates: list }); applySettings(await store.settings()); toast('Snelkeuze-diensten opgeslagen'); rerender();
+  };
+  const rf = $('[data-rulesform]', el);
+  rf.onclick = ev => {
+    if (ev.target.closest('[data-fixadd]')) $('[data-fixlist]', rf).insertAdjacentHTML('beforeend', fixRow({}));
+    const d = ev.target.closest('[data-fixdel]'); if (d) d.closest('.fixrow').remove();
+  };
+  rf.onsubmit = async ev => {
+    ev.preventDefault(); const fd = new FormData(rf);
+    const fixed = $$('.fixrow', rf).map(r => ({ emp: $('[name=femp]', r).value, start: $('[name=fstart]', r).value }));
+    if (fixed.some(x => !x.emp || !x.start)) return toast('Kies bij elke vaste medewerker een naam en een begintijd', 'error');
+    if (new Set(fixed.map(x => x.emp)).size !== fixed.length) return toast('Een medewerker staat twee keer bij de vaste bezetting', 'error');
+    if (fd.get('from') > fd.get('to')) return toast('"Begint niet vóór" moet eerder zijn dan "Begint niet na"', 'error');
+    await store.saveSettings({ plan_rules: { fixed, pos: fd.getAll('rpos'), from: fd.get('from'), to: fd.get('to'), end: fd.get('end'), no: fd.getAll('rno'), barPos: fd.get('barPos') || '', barDays: fd.getAll('rbar').map(Number) } });
+    applySettings(await store.settings()); toast('Planningsregels opgeslagen');
   };
   $('[data-sickform]', el).onsubmit = async ev => {
     ev.preventDefault(); const fd = new FormData(ev.target);
@@ -7598,6 +7654,19 @@ const EN = {
   'Het 9%-deel moet tussen € 0 en de hele prijs liggen.': 'The 9% part must be between € 0 and the full price.',
   'Offertes en facturen': 'Quotes and invoices',
   'De vaste regels (menu\'s, arrangementen) met hun prijs. Ze staan als knop klaar bij het maken van een offerte of factuur.': 'The fixed lines (menus, packages) with their price. They are ready as a button when making a quote or invoice.',
+  'Planningsregels zaal': 'Scheduling rules front of house',
+  'Vaste afspraken voor het inplannen. Wijkt een dienst af, dan staat er een waarschuwing bij in de planning. Inplannen kan dan nog wel.': 'Fixed agreements for scheduling. If a shift deviates, a warning is shown in the planning. You can still schedule it.',
+  'Vaste bezetting': 'Fixed staff', 'Deze medewerkers beginnen altijd op hun vaste tijd.': 'These employees always start at their fixed time.',
+  '+ Medewerker': '+ Employee', 'Begint om': 'Starts at', 'Parttimers': 'Part-timers',
+  'Iedereen in deze functies die niet bij de vaste bezetting hoort.': 'Everyone in these positions who is not part of the fixed staff.',
+  'Begint niet vóór': 'Starts no earlier than', 'Begint niet na': 'Starts no later than', 'Uiterlijk klaar om': 'Finished by',
+  'Niet in deze functies inplannen': 'Do not schedule in these positions',
+  'Tik aan wie je niet meer in de functies hierboven inplant. In een andere functie, zoals Afwas, kan nog wel.': 'Tap who you no longer schedule in the positions above. Another position, such as Dishwashing, is still possible.',
+  'Aparte bar': 'Separate bar', 'Op welke dagen staat er iemand apart achter de bar? Op die dagen hoogstens één persoon.': 'On which days is someone behind the bar separately? On those days one person at most.',
+  'Geen regel': 'No rule', 'Planningsregels opgeslagen': 'Scheduling rules saved',
+  'Kies bij elke vaste medewerker een naam en een begintijd': 'Choose a name and a start time for each fixed employee',
+  'Een medewerker staat twee keer bij de vaste bezetting': 'An employee is listed twice in the fixed staff',
+  '"Begint niet vóór" moet eerder zijn dan "Begint niet na"': '"Starts no earlier than" must be before "Starts no later than"',
   'Vaste regels beheren': 'Manage fixed lines',
   'Voor groepen en bedrijven, als pdf': 'For groups and companies, as PDF',
   'Alleen een concept kun je aanpassen. Zet de offerte eerst terug naar concept.': 'Only a draft can be changed. Set the quote back to draft first.',
@@ -7639,6 +7708,9 @@ const EN_RX = [
   [/^(\d+) dag te laat$/, '$1 day overdue'], [/^(\d+) dagen te laat$/, '$1 days overdue'], [/^op (\d\d-\d\d-\d{4})$/, 'on $1'], [/^op (\d\d-\d\d-\d{4}) · definitief gemaakt door$/, 'on $1 · made final by'], [/^op (\d\d-\d\d-\d{4}) · betaald op (\d\d-\d\d-\d{4})$/, 'on $1 · paid on $2'], [/^(\d+) factuur nog niet betaald\.$/, '$1 invoice not paid yet.'], [/^(\d+) facturen nog niet betaald\.$/, '$1 invoices not paid yet.'], [/^(\d+) factuur nog niet betaald, waarvan (\d+) te laat\.$/, '$1 invoice not paid yet, $2 of which overdue.'], [/^(\d+) facturen nog niet betaald, waarvan (\d+) te laat\.$/, '$1 invoices not paid yet, $2 of which overdue.'], [/^Offerte (OFF-\d{4}-\d+)$/, 'Quote $1'], [/^Factuur (\d+)$/, 'Invoice $1'], [/^Creditfactuur (\d+)$/, 'Credit note $1'], [/^Factuur (\d+) is definitief$/, 'Invoice $1 is final'], [/^Verdeel de prijs per stuk \((.+) incl\. btw\) over een deel met 9% en een deel met 21%\. Bijvoorbeeld een arrangement: eten 9%, alcohol 21%\.$/, 'Divide the price each ($1 incl. VAT) over a part at 9% and a part at 21%. For example a package: food 9%, alcohol 21%.'], [/^Er komt een concept-creditfactuur met dezelfde regels in min\. Die verwijst naar factuur (\d+)\.$/, 'A draft credit note is created with the same lines as negatives. It refers to invoice $1.'], [/^Deze factuur is al definitief \(nummer (\d+)\)\.$/, 'This invoice is already final (number $1).'], [/^januari (\d{4})$/, 'January $1'], [/^februari (\d{4})$/, 'February $1'], [/^maart (\d{4})$/, 'March $1'], [/^april (\d{4})$/, 'April $1'], [/^mei (\d{4})$/, 'May $1'], [/^juni (\d{4})$/, 'June $1'], [/^juli (\d{4})$/, 'July $1'], [/^augustus (\d{4})$/, 'August $1'], [/^september (\d{4})$/, 'September $1'], [/^oktober (\d{4})$/, 'October $1'], [/^november (\d{4})$/, 'November $1'], [/^december (\d{4})$/, 'December $1'],
   [/^Beste score: (\d+) van (\d+)$/, 'Best score: $1 of $2'], [/^(\d+) vragen$/, '$1 questions'], [/^Vraag (\d+) van (\d+)$/, 'Question $1 of $2'],
   [/^Klopt het dat (.+) eerder is begonnen\? Ingeklokt om (\d\d:\d\d), de dienst begon om (\d\d:\d\d)\.$/, 'Is it right that $1 started earlier? Clocked in at $2, the shift started at $3.'],
+  [/^(.*?: )?(\S+) begint vast om (\d\d:\d\d)$/, '$1$2 always starts at $3'], [/^(.*?: )?parttimers beginnen tussen (\d\d:\d\d) en (\d\d:\d\d)$/, '$1part-timers start between $2 and $3'], [/^(.*?: )?parttimers beginnen om (\d\d:\d\d)$/, '$1part-timers start at $2'],
+  [/^(.*?: )?parttimers werken tot uiterlijk (\d\d:\d\d)$/, '$1part-timers work until $2 at the latest'], [/^(.*?: )?(\S+) plannen we niet in als (.+)$/, '$1$2 is not scheduled as $3'],
+  [/^(.*?: )?functie (.+) alleen op (.+)$/, '$1position $2 only on $3'], [/^(.*?: )?functie (.+) plannen we niet apart in$/, '$1position $2 is not scheduled separately'], [/^(.*?: )?er staat al iemand ingepland als (.+)$/, '$1someone is already scheduled as $2'],
   [/^Je publiceert (\d+) diensten:$/, 'You are publishing $1 shifts:'], [/^en nog (\d+) meer$/, 'and $1 more'],
   [/^Ja, telt vanaf (\d\d:\d\d)$/, 'Yes, counts from $1'], [/^Nee, telt vanaf (\d\d:\d\d)$/, 'No, counts from $1'],
   [/^Eerder begonnen telt mee \(vanaf (\d\d:\d\d)\)$/, 'Earlier start counts (from $1)'],

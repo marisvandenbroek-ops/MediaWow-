@@ -2723,3 +2723,11 @@ dialog.dlg.wide { width: min(920px, calc(100vw - 24px)); }
   .off-tab { font-size: 13px; }
   .tablewrap:has(.off-tab) { overflow-x: auto; }
 }
+
+/* Planningsregels zaal (v180) */
+.rulesform { display: grid; gap: 20px; }
+.rulesform strong { display: block; margin-bottom: 2px; }
+.rulesform .hint { margin: 0 0 10px; }
+.fixrow { display: grid; grid-template-columns: minmax(0, 1fr) 130px 40px; gap: 10px; align-items: end; margin-bottom: 10px; }
+.fixrow .btn { height: 44px; padding: 0; }
+.days.names label { padding: 6px 12px; }
