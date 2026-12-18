@@ -1255,6 +1255,8 @@ select t_ok((select count(*) = 4 from mgmt_documents where body like '%MediaWow%
 select t_ok((select count(*) = 0 from mgmt_documents where body ilike '%gastvrouw%'), 'gastvrouw komt niet meer voor');
 select t_ok((select body like '%| Onderwerp | Eigenaar/chef | MediaWow (Mariska) | Bedrijfsleider |%' and body like '%| Marketing, website, social media | – | Verantwoordelijk |%' from mgmt_documents where slug = 'taakverdeling'), 'taakverdeling: kolom MediaWow');
 select t_ok((select body like '%niet in dienst van Lilou%' from mgmt_documents where slug = 'afspraken'), 'afspraken: MediaWow is extern');
-select t_ok((select body like '%| Wie beantwoordt welke mail (info@lilou-ede.nl) | Mail van leveranciers |%' from mgmt_documents where slug = 'taakverdeling'), 'update 75: e-mailregel is duidelijk');
+select t_ok((select body like '%| Wie beantwoordt welke mail (info@lilou-ede.nl) | Geen. Leveranciers en facturen%' from mgmt_documents where slug = 'taakverdeling'), 'update 75: e-mailregel is duidelijk');
+select t_ok((select count(*) = 4 from mgmt_documents where body like '%administratie@lilou-ede.nl%'), 'update 76: leveranciers en facturen naar administratie@');
+select t_ok((select count(*) = 0 from mgmt_documents where body like '%leveranciersmails%'), 'update 76: oude tekst is weg');
 \echo ''
 \echo 'ALLE DATABASETESTS GESLAAGD'
