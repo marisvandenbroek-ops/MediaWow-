@@ -972,6 +972,10 @@ insert into time_entries (employee_id, clock_in, clock_out, status) values
 set role authenticated; select as_user(1);
 -- 6 uur met 30 min pauze: 20 × 5,5 = 110 × 1,08 × 1,25 = 148,50
 select t_ok((select hours = 5.5 and cost = 148.50 from team_costs('2027-03-01', '2027-03-07') where date = '2027-03-03' and kind = 'plan' and pos = 'Bediening'), 'geplande kosten kloppen');
+-- update 83: loon inclusief vakantiegeld: 110 × 1,25 = 137,50
+update employee_private set no_holiday_pay = true where employee_id = 'a0000000-0000-0000-0000-000000000003';
+select t_ok((select cost = 137.50 from team_costs('2027-03-01', '2027-03-07') where date = '2027-03-03' and kind = 'plan' and pos = 'Bediening'), 'update 83: all-in uurloon zonder vakantiegeld erbovenop');
+update employee_private set no_holiday_pay = false where employee_id = 'a0000000-0000-0000-0000-000000000003';
 -- 2e Paasdag: 4 uur + 50% toeslag = 120 × 1,35 = 162
 select t_ok((select cost = 162.00 from team_costs('2027-03-29', '2027-03-29') where kind = 'plan'), 'feestdagtoeslag telt mee');
 -- 11:50–18:20 ingeklokt, planning leidend → 12:00–18:00 betaald

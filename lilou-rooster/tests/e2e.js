@@ -603,6 +603,12 @@ async function test(name, fn) {
       return [kpiOf([], { m: { monthly_salary: 3650 } }, st, 0, 1).cost, kpiOf([], { m: { monthly_salary: 3650, no_holiday_pay: true } }, st, 0, 1).cost];
     });
     assert.ok(Math.abs(v[0] - 162) < 0.001 && Math.abs(v[1] - 150) < 0.001, 'vakantiegeld aan/uit per persoon: ' + v.join(' / '));
+    // all-in uurloon: 5 uur × 25 = 125; met vinkje 125 × 1,25 = 156,25, zonder 125 × 1,08 × 1,25 = 168,75
+    const u = await shared.evaluate(() => {
+      const { kpiOf } = window.__rooster, st = { pct_vakantiegeld: 8, pct_werkgever: 25 }, sh = [{ employee_id: 'm', date: '2026-11-17', start_time: '12:00', end_time: '17:00', break_minutes: 0 }];
+      return [kpiOf(sh, { m: { hourly_wage: 25, no_holiday_pay: true } }, st, 0, 0).cost, kpiOf(sh, { m: { hourly_wage: 25 } }, st, 0, 0).cost];
+    });
+    assert.ok(Math.abs(u[0] - 156.25) < 0.001 && Math.abs(u[1] - 168.75) < 0.001, 'all-in uurloon: ' + u.join(' / '));
   });
   await test('afdrukken: geen loonkosten of omzet op het geprinte rooster', async () => {
     await shared.evaluate(() => document.querySelectorAll('dialog[open]').forEach(d => d.close()));
@@ -2189,7 +2195,7 @@ async function test(name, fn) {
     assert.ok(/^[+−]?\d/.test(cell), 'kolom Tijd voor tijd is leeg voor het vaste team: ' + cell);
     await p.click(`tr[data-id="${meh.id}"]`); await p.waitForSelector('dialog [name=tvt_correction]', { state: 'attached' });
     const hint = (await p.textContent('dialog[open]')).replace(/\s+/g, ' ');
-    assert.ok(/Tijd voor tijd t\/m .{4,12}: .+ gewerkt − .+ contract = /.test(hint), 'venster toont geen berekening: ' + (hint.match(/Tijd voor tijd.{0,120}/) || [''])[0]);
+    assert.ok(/Tijd voor tijd t\/m .{4,12}: [+−]?\d/.test(hint) && /Hoe is dit berekend\? .*Tijd voor tijd: .+ gewerkt − .+ contract = /.test(hint), 'venster toont geen berekening: ' + (hint.match(/Tijd voor tijd.{0,120}/) || [''])[0]);
     await p.fill('dialog[open] [name=tvt_correction]', '8'); await p.click('dialog[open] button[value=save]'); await p.waitForTimeout(500); await p.evaluate(() => document.querySelectorAll('dialog[open]').forEach(d => d.close()));
     const pv = await p.evaluate(id => window.__rooster.store.privates().then(l => l.find(x => x.employee_id === id).tvt_correction), meh.id);
     assert.equal(pv, 8, 'correctie is niet opgeslagen');
@@ -2203,7 +2209,7 @@ async function test(name, fn) {
     await p.evaluate(() => localStorage.setItem('lilou-lang', 'en')); await p.reload(); await p.waitForSelector('[data-usermenu]'); await p.waitForTimeout(400); await p.evaluate(() => document.querySelectorAll('dialog[open]').forEach(d => d.close()));
     await tab(p, 'team'); await p.click(`tr[data-id="${meh.id}"]`); await p.waitForSelector('dialog [name=tvt_correction]', { state: 'attached' }); await p.waitForTimeout(300);
     const en = (await p.textContent('dialog[open]')).replace(/\s+/g, ' ');
-    assert.ok(/Time off in lieu up to .+ worked − .+ contract \+ 8 h correction =/.test(en) && !/Tijd voor tijd|gewerkt|correctie/.test(en), 'niet in het Engels: ' + (en.match(/Time off in lieu.{0,160}|Tijd voor tijd.{0,160}/) || [''])[0]);
+    assert.ok(/Time off in lieu up to .+: [+−]?\d/.test(en) && /How is this calculated\? .*Time off in lieu: .+ worked − .+ contract \+ 8 h correction = /.test(en) && /Time off \d{4}: .+ left/.test(en) && !/Tijd voor tijd|gewerkt|correctie|Verlof|meegenomen/.test(en), 'niet in het Engels: ' + en.slice(en.indexOf('Wage includes'), en.indexOf('Wage includes') + 900));
     assert.ok(/Time off in lieu/.test(await p.textContent('#view thead')), 'kolomkop niet in het Engels');
     await p.evaluate(() => localStorage.setItem('lilou-lang', 'nl'));
     await ctx.close();
@@ -2228,12 +2234,12 @@ async function test(name, fn) {
     await logout(p, '#personeel'); await login(p, 'Noor'); await p.evaluate(() => document.querySelectorAll('dialog[open]').forEach(d => d.close()));
     await tab(p, 'aanvragen'); await p.waitForSelector('#view > *'); await p.waitForTimeout(300);
     const nl = (await p.textContent('#view')).replace(/\s+/g, ' ');
-    assert.ok(/naar rato, in dienst sinds .{0,4}1 dec/.test(nl) && !/4 × je uren per week/.test(nl), 'medewerker ziet geen naar rato: ' + nl.slice(0, 400));
+    assert.ok(/Wettelijk \d{4} ?Vervalt [^·]+11 u/.test(nl) && !/4 × je uren per week|Tegoed .* opgenomen|naar rato/.test(nl), 'medewerker ziet rekenregels of geen saldo naar rato: ' + nl.slice(0, 500));
     await p.evaluate(() => localStorage.setItem('lilou-lang', 'en')); await p.reload(); await p.waitForSelector('[data-usermenu]'); await p.waitForTimeout(400);
     await p.evaluate(() => document.querySelectorAll('dialog[open]').forEach(d => d.close()));
     await tab(p, 'aanvragen'); await p.waitForTimeout(400);
     const en = (await p.textContent('#view')).replace(/\s+/g, ' ');
-    assert.ok(/pro rata, employed since Tue 1 Dec/.test(en) && !/naar rato|in dienst/.test(en), 'niet in het Engels: ' + en.slice(0, 600));
+    assert.ok(/Expires /.test(en) && !/naar rato|in dienst|Vervalt|Tegoed/.test(en), 'niet in het Engels: ' + en.slice(0, 600));
     await p.evaluate(() => localStorage.setItem('lilou-lang', 'nl'));
     await ctx.close();
   });

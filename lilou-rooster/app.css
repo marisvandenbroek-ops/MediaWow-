@@ -2736,3 +2736,9 @@ table.list tr.grp th { text-align: left; font-size: 12px; letter-spacing: .08em;
 .fixrow .btn { height: 44px; padding: 0; }
 .days.names { display: flex; flex-wrap: wrap; gap: 6px; }
 .days.names label { padding: 6px 12px; min-width: 40px; min-height: 36px; white-space: nowrap; }
+
+/* Uitleg van een saldo, standaard dicht (v186) */
+details.calc { margin: 2px 0 10px; }
+details.calc > summary { cursor: pointer; color: var(--muted); font-size: 13px; text-decoration: underline; list-style: none; display: inline-block; min-height: 28px; }
+details.calc > summary::-webkit-details-marker { display: none; }
+details.calc .hint { margin: 6px 0 0; }
