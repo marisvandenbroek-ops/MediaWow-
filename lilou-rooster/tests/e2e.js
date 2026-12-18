@@ -2187,6 +2187,19 @@ async function test(name, fn) {
     assert.equal(r.b1.target, 51.75, JSON.stringify(r.b1)); assert.equal(r.b1.saldo, -23.75);
     assert.equal(r.flex, null, 'oproepkracht heeft geen tijd voor tijd'); assert.equal(r.noStart, null); assert.equal(r.before.saldo, 0);
     assert.deepEqual(r.lv, [16, 17, 206, 0], 'verlof naar rato (cao): dec 2026, 40 u, 2027 incl. meegenomen, jaar ervoor');
+    // parttimers zonder vaste uren: verlof per gewerkt uur (0,096); met vaste uren of een eigen jaarbedrag niet
+    const ac = await p.evaluate(async () => {
+      const { leaveBalance, store } = window.__rooster, Y = new Date().getFullYear();
+      const eva = (await store.employees()).find(e => e.name.startsWith('Eva'));
+      await store.saveEmployee({ ...eva, contract_hours: null });
+      const e2 = (await store.employees()).find(e => e.id === eva.id);
+      return { e2, vast: leaveBalance({ id: 'v', contract_type: 'vast', contract_hours: 38 }, {}, [], Y).perHour, eigen: leaveBalance({ ...e2 }, { leave_hours_year: 50 }, [], Y).entitlement };
+    });
+    assert.equal(ac.vast, false); assert.equal(ac.eigen, 50);
+    await tab(p, 'planning'); await tab(p, 'team'); await p.waitForSelector(`tr[data-id="${ac.e2.id}"]`);
+    const evaBal = await p.evaluate(async id => { const { leaveBalance, store } = window.__rooster; const pr = (await store.privates()).find(x => x.employee_id === id); const e = (await store.employees()).find(x => x.id === id); const en = await store.entries(new Date().getFullYear() + '-01-01', new Date().getFullYear() + '-12-31'); return { b: leaveBalance(e, { ...pr, leave_hours_year: null }, []), n: en.filter(x => x.employee_id === id && x.clock_out && x.status === 'approved').length }; }, ac.e2.id);
+    assert.equal(evaBal.b.perHour, true, 'nuluren zonder vaste uren bouwt per gewerkt uur op');
+    assert.ok(evaBal.n ? evaBal.b.entitlement > 0 && evaBal.b.entitlement < evaBal.n * 16 * 0.096 + 0.25 : evaBal.b.entitlement === 0, 'opbouw past niet bij de gewerkte uren: ' + JSON.stringify(evaBal));
     // scherm: Mehmet (vast team) krijgt een datum in dienst, de kolom en het venster tonen het saldo
     const meh = await p.evaluate(() => window.__rooster.store.employees().then(l => l.find(e => e.name.startsWith('Mehmet'))));
     await p.evaluate(async id => { const { store } = window.__rooster; const e = (await store.employees()).find(x => x.id === id); const d = new Date(); d.setDate(d.getDate() - 28); await store.saveEmployee({ ...e, contract_start: d.toISOString().slice(0, 10) }); }, meh.id);
