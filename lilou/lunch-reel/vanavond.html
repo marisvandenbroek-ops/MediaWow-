@@ -1,0 +1,46 @@
+<!doctype html>
+<html lang="nl"><head><meta charset="utf-8">
+<!-- Vanavond (za 19 dec) tafel vrij voor 4 personen. Story 1080x1920. ?l=story | geboekt -->
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:opsz,wght@9..40,400;9..40,500;9..40,700&display=block" rel="stylesheet">
+<style>
+@font-face{font-family:Vonca;src:url(fonts/Vonca-Regular.woff) format('woff');font-weight:400}
+@font-face{font-family:Vonca;src:url(fonts/Vonca-Medium.woff) format('woff');font-weight:500}
+:root{--terra:#8F2509;--ivory:#FFFDF8;--ink:#17110E;--blush:#E3AC90}
+*{margin:0;padding:0;box-sizing:border-box}
+html,body{width:1080px;height:1920px;overflow:hidden;background:var(--ink)}
+.l{position:absolute;inset:0;display:none}
+.c{position:absolute;left:0;right:0;text-align:center}
+.d{font-family:Vonca,serif;font-weight:400;letter-spacing:-.03em;line-height:.95;color:var(--ivory)}
+.cap{font-family:"DM Sans",sans-serif;font-weight:700;font-size:28px;letter-spacing:.32em;text-transform:uppercase}
+.b{font-family:"DM Sans",sans-serif;font-weight:500;font-size:38px;line-height:1.45;color:var(--ivory)}
+.ph{position:absolute;inset:0;background:url(foto/tafel-vrij.png) 50% -170px/1080px auto no-repeat}
+.x{position:absolute;left:80px;right:80px;top:1170px;height:620px}
+#geboekt .c{opacity:.45!important}
+.x i{position:absolute;left:-40px;right:-40px;top:50%;height:16px;box-shadow:0 6px 30px rgba(0,0,0,.4);background:var(--terra);border-radius:5px}
+.x i:first-child{transform:rotate(29deg)}.x i:last-child{transform:rotate(-29deg)}
+</style></head><body>
+<template id="base">
+  <div class="ph"></div>
+  <div style="position:absolute;left:0;right:0;top:0;height:380px;background:linear-gradient(to top,rgba(23,17,14,0),rgba(23,17,14,.5))"></div>
+  <div style="position:absolute;left:0;right:0;bottom:0;height:900px;background:linear-gradient(to bottom,rgba(23,17,14,0),rgba(23,17,14,.88) 34%,#17110E 58%)"></div>
+  <img src="img/logo-o-ivory.png" style="position:absolute;left:50%;top:120px;width:110px;transform:translateX(-50%)">
+  <div class="c d" style="top:1185px;font-size:88px;color:var(--blush)">Vanavond nog plek!</div>
+  <div class="c d" style="top:1290px;font-size:96px;line-height:1.02">Er is een tafel vrij<br>voor 4 personen.</div>
+  <div class="c cap" style="top:1510px;font-size:34px;letter-spacing:.26em;color:var(--ivory)">Zaterdag 19 december</div>
+  <div class="c cap" style="top:1615px;color:var(--ivory);font-size:26px">Stuur ons een DM</div>
+  <div class="c b" style="top:1660px;font-size:30px;opacity:.82">of mail naar</div>
+  <div class="c" style="top:1708px;font-family:'DM Sans';font-weight:500;font-size:44px;letter-spacing:.02em;color:var(--blush)">info@lilou-ede.nl</div>
+</template>
+<section class="l" id="story"></section>
+<section class="l" id="geboekt">
+  <div class="extra">
+    <div class="x"><i></i><i></i></div>
+    <div style="position:absolute;left:0;right:0;text-align:center;top:760px"><span style="display:inline-block;background:var(--terra);color:var(--ivory);font-family:Vonca,serif;font-size:96px;letter-spacing:-.02em;padding:22px 56px 30px;transform:rotate(-4deg)">Geboekt.</span></div>
+  </div>
+</section>
+<script>
+const t=document.getElementById('base').innerHTML;
+const id=new URLSearchParams(location.search).get('l'), el=document.getElementById(id);
+el.insertAdjacentHTML('afterbegin',t); el.style.display='block';
+</script>
+</body></html>

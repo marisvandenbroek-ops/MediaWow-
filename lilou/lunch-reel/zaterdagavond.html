@@ -1,0 +1,44 @@
+<!doctype html>
+<html lang="nl"><head><meta charset="utf-8">
+<!-- "Het is zaterdagavond" – laatste tafel voor 4, za 19 dec. Story 1080x1920. ?l=story | geboekt -->
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:opsz,wght@9..40,400;9..40,500;9..40,700&display=block" rel="stylesheet">
+<style>
+@font-face{font-family:Vonca;src:url(fonts/Vonca-Regular.woff) format('woff');font-weight:400}
+:root{--terra:#8F2509;--ivory:#FFFDF8;--ink:#17110E;--blush:#E3AC90;--pale:#F3D9C8}
+*{margin:0;padding:0;box-sizing:border-box}
+html,body{width:1080px;height:1920px;overflow:hidden;background:var(--terra)}
+.l{position:absolute;inset:0;display:none;background:var(--terra)}
+.c{position:absolute;left:0;right:0;text-align:center}
+.d{font-family:Vonca,serif;font-weight:400;letter-spacing:-.035em;line-height:.9;color:var(--ivory)}
+.cap{font-family:"DM Sans",sans-serif;font-weight:700;letter-spacing:.32em;text-transform:uppercase}
+.row{display:flex;justify-content:center;align-items:flex-end}
+.plate{width:250px;height:250px;border-radius:50%;background:url(foto/bord-rond.png) center/cover;margin:0 6px 8px;box-shadow:0 30px 60px rgba(23,17,14,.35)}
+.x{position:absolute;left:150px;right:150px;top:1280px;height:300px}
+.x i{position:absolute;left:-30px;right:-30px;top:50%;height:14px;background:var(--ivory);border-radius:5px}
+.x i:first-child{transform:rotate(22deg)}.x i:last-child{transform:rotate(-22deg)}
+#geboekt .dim{opacity:.4}
+</style></head><body>
+<template id="base">
+  <div class="c cap" style="top:150px;font-size:26px;color:var(--pale)">Zaterdag 19 december</div>
+  <div class="c d" style="top:250px;font-size:170px">Het is</div>
+  <div class="c d" style="top:420px;font-size:250px">zaterdag</div>
+  <div class="c d row" style="top:700px;font-size:250px"><span>av</span><span class="plate"></span><span>nd.</span></div>
+  <div class="dim">
+    <div class="c d" style="top:1170px;font-size:84px;line-height:1.05;color:var(--pale);letter-spacing:-.02em">Eén tafel is nog vrij.<br>Voor vier personen.</div>
+    <div class="c d" style="top:1395px;font-size:120px;letter-spacing:-.03em">Wie schuift aan?</div>
+    <div class="c cap" style="top:1605px;font-size:26px;color:var(--ivory)">Stuur ons een DM</div>
+    <div class="c" style="top:1652px;font-family:'DM Sans';font-weight:500;font-size:32px;color:var(--pale)">of mail naar info@lilou-ede.nl</div>
+  </div>
+  <img src="../reels/logo-lilou-woordmerk-ivoor.png" style="position:absolute;left:50%;bottom:60px;width:160px;transform:translateX(-50%)">
+</template>
+<section class="l" id="story"></section>
+<section class="l" id="geboekt">
+  <div class="x"><i></i><i></i></div>
+  <div style="position:absolute;left:0;right:0;text-align:center;top:790px"><span style="display:inline-block;background:var(--ivory);color:var(--terra);font-family:Vonca,serif;font-size:92px;letter-spacing:-.02em;padding:20px 52px 28px;transform:rotate(-6deg);box-shadow:0 20px 50px rgba(23,17,14,.3)">Geboekt.</span></div>
+</section>
+<script>
+const t=document.getElementById('base').innerHTML;
+const id=new URLSearchParams(location.search).get('l'), el=document.getElementById(id);
+el.insertAdjacentHTML('afterbegin',t); el.style.display='block';
+</script>
+</body></html>
