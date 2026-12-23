@@ -1367,4 +1367,31 @@ select t_ok((select contract_start is distinct from '2020-01-01' from employees 
 select t_ok((select not coalesce(bool_or(no_holiday_pay), false) from employee_private where employee_id = 'a0000000-0000-0000-0000-000000000002'), 'update 81: medewerker kan vakantiegeld niet zelf uitzetten');
 select t_ok((select coalesce(max(tvt_correction), 0) = 0 from employee_private where employee_id = 'a0000000-0000-0000-0000-000000000002'), 'update 82: medewerker kan de eigen tijd voor tijd niet wijzigen');
 \echo ''
+\echo '== Update 85: kloktijden naar beneden afronden'
+reset role;
+insert into time_entries (employee_id, clock_in, clock_out, status) values
+  ('a0000000-0000-0000-0000-000000000003', timestamptz '2027-08-10 13:36 Europe/Amsterdam', timestamptz '2027-08-10 22:13 Europe/Amsterdam', 'approved');
+set role authenticated; select as_user(1);
+-- zonder afronden: 13:36–22:13 = 8 u 37 − 30 min pauze = 8,12
+select t_ok((select round(sum(hours), 2) = 8.12 from team_costs('2027-08-10', '2027-08-10') where kind = 'work'), 'update 85: standaard niet afronden');
+reset role; update settings set clock_round = 10 where id = 1;
+set role authenticated; select as_user(1);
+-- per 10 minuten: 13:30–22:10 = 8 u 40 − 30 min pauze = 8,17
+select t_ok((select round(sum(hours), 2) = 8.17 from team_costs('2027-08-10', '2027-08-10') where kind = 'work'), 'update 85: 13:36 wordt 13:30 en 22:13 wordt 22:10');
+reset role;
+insert into shifts (employee_id, date, start_time, end_time, position, published) values ('a0000000-0000-0000-0000-000000000003', '2027-08-11', '17:45', '22:15', 'Bediening', true);
+insert into time_entries (employee_id, clock_in, clock_out, status) values
+  ('a0000000-0000-0000-0000-000000000003', timestamptz '2027-08-11 17:46 Europe/Amsterdam', timestamptz '2027-08-11 22:17 Europe/Amsterdam', 'approved');
+set role authenticated; select as_user(1);
+-- dienst 17:45–22:15, geklokt 17:46–22:17: telt 17:45–22:15 = 4,5 uur (afronden gaat niet onder het geplande einde)
+select t_ok((select round(sum(hours), 2) = 4.50 from team_costs('2027-08-11', '2027-08-11') where kind = 'work'), 'update 85: dienst op het kwartier wordt niet korter door afronden');
+select as_user(3);
+select t_ok((select (staff_settings()->>'clock_round')::int = 10), 'update 85: medewerker rekent met dezelfde afronding');
+update settings set clock_round = 0 where id = 1;
+reset role;
+select t_ok((select clock_round = 10 from settings where id = 1), 'update 85: medewerker wijzigt de afronding niet');
+select t_fails($q$update settings set clock_round = 7 where id = 1$q$, 'update 85: alleen 0, 5, 10 of 15 minuten');
+update settings set clock_round = 0 where id = 1;
+delete from time_entries where clock_in = timestamptz '2027-08-10 13:36 Europe/Amsterdam';
+delete from time_entries where clock_in = timestamptz '2027-08-11 17:46 Europe/Amsterdam'; delete from shifts where employee_id = 'a0000000-0000-0000-0000-000000000003' and date = '2027-08-11';
 \echo 'ALLE DATABASETESTS GESLAAGD'

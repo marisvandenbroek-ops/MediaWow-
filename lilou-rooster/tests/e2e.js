@@ -2371,6 +2371,38 @@ async function test(name, fn) {
     assert.ok(/Telt mee\s*14:00\s*–\s*23:30/i.test(card), 'telt niet vanaf 14:00: ' + card.replace(/\s+/g, ' '));
     await ctx.close(); pages.splice(pages.indexOf(p), 1);
   });
+  await test('kloktijden per 10 minuten naar beneden (22:13 → 22:10), totaal per medewerker op hele kwartieren (ook in het Engels)', async () => {
+    const ctx = await browser.newContext({ viewport: { width: 1360, height: 900 }, locale: 'nl-NL', timezoneId: 'Europe/Amsterdam' }); const p = watch(await ctx.newPage());
+    await fresh(p, '#directie'); await login(p, 'Mark');
+    const prep = `const t = new Date(); const ds = t.getFullYear() + '-' + String(t.getMonth() + 1).padStart(2, '0') + '-01';
+      const sanne = db.employees.find(e => e.name.startsWith('Sanne')); db.private[sanne.id] = { ...(db.private[sanne.id] || {}), hourly_wage: 12, monthly_salary: null };
+      const at = hm => new Date(ds + 'T' + hm + ':00').toISOString();
+      db.shifts = db.shifts.filter(x => x.employee_id !== sanne.id); db.entries = db.entries.filter(x => x.employee_id !== sanne.id);
+      const base = { employee_id: sanne.id, break_minutes: 0, break_set: true, break_started_at: null, flags: [], status: 'approved' };
+      db.entries.push({ ...base, id: 'cr1', clock_in: at('13:36'), clock_out: at('22:13') }, { ...base, id: 'cr2', clock_in: at('22:30'), clock_out: at('22:41') });`;
+    // dienst op het kwartier (17:45–22:15), geklokt 17:46–22:17: afronden per 10 minuten maakt de dienst niet korter
+    const daan = `const daan = db.employees.find(e => e.name.startsWith('Daan')); db.shifts = db.shifts.filter(x => x.employee_id !== daan.id); db.entries = db.entries.filter(x => x.employee_id !== daan.id);
+      db.shifts.push({ id: 'crs', employee_id: daan.id, date: ds, start_time: '17:45', end_time: '22:15', break_minutes: 0, position: 'Bar', note: '', published: true });
+      db.entries.push({ ...base, employee_id: daan.id, id: 'cr3', clock_in: at('17:46'), clock_out: at('22:17') });`;
+    const rowOf = async () => { await tab(p, 'planning'); await tab(p, 'uren'); await p.waitForSelector('table.list tbody tr'); return (await p.locator('table.list tbody tr', { hasText: 'Sanne' }).innerText()).replace(/\s+/g, ' '); };
+    // zonder afronden van kloktijden: 8 u 37 + 11 min = 8 u 48 → totaal op kwartier: 8 u 45
+    await setDemoDb(p, prep + 'db.settings.clock_round = 0;'); await p.reload(); await p.waitForSelector('#view > *', { state: 'attached' }); await p.evaluate(() => document.querySelectorAll('dialog[open]').forEach(d => d.close()));
+    let row = await rowOf(); assert.match(row, /8 u 45 min/, row); assert.match(row, /€\s?105,00/, 'loon rekent met het afgeronde totaal (8,75 × 12): ' + row);
+    assert.match(await p.locator('#view').innerText(), /naar beneden afgerond op hele kwartieren/);
+    // per 10 minuten: 13:30–22:10 = 8 u 40, 22:30–22:40 = 10 min → 8 u 50 → 8 u 45; met alleen de eerste: 8 u 40 → 8 u 30
+    await setDemoDb(p, prep + daan + "db.settings.clock_round = 10; db.entries = db.entries.filter(x => x.id !== 'cr2');"); await p.reload(); await p.waitForSelector('#view > *', { state: 'attached' }); await p.evaluate(() => document.querySelectorAll('dialog[open]').forEach(d => d.close()));
+    row = await rowOf(); assert.match(row, /8 u 30 min/, row);
+    const rowD = (await p.locator('table.list tbody tr', { hasText: 'Daan' }).innerText()).replace(/\s+/g, ' '); assert.match(rowD, /4 u 30 min/, 'dienst op het kwartier telt volledig: ' + rowD);
+    const paid = await p.evaluate(async () => { const { store } = window.__rooster; const y = new Date().getFullYear(); return (await store.entries(y + '-01-01', y + '-12-31')).find(x => x.id === 'cr1').clock_out; });
+    assert.ok(/:13:00/.test(new Date(paid).toTimeString()), 'de echte kloktijd blijft bewaard: ' + paid);
+    await tab(p, 'klokken'); await p.click('[data-clockfilter=alle], button:has-text("Alles")').catch(() => {}); await p.waitForTimeout(400); for (let i = 0; i < 6 && !await p.$('[data-eedit="cr1"]'); i++) { await p.click('[data-act=prev]'); await p.waitForTimeout(250); }
+    const card = await p.$eval('[data-eedit="cr1"]', b => b.closest('.req, .card, li, article').innerText);
+    assert.ok(/Telt mee\s*13:30\s*–\s*22:10/i.test(card), 'kloktijd telt per 10 minuten: ' + card.replace(/\s+/g, ' '));
+    await p.evaluate(() => localStorage.setItem('lilou-lang', 'en')); await p.reload(); await p.waitForSelector('#view > *', { state: 'attached' }); await p.evaluate(() => document.querySelectorAll('dialog[open]').forEach(d => d.close())); await tab(p, 'planning'); await tab(p, 'uren'); await p.waitForSelector('table.list tbody tr');
+    assert.match(await p.locator('#view').innerText(), /rounded down to whole quarter hours/);
+    await ctx.close(); pages.splice(pages.indexOf(p), 1);
+  });
+
   await test('geen JavaScript-fouten', async () => assert.deepStrictEqual(errors, []));
   await browser.close(); server.close();
   console.log(`\n${passed} tests geslaagd${process.exitCode ? ', maar er zijn FOUTEN' : ''}`);
