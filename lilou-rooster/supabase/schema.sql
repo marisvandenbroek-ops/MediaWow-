@@ -5765,3 +5765,8 @@ begin
   if position('st.clock_round' in n) = 0 or position('rcout >= pe' in n) = 0 then raise exception 'team_costs: tekst niet gevonden'; end if;
   execute n;
 end $$;
+
+-- Update 86: per medewerker vastleggen of iemand vakkracht is volgens de horeca-cao (alleen directie ziet en wijzigt dit).
+alter table public.employee_private add column if not exists cao_status text;
+alter table public.employee_private drop constraint if exists employee_private_cao_status_check;
+alter table public.employee_private add constraint employee_private_cao_status_check check (cao_status in ('vakkracht', 'niet_vakkracht'));

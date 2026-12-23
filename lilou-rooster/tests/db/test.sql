@@ -1394,4 +1394,16 @@ select t_fails($q$update settings set clock_round = 7 where id = 1$q$, 'update 8
 update settings set clock_round = 0 where id = 1;
 delete from time_entries where clock_in = timestamptz '2027-08-10 13:36 Europe/Amsterdam';
 delete from time_entries where clock_in = timestamptz '2027-08-11 17:46 Europe/Amsterdam'; delete from shifts where employee_id = 'a0000000-0000-0000-0000-000000000003' and date = '2027-08-11';
+\echo == Update 86: vakkracht volgens de cao
+reset role;
+insert into employee_private (employee_id) values ('a0000000-0000-0000-0000-000000000003') on conflict do nothing;
+update employee_private set cao_status = 'vakkracht' where employee_id = 'a0000000-0000-0000-0000-000000000003';
+select t_ok((select cao_status = 'vakkracht' from employee_private where employee_id = 'a0000000-0000-0000-0000-000000000003'), 'update 86: vakkracht vastgelegd');
+select t_fails($$update employee_private set cao_status = 'iets' where employee_id = 'a0000000-0000-0000-0000-000000000003'$$, 'update 86: onbekende waarde geweigerd');
+set role authenticated; select as_user(3);
+update employee_private set cao_status = 'niet_vakkracht' where employee_id = 'a0000000-0000-0000-0000-000000000003';
+reset role;
+select t_ok((select cao_status = 'vakkracht' from employee_private where employee_id = 'a0000000-0000-0000-0000-000000000003'), 'update 86: medewerker kan dit niet zelf wijzigen');
+update employee_private set cao_status = null where employee_id = 'a0000000-0000-0000-0000-000000000003';
+set role authenticated;
 \echo 'ALLE DATABASETESTS GESLAAGD'

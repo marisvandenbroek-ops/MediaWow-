@@ -2403,6 +2403,23 @@ async function test(name, fn) {
     await ctx.close(); pages.splice(pages.indexOf(p), 1);
   });
 
+  await test('directie legt vast of iemand vakkracht is (cao); onder de 18 kan dat niet (ook in het Engels)', async () => {
+    const ctx = await browser.newContext({ viewport: { width: 1360, height: 900 }, locale: 'nl-NL', timezoneId: 'Europe/Amsterdam' }); const p = watch(await ctx.newPage());
+    await fresh(p, '#directie'); await login(p, 'Mark');
+    await tab(p, 'team'); await p.click('tr.click:has-text("Sanne")'); await p.waitForSelector('dialog[open] [name=cao_status]');
+    await p.selectOption('dialog[open] [name=cao_status]', 'vakkracht'); await p.click('dialog[open] button[value=save]'); await p.waitForTimeout(600);
+    { const d = (await demoDb(p)).db; assert.strictEqual(Object.values(d.private || {}).find(x => x.cao_status)?.cao_status, 'vakkracht', 'open: ' + await p.locator('dialog[open]').count() + ' ' + (await p.locator('body').innerText()).slice(-300).replace(/\s+/g, ' ')); }
+    assert.match((await p.locator('tr.click', { hasText: 'Sanne' }).innerText()), /vakkracht/);
+    // onder de 18: geweigerd
+    await p.click('tr.click:has-text("Sanne")'); await p.waitForSelector('dialog[open] [name=birth_date]');
+    const y = new Date().getFullYear() - 16; await p.fill('dialog[open] [name=birth_date]', y + '-01-01'); await p.click('dialog[open] button[value=save]'); await p.waitForTimeout(500);
+    assert.match(await p.locator('body').innerText(), /Onder de 18 kan iemand volgens de cao geen vakkracht zijn/);
+    await p.evaluate(() => localStorage.setItem('lilou-lang', 'en')); await p.reload(); await p.waitForSelector('#view > *', { state: 'attached' }); await p.evaluate(() => document.querySelectorAll('dialog[open]').forEach(d => d.close()));
+    await tab(p, 'team'); await p.click('tr.click:has-text("Sanne")'); await p.waitForSelector('dialog[open] [name=cao_status]');
+    const txt = await p.locator('dialog[open]').innerText(); assert.match(txt, /Skilled worker under the collective agreement/); assert.ok(!/Vakkracht volgens/.test(txt));
+    await ctx.close(); pages.splice(pages.indexOf(p), 1);
+  });
+
   await test('geen JavaScript-fouten', async () => assert.deepStrictEqual(errors, []));
   await browser.close(); server.close();
   console.log(`\n${passed} tests geslaagd${process.exitCode ? ', maar er zijn FOUTEN' : ''}`);
