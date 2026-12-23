@@ -5140,6 +5140,7 @@ async function viewRequestsMgr(el) {
 
 async function viewLeaveMgr(el) {
   const [reqs, emps, privList] = await Promise.all([store.requests(), store.employees(), store.privates()]);
+  if (isMgr()) await loadWorked(emps, privList);   // opbouw per gewerkt uur: ook hier het echte tegoed
   const privs = Object.fromEntries(privList.map(p => [p.employee_id, p]));
   const byId = Object.fromEntries(emps.map(e => [e.id, e]));
   const asks = reqs.filter(r => r.status === 'approved' && r.cancel_asked_at);   // medewerker wil verlof intrekken
@@ -5200,7 +5201,7 @@ async function viewLeaveMgr(el) {
 // Aanvraag goedkeuren of afwijzen (ook vanaf het Overzicht); c = diensten van die persoon in die periode
 async function approveRequest(r, { reqs, byId, privs, conflicts } = {}) {
   if (!r) return;
-  if (!reqs) { const [rq, emps, pl] = await Promise.all([store.requests(), store.employees(), store.privates()]); reqs = rq; byId = Object.fromEntries(emps.map(e => [e.id, e])); privs = Object.fromEntries(pl.map(p => [p.employee_id, p])); }
+  if (!reqs) { const [rq, emps, pl] = await Promise.all([store.requests(), store.employees(), store.privates()]); reqs = rq; byId = Object.fromEntries(emps.map(e => [e.id, e])); privs = Object.fromEntries(pl.map(p => [p.employee_id, p])); if (isMgr()) await loadWorked(emps, pl); }
   const c = conflicts || (await store.shifts(r.start_date, r.end_date)).filter(s => s.employee_id === r.employee_id && s.date >= r.start_date && s.date <= r.end_date && lvHits(r, s.start_time, s.end_time));
   if (r.type === 'vakantie' || r.type === 'vrij') {
     const e = byId[r.employee_id] || {}, bal = leaveBalance(e, privs[e.id], reqs);
@@ -6070,7 +6071,7 @@ function teamCostsOf(db, from, to) {
   const add = (kind, x, pos, draft = false) => {   // draft: conceptdienst, voor de shiftleader zonder bedrag (net als de server)
     const w0 = Number(privs[x.employee_id]?.hourly_wage), w = isMgr() ? w0 : w0 > 0 ? avgW : 0, c = draft ? null : costOf(x, w, st), h = shiftHours(x), key = x.date + '|' + kind + '|' + pos;
     const r = (out[key] ||= { date: x.date, kind, pos, hours: 0, cost: 0, cost_hours: 0, no_wage: 0, emps: new Set() });
-    r.hours += h; if (c) { r.cost += loonkosten(c.bruto, st, privs[x.employee_id]?.no_holiday_pay).totaal; r.cost_hours += h; r.emps.add(x.employee_id); } else r.no_wage++;
+    r.hours += h; if (c) { r.cost += loonkosten(c.bruto, st, isMgr() && privs[x.employee_id]?.no_holiday_pay).totaal; r.cost_hours += h; r.emps.add(x.employee_id); } else r.no_wage++;
   };
   db.shifts.filter(x => x.employee_id && x.date >= from && x.date <= to).forEach(x => add('plan', x, x.position || emp[x.employee_id]?.position || 'Overig', !isMgr() && !x.published));
   const a = new Date(parse(from)).toISOString(), b = addDays(parse(to), 1).toISOString();

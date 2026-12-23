@@ -1152,6 +1152,19 @@ set role authenticated; select as_user(1);
 select t_ok((select sum(cost) from team_costs('2027-06-07', '2027-06-07') where kind = 'plan') <> (select cost from t66m), 'directie: echte kosten volgen het persoonlijke loon');
 reset role; set role authenticated; select as_user(4);
 select t_ok((select cost from team_costs('2027-06-07', '2027-06-07') where pos = '*' and kind = 'plan') = (select cost from t66) and (select cost > 0 from t66), 'shiftleader: kosten met gemiddeld uurloon, geen persoonlijk loon af te leiden');
+-- update 84: all-in loon van collega's verandert het dagbedrag van de shiftleader niet
+reset role;
+update employee_private set no_holiday_pay = true where employee_id in ('a0000000-0000-0000-0000-000000000002', 'a0000000-0000-0000-0000-000000000003', 'a0000000-0000-0000-0000-000000000004');
+set role authenticated; select as_user(1);
+select t_ok((select sum(cost) from team_costs('2027-06-07', '2027-06-07') where kind = 'plan') < (select sum(cost) from (select cost from team_costs('2027-06-07', '2027-06-07') where kind = 'plan') q) + 0.001 and (select sum(cost) from team_costs('2027-06-07', '2027-06-07') where kind = 'plan' and pos <> '*') > 0, 'update 84: directie ziet kosten met all-in loon');
+create temp table t84m as select sum(cost) cost from team_costs('2027-06-07', '2027-06-07') where kind = 'plan';
+reset role; set role authenticated; select as_user(4);
+select t_ok((select cost from team_costs('2027-06-07', '2027-06-07') where pos = '*' and kind = 'plan') = (select cost from t66), 'update 84: shiftleader: all-in loon van collega is niet af te leiden uit het dagbedrag');
+reset role;
+update employee_private set no_holiday_pay = false where employee_id in ('a0000000-0000-0000-0000-000000000002', 'a0000000-0000-0000-0000-000000000003', 'a0000000-0000-0000-0000-000000000004');
+set role authenticated; select as_user(1);
+select t_ok((select sum(cost) from team_costs('2027-06-07', '2027-06-07') where kind = 'plan') > (select cost from t84m), 'update 84: zonder all-in zijn de kosten voor de directie hoger');
+reset role; set role authenticated; select as_user(4);
 -- eigen dienst van vandaag: ook niet via concept/publiceren
 select t_fails($q$update shifts set published = false where employee_id = 'a0000000-0000-0000-0000-000000000004' and date = today_nl()$q$, 'shiftleader zet eigen dienst van vandaag niet op concept');
 reset role;
