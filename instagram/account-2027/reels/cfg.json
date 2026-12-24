@@ -1,0 +1,339 @@
+{
+"verhaal": {
+"kind": "cover",
+"photo": "/home/user/MediaWow-/instagram/assets/foto-laptop-zw.jpg",
+"cut": "/tmp/claude-0/s/591642167453/scratchpad/acc2/src/cut_bw.png",
+"fx": 0.45,
+"fy": 0.5,
+"word": "NU.",
+"wsize": 520,
+"wx": 430,
+"wy": 250,
+"wfill": [
+236,
+232,
+224
+],
+"bw": true,
+"label": "MIJN VERHAAL",
+"lines": [
+[
+[
+"2020: L’Oréal.",
+0
+]
+],
+[
+[
+"2026: ",
+0
+],
+[
+"mijn eigen bedrijf.",
+1
+]
+]
+],
+"size": 100,
+"y0": 1240,
+"sub": "VAN ZIJ-INSTROMER NAAR EIGEN ZAAK"
+},
+"ai-nu": {
+"kind": "still",
+"src": "/tmp/claude-0/s/591642167453/scratchpad/acc2/src/g_phone.png",
+"fx": 0.5,
+"fy": 0.5,
+"top": [
+0.45,
+0.85
+],
+"bottom": [
+0.88,
+0.5
+],
+"push": 0.05,
+"cy": 0.7,
+"label": "AI · NU",
+"lines": [
+[
+[
+"Je klant googelt",
+0
+]
+],
+[
+[
+"niet meer.",
+0
+]
+],
+[
+[
+"Ze vraagt het ",
+0
+],
+[
+"aan AI.",
+1
+]
+]
+],
+"size": 104,
+"y0": 330,
+"sub": "STAAT JOUW ZAAK ERBIJ?"
+},
+"preview": {
+"kind": "still",
+"src": "/tmp/claude-0/s/591642167453/scratchpad/acc2/src/g_green.png",
+"fx": 0.5,
+"fy": 0.5,
+"top": [
+0.16,
+0.6
+],
+"bottom": [
+0.62,
+0.9
+],
+"push": 0.04,
+"cy": 0.25,
+"label": "GRATIS",
+"lines": [
+[
+[
+"Upload je logo.",
+0
+]
+],
+[
+[
+"Zie je eigen ",
+0
+],
+[
+"website.",
+1
+]
+]
+],
+"size": 100,
+"y0": 1390,
+"sub": "COMMENT PREVIEW",
+"basez": 0.74
+},
+"mark-minkman": {
+"kind": "still",
+"src": "/tmp/claude-0/s/591642167453/scratchpad/reels3/mm_tall.jpg",
+"fx": 0.5,
+"fy": 0.5,
+"top": [
+0.01,
+0
+],
+"bottom": [
+0.99,
+0
+],
+"push": 0.05,
+"cy": 0.6,
+"label": "ECHT WERK · MARK MINKMAN",
+"lines": [
+[
+[
+"Een chef met",
+0
+]
+],
+[
+[
+"een ",
+0
+],
+[
+"eigen",
+1
+],
+[
+" smaak.",
+0
+]
+]
+],
+"size": 104,
+"y0": 330,
+"sub": "MINKMANMARK.COM",
+"fill": [
+18,
+16,
+15
+],
+"subfill": [
+60,
+50,
+45
+],
+"dot": [
+62,
+15,
+22
+]
+},
+"stelling": {
+"kind": "cover",
+"photo": "/home/user/MediaWow-/instagram/assets/foto-bank.jpg",
+"cut": "/tmp/claude-0/s/591642167453/scratchpad/acc2/src/cut_bank.png",
+"fx": 0.5,
+"fy": 0.3,
+"word": "AI?",
+"wsize": 820,
+"wy": -40,
+"wfill": [
+62,
+15,
+22
+],
+"label": "STELLING",
+"lines": [
+[
+[
+"Je website is",
+0
+]
+],
+[
+[
+"met AI gemaakt.",
+0
+]
+],
+[
+[
+"Je klant ",
+0
+],
+[
+"ziet",
+1
+],
+[
+" het.",
+0
+]
+]
+],
+"size": 96,
+"y0": 1190,
+"sub": "EN DAT KOST JE KLANTEN"
+},
+"collega": {
+"kind": "still",
+"src": "/tmp/claude-0/s/591642167453/scratchpad/acc2/src/g_bed.png",
+"fx": 0.55,
+"fy": 0.5,
+"top": [
+0.42,
+0.65
+],
+"bottom": [
+0.9,
+0.4
+],
+"push": 0.07,
+"cy": 0.65,
+"label": "AI · ACHTER DE SCHERMEN",
+"lines": [
+[
+[
+"Mijn collega",
+0
+]
+],
+[
+[
+"slaapt ",
+0
+],
+[
+"nooit.",
+1
+]
+]
+],
+"size": 124,
+"y0": 340,
+"sub": "HOE? DAT BLIJFT MIJN GEHEIM"
+},
+"jaaroverzicht": {
+"kind": "cover",
+"photo": "/home/user/MediaWow-/instagram/assets/foto-kantoor.jpg",
+"cut": "/tmp/claude-0/s/591642167453/scratchpad/acc2/src/cut_kantoor.png",
+"fx": 0.5,
+"fy": 0.5,
+"word": "2026",
+"wsize": 430,
+"wy": 330,
+"wfill": [
+236,
+228,
+214
+],
+"dark": 0.1,
+"label": "JAAROVERZICHT",
+"lines": [
+[
+[
+"Wat dit jaar",
+0
+]
+],
+[
+[
+"me ",
+0
+],
+[
+"leerde.",
+1
+]
+]
+],
+"size": 112,
+"y0": 1260,
+"sub": "DRIE LESSEN ALS ONDERNEMER"
+},
+"pdf-menu": {
+"kind": "still",
+"src": "/tmp/claude-0/s/591642167453/scratchpad/acc2/src/g_menu.png",
+"fx": 0.5,
+"fy": 0.5,
+"top": [
+0.42,
+0.8
+],
+"bottom": [
+0.9,
+0.4
+],
+"push": 0.07,
+"cy": 0.7,
+"flicker": true,
+"label": "HORECA · VANAF 2027",
+"lines": [
+[
+[
+"Stop met dat",
+0
+]
+],
+[
+[
+"pdf-menu.",
+1
+]
+]
+],
+"size": 132,
+"y0": 330,
+"sub": "JE GASTEN HAKEN AF OP HUN TELEFOON"
+}
+}

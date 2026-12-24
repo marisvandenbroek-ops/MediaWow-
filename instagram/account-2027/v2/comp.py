@@ -44,7 +44,7 @@ def still(src,fx,fy,lab,lines,size,subt,top=.42,s=.75,dot=LIME,ytext=230):
     im=fit(Image.open(src).convert('RGB'),fx,fy); im=shade(im,top=(top,s),bottom=(.7 if ytext>900 else .85,.85 if ytext>900 else .5)); d=ImageDraw.Draw(im)
     label(d,lab,CREAM,dot); y=hook(d,ytext,lines,size,CREAM); sub(d,y+26,subt,(225,215,200)); mark(d,(200,190,175)); return grain(im,3)
 T={}
-T[1]=cover_tile(A+'foto-laptop-zw.jpg',SR+'cut_bw.png',.5,.3,'NU.',600,10,(236,232,224),'MIJN VERHAAL',[[('2020: L’Oréal.',0)],[('2026: ',0),('mijn eigen studio.',1)]],96,'VAN ZIJ-INSTROMER NAAR EIGEN ZAAK',bw=True,bigx=330)
+T[1]=cover_tile(A+'foto-laptop-zw.jpg',SR+'cut_bw.png',.5,.3,'NU.',600,10,(236,232,224),'MIJN VERHAAL',[[('2020: L’Oréal.',0)],[('2026: ',0),('mijn eigen bedrijf.',1)]],96,'VAN ZIJ-INSTROMER NAAR EIGEN ZAAK',bw=True,bigx=330)
 # T2 phone with AI chat
 ph=cv2.imread(SR+'g_phone.png')
 ui=Image.new('RGB',(600,1256),(250,248,245)); d=ImageDraw.Draw(ui)

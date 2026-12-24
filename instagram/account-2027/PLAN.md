@@ -32,4 +32,4 @@ gemiddelde kijktijd 4,7–5,3 s. Dagen zonder post: bereik 5–43. Beste reel: b
 | 4 | Echt werk · Mark Minkman | Een chef met een eigen smaak. | case: wat hij wilde, wat het werd (collab-tag) | — |
 | 3 | Gratis | Upload je logo. Zie je eigen website. | PREVIEW-reel, ingekort tot 8 s | PREVIEW |
 | 2 | AI · nu | Je klant googelt niet meer. Ze vraagt het aan AI. | doe-het-zelf-check: vraag ChatGPT welke salon het aanraadt in jouw plaats | "Stond jij erbij?" |
-| 1 | Mijn verhaal | 2020: L'Oréal. 2026: mijn eigen studio. | herkomstverhaal (then vs now) | "Stuur dit naar een vrouw die twijfelt" |
+| 1 | Mijn verhaal | 2020: L'Oréal. 2026: mijn eigen bedrijf. | herkomstverhaal (then vs now) | "Stuur dit naar een vrouw die twijfelt" |
