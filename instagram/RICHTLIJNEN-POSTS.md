@@ -123,3 +123,10 @@ Verliezers worden niet opnieuw geprobeerd. Wél noteren waarom ze faalden (hook?
 
 ## Afsluitslide (16 dec)
 - Mariska wil **niet standaard zelf op de laatste slide/foto**. Afsluiter zonder haar foto, tenzij ze er zelf om vraagt.
+
+## AI-content zonder troeven weg te geven (24 dec)
+Mariska wil meer over AI posten. Wél: nieuws (Google AI-modus, ChatGPT als zoekmachine), mening (AI-websites zijn 13 in een dozijn),
+resultaten (wat ze in minder tijd aankan), checks die de kijker zelf kan doen ("vraag ChatGPT of jouw zaak genoemd wordt"),
+humor ("mijn collega die nooit slaapt"). Nooit: welke tools, prompts, automatiseringen, werkstappen of hoe de PREVIEW-tool werkt.
+Vuistregel: de kijker weet ná de post *dat* het kan en *waarom* het ertoe doet, niet *hoe* Mariska het doet.
+Nieuwe stijl en plan: `account-2027/PLAN.md`.
