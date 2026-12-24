@@ -1,12 +1,15 @@
 # Nieuw account-plan MediaWow (24 dec 2026)
 
-Feed-voorbeeld: `feed-nieuw.jpg` (profiel + 9 posts). Bron: `tiles.py`, `profile.py`.
+Feed-voorbeeld: `v2/feed-nieuw-v2.jpg` (profiel + 9 posts). Bron: `v2/comp.py`, `v2/profile.py`.
+Versie 1 (`feed-nieuw.jpg`, platte tekstvlakken) is afgekeurd: "saai en niet mooi". Alleen haar eigen foto's vond ze oké.
 
 ## Waarom
 Cijfers 24 nov–24 dec: 2.211 → 2.226 volgers. Reels 440–820 weergaven, 66–74% swipet weg in 3 s,
 gemiddelde kijktijd 4,7–5,3 s. Dagen zonder post: bereik 5–43. Beste reel: brief aan Santa (persoonlijk).
 
-## Nieuwe stijl
+## Nieuwe stijl (v2)
+- Geen platte tekstvlakken meer. Elke tegel is een beeld: Mariska uitgeknipt met een enorm woord áchter haar (NU. · AI? · 2026), of een filmisch sfeerbeeld (zonder mensen) met één zin in de donkere ruimte.
+- Echte schermen waar het kan: de PREVIEW-tool op de telefoon is een echte schermafbeelding.
 - Elke post is een reel van 6–8 s met één zin in beeld (Instrument Serif, één woord cursief), klein mono-label linksboven.
 - Afwisselen: foto van Mariska · tekst op papier/bordeaux/zwart · echt werk (alleen Lilou, Mark Minkman).
 - Nooit twee beige naast/boven elkaar; gezichten verspreid over het raster.
