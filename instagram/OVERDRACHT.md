@@ -114,3 +114,7 @@ Bij Mark Minkman en Lilou "live"; Lilou is "by Mark Minkman", dus die posts kunn
 - Restaurant-scroll-reel (naamloos, French disco, hook "Een website waar je trek van krijgt.") ingepland **16 dec 13:05** (direct) op IG + FB (Metricool uuid 8480136140977031921 / -9150013767145469400). De oude carrousel met restaurantnaam is daarmee vervangen.
 - HUID-carrousel 17 dec staat op **concept**: opnieuw maken op reel-niveau, zonder Mariska-foto als afsluiter.
 - Concept-site: website/upload/restaurant.zip, Mariska zet hem zelf op mediawow.nl/restaurant (link voor WOW-DM's).
+
+## 24 dec — kerst + nieuwe stijl
+- Kerstreel (instagram/account-2027/reels/kerst-2026.mp4, eigen bankfoto, "Kerst." vooraan, gouden lichtjes, kerstmuziek v2) ingepland **25 dec 10:00** IG + FB (Metricool id 484511611).
+- Daarna rust tot 4 januari. Vanaf 4 jan de 8 nieuwe reels (account-2027/reels, CAPTIONS.md) — nog niet ingepland, wacht op akkoord. Oude carrousels 28/29/30 dec + 4 jan nog niet op concept gezet.
