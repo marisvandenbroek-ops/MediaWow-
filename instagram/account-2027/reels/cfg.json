@@ -411,7 +411,7 @@
 "cut": "/tmp/claude-0/s/591642167453/scratchpad/acc2/src/cut_bank.png",
 "fx": 0.5,
 "fy": 0.3,
-"word": "Kerst.",
+"word": "",
 "wsize": 400,
 "wy": 250,
 "wfill": [
@@ -419,23 +419,17 @@
 15,
 22
 ],
-"label": "MEDIAWOW · KERST",
+"label": "MEDIAWOW · 2026",
 "lines": [
 [
 [
-"Fijne",
-0
-]
-],
-[
-[
-"feestdagen.",
+"Kerst.",
 1
 ]
 ]
 ],
-"size": 130,
-"y0": 1250,
-"sub": "TOT 4 JANUARI · LIEFS, MARISKA"
+"size": 330,
+"y0": 1110,
+"sub": "FIJNE FEESTDAGEN · LIEFS, MARISKA"
 }
 }
