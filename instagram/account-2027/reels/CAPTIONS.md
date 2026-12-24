@@ -92,3 +92,14 @@ Zet je menu gewoon op een mooie pagina. Snel, leesbaar, en altijd de juiste prij
 Pdf-menu: kan het nog, of absoluut niet? 👇
 
 #websiterestaurant #horeca #restaurantmarketing #webdesign
+
+## Kerst — kerst-2026.mp4 (eigen foto, "Kerst." achter Mariska, gouden lichtjes) — 25 dec
+Even geen websites, geen to-do's. Gewoon warme chocomelk, de bank en de mensen van wie ik hou. 🤍
+
+Dank je wel voor dit jaar. Voor elke klant die me vertrouwde, elk berichtje en elke like.
+Ik ben er weer op 4 januari, met nieuwe energie en mooie plannen voor 2027. ✨
+
+Fijne feestdagen!
+Liefs, Mariska
+
+#fijnefeestdagen #kerst2026 #mediawow #vrouwelijkeondernemer

@@ -335,5 +335,107 @@
 "size": 132,
 "y0": 330,
 "sub": "JE GASTEN HAKEN AF OP HUN TELEFOON"
+},
+"kerst-a": {
+"kind": "cover",
+"photo": "/home/user/MediaWow-/instagram/assets/foto-kantoor.jpg",
+"cut": "/tmp/claude-0/s/591642167453/scratchpad/acc2/src/cut_kantoor.png",
+"fx": 0.5,
+"fy": 0.5,
+"word": "Kerst.",
+"wsize": 400,
+"wy": 360,
+"wfill": [
+236,
+228,
+214
+],
+"dark": 0.1,
+"label": "MEDIAWOW · KERST",
+"lines": [
+[
+[
+"Fijne",
+0
+]
+],
+[
+[
+"feestdagen.",
+1
+]
+]
+],
+"size": 130,
+"y0": 1250,
+"sub": "TOT 4 JANUARI · LIEFS, MARISKA"
+},
+"kerst-b": {
+"kind": "cover",
+"photo": "/home/user/MediaWow-/instagram/assets/foto-laptop-zw.jpg",
+"cut": "/tmp/claude-0/s/591642167453/scratchpad/acc2/src/cut_bw.png",
+"fx": 0.45,
+"fy": 0.5,
+"word": "Kerst.",
+"wsize": 380,
+"wx": null,
+"wy": 300,
+"wfill": [
+236,
+232,
+224
+],
+"bw": true,
+"label": "MEDIAWOW · KERST",
+"lines": [
+[
+[
+"Fijne",
+0
+]
+],
+[
+[
+"feestdagen.",
+1
+]
+]
+],
+"size": 130,
+"y0": 1250,
+"sub": "TOT 4 JANUARI · LIEFS, MARISKA"
+},
+"kerst-c": {
+"kind": "cover",
+"photo": "/home/user/MediaWow-/instagram/assets/foto-bank.jpg",
+"cut": "/tmp/claude-0/s/591642167453/scratchpad/acc2/src/cut_bank.png",
+"fx": 0.5,
+"fy": 0.3,
+"word": "Kerst.",
+"wsize": 400,
+"wy": 250,
+"wfill": [
+62,
+15,
+22
+],
+"label": "MEDIAWOW · KERST",
+"lines": [
+[
+[
+"Fijne",
+0
+]
+],
+[
+[
+"feestdagen.",
+1
+]
+]
+],
+"size": 130,
+"y0": 1250,
+"sub": "TOT 4 JANUARI · LIEFS, MARISKA"
 }
 }
