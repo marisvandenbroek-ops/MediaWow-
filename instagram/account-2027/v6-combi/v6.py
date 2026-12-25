@@ -64,15 +64,22 @@ def phone_chat():
 
 B=A+'bordeaux/'; BORDC=(92,14,28); IF='/usr/share/fonts/opentype/inter/'
 OUT=S+'v6/'
+def unred(path,out,sat=.28,val=.92):
+    im=cv2.imread(path); h=cv2.cvtColor(im,cv2.COLOR_BGR2HSV).astype(np.float32)
+    red=(((h[...,0]<10)|(h[...,0]>168))&(h[...,1]>130)).astype(np.float32); red=cv2.GaussianBlur(red,(0,0),3)
+    h[...,1]*=1-red*(1-sat); h[...,2]*=1-red*(1-val)
+    o=cv2.cvtColor(np.clip(h,0,255).astype(np.uint8),cv2.COLOR_HSV2BGR).astype(np.float32)
+    o=o*np.array([0.93,0.97,1.03])  # warm bruin i.p.v. grijs
+    cv2.imwrite(out,np.clip(o,0,255).astype(np.uint8)); return out
 T={}
 T['verhaal']=cover_tile(A+'foto-laptop-zw.jpg',SR+'cut_bw.png',.5,.3,'NU.',350,60,(236,232,224),'MIJN VERHAAL',[[('2020: L’Oréal.',0)],[('2026: ',0),('mijn eigen bedrijf.',1)]],96,'VAN ZIJ-INSTROMER NAAR EIGEN ZAAK',bw=True,bigx=575)
 T['jaar']=cover_tile(A+'foto-kantoor.jpg',SR+'cut_kantoor.png',.5,.12,'2026',190,140,(236,228,214),'JAAROVERZICHT',[[('Wat dit jaar',0)],[('me ',0),('leerde.',1)]],108,'DRIE LESSEN ALS ONDERNEMER',dark=.1,bigx=70)
-pimg=phone_chat(); pimg.save(OUT+'tas_chat.png')
-T['ai']=still(OUT+'tas_chat.png',.5,.35,'AI · NU',[[('Je klant googelt',0)],[('niet meer.',0)],[('Ze vraagt het',0)],[('aan ',0),('AI.',1)]],82,'STAAT JOUW ZAAK ERBIJ?',top=.42,s=.75,ytext=200)
+pimg=phone_chat(); pimg.save(OUT+'tas_chat.png'); unred(OUT+'tas_chat.png',OUT+'tas_chat_n.png')
+T['ai']=still(OUT+'tas_chat_n.png',.5,.35,'AI · NU',[[('Je klant googelt',0)],[('niet meer.',0)],[('Ze vraagt het',0)],[('aan ',0),('AI.',1)]],82,'STAAT JOUW ZAAK ERBIJ?',top=.42,s=.75,ytext=200)
 T['krant']=still(B+'krant-stoel.jpg',.5,.5,'STELLING',[[('Niemand leest',0)],[('je ',0),('website.',1)]],112,'ZE SCANNEN 3 SECONDEN',top=.40,s=.55,ytext=200)
-T['collega']=still(B+'laptop-bed.jpg',.5,.6,'ACHTER DE SCHERMEN',[[('Mijn collega',0)],[('slaapt ',0),('nooit.',1)]],120,'HOE? DAT BLIJFT MIJN GEHEIM',top=.42,s=.7,ytext=200)
-T['martini']=still(B+'martini-gordijn.jpg',.6,.4,'NIEUW JAAR',[[('Proost op',0)],[('2027.',1)]],132,'WE ZIJN TERUG',top=.12,s=.5,ytext=1060)
-T['preview']=still(SR+'green_ui.png',.5,.5,'GRATIS',[[('Zie je eigen ',0),('website.',1)]],92,'COMMENT PREVIEW',top=.12,s=.6,ytext=1170)
+T['collega']=still(A+'canva/foto-015.jpg',.5,.6,'ACHTER DE SCHERMEN',[[('Mijn collega',0)],[('slaapt ',0),('nooit.',1)]],120,'HOE? DAT BLIJFT MIJN GEHEIM',top=.42,s=.7,ytext=200)
+T['martini']=still(unred(B+'martini-gordijn.jpg',OUT+'martini_n.jpg'),.6,.4,'NIEUW JAAR',[[('Proost op',0)],[('2027.',1)]],132,'WE ZIJN TERUG',top=.12,s=.5,ytext=1060)
+T['preview']=still(unred(SR+'green_ui.png',OUT+'green_n.png',sat=.22,val=.8),.5,.5,'GRATIS',[[('Zie je eigen ',0),('website.',1)]],92,'COMMENT PREVIEW',top=.12,s=.6,ytext=1170)
 mmk=fit(Image.open(A+'mw-mockup-mark-minkman-1-7.jpg').convert('RGB'),.5,.7); d=ImageDraw.Draw(mmk)
 label(d,'ECHT WERK · MARK MINKMAN',INK,BORD); y=hook(d,190,[[('Een chef met',0)],[('een ',0),('eigen',1),(' smaak.',0)]],96,INK); mark(d,(90,80,70)); T['mark']=grain(mmk,3)
 T['kerst']=fit(Image.open('/home/user/MediaWow-/instagram/account-2027/reels/kerst-2026-cover.jpg').convert('RGB'),.5,.45)
