@@ -132,3 +132,4 @@ Vuistregel: de kijker weet ná de post *dat* het kan en *waarom* het ertoe doet,
 Nieuwe stijl en plan: `account-2027/PLAN.md`.
 
 - **Geen eigen studio** (24 dec): Mariska heeft geen studio of kantoorpand. Schrijf "mijn eigen bedrijf" of "MediaWow", nooit "mijn studio".
+- **Muziek (25 dec):** gegenereerde muziek vindt Mariska niet mooi ("kut muziek"). Lever reels vanaf nu óók zonder muziek aan, zodat zij zelf een nummer uit de Instagram-bibliotheek kiest (trending audio helpt ook het bereik). Plan niets met eigen muziek in zonder dat zij het geluid gehoord en goedgekeurd heeft.
