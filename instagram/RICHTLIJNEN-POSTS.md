@@ -133,3 +133,9 @@ Nieuwe stijl en plan: `account-2027/PLAN.md`.
 
 - **Geen eigen studio** (24 dec): Mariska heeft geen studio of kantoorpand. Schrijf "mijn eigen bedrijf" of "MediaWow", nooit "mijn studio".
 - **Muziek (25 dec):** gegenereerde muziek vindt Mariska niet mooi ("kut muziek"). Lever reels vanaf nu óók zonder muziek aan, zodat zij zelf een nummer uit de Instagram-bibliotheek kiest (trending audio helpt ook het bereik). Plan niets met eigen muziek in zonder dat zij het geluid gehoord en goedgekeurd heeft.
+
+## Feedback 25 dec (hard regels)
+- **Elke eigen foto van Mariska max. 1x per 9 posts.** Bankfoto is gebruikt voor kerst → niet meer in januari. Nu beschikbaar: laptop-zw, kantoor (elk 1x). Meer foto's volgen later.
+- **Tekst achter een persoon moet leesbaar blijven.** Groot woord boven/naast het hoofd, nooit grotendeels verstopt.
+- **"Stop met dat pdf-menu" (sfeerbeeld met menu) is afgekeurd.** Niet gebruiken.
+- Gegenereerde AI-sfeerbeelden (oud kerststilleven, menu) vindt ze ouderwets/lelijk. Liever echte foto's: eigen werk, eigen foto's, of de bordeaux fotoset in assets/bordeaux.
