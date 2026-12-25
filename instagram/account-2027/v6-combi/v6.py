@@ -72,8 +72,9 @@ def unred(path,out,sat=.28,val=.92):
     o=o*np.array([0.93,0.97,1.03])  # warm bruin i.p.v. grijs
     cv2.imwrite(out,np.clip(o,0,255).astype(np.uint8)); return out
 T={}
-T['verhaal']=cover_tile(A+'foto-laptop-zw.jpg',SR+'cut_bw.png',.5,.3,'NU.',350,60,(236,232,224),'MIJN VERHAAL',[[('2020: L’Oréal.',0)],[('2026: ',0),('mijn eigen bedrijf.',1)]],96,'VAN ZIJ-INSTROMER NAAR EIGEN ZAAK',bw=True,bigx=575)
-T['jaar']=cover_tile(A+'foto-kantoor.jpg',SR+'cut_kantoor.png',.5,.12,'2026',190,140,(236,228,214),'JAAROVERZICHT',[[('Wat dit jaar',0)],[('me ',0),('leerde.',1)]],108,'DRIE LESSEN ALS ONDERNEMER',dark=.1,bigx=70)
+T['verhaal']=still(A+'canva/foto-157.jpg',.5,.5,'MIJN VERHAAL',[[('2020: L’Oréal.',0)],[('2026: ',0),('mijn eigen bedrijf.',1)]],92,'VAN ZIJ-INSTROMER NAAR EIGEN ZAAK',top=.1,s=.4,ytext=1060)
+pr=Image.open(A+'portrait.png').convert('RGB').resize((1152,1440),Image.LANCZOS).filter(ImageFilter.UnsharpMask(2,60,2)); pa=np.array(pr).astype(np.float32); gg=np.linspace(0,1,pa.shape[0])[:,None,None]; pa*=1-np.clip((gg-.62)/.2,0,1)*0.62; Image.fromarray(pa.astype(np.uint8)).save(OUT+'portrait_up.jpg',quality=95)
+T['jaar']=still(OUT+'portrait_up.jpg',.5,.5,'JAAROVERZICHT',[[('Wat dit jaar',0)],[('me ',0),('leerde.',1)]],112,'DRIE LESSEN ALS ONDERNEMER',top=.1,s=.4,ytext=1080)
 pimg=phone_chat(); pimg.save(OUT+'tas_chat.png'); unred(OUT+'tas_chat.png',OUT+'tas_chat_n.png')
 T['ai']=still(OUT+'tas_chat_n.png',.5,.35,'AI · NU',[[('Je klant googelt',0)],[('niet meer.',0)],[('Ze vraagt het',0)],[('aan ',0),('AI.',1)]],82,'STAAT JOUW ZAAK ERBIJ?',top=.42,s=.75,ytext=200)
 T['krant']=still(B+'krant-stoel.jpg',.5,.5,'STELLING',[[('Niemand leest',0)],[('je ',0),('website.',1)]],112,'ZE SCANNEN 3 SECONDEN',top=.40,s=.55,ytext=200)
