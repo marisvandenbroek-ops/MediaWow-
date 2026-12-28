@@ -23,7 +23,7 @@ lg=Image.open(A+'logo-zwart.png').convert('RGBA'); lw=300; lg=lg.resize((lw,int(
 d.text((144,152),'WEBSITE LATEN MAKEN',font=F('Inter-Medium.otf',36),fill=MUT)
 d.text((144,280),'Een website waar je',font=F('InterDisplay-SemiBold.otf',128),fill=INK)
 d.text((144,420),'trots op bent.',font=F('InterDisplay-SemiBold.otf',128),fill=INK)
-d.text((W//2,2205),'Website voor Mark Minkman, culinair concept',font=F('Inter-Regular.otf',30),fill=MUT,anchor='mm')
+d.text((144,600),'Zoals deze voor chef Mark Minkman.',font=F('Inter-Regular.otf',40),fill=MUT)
 # onder
 y=2330
 d.text((144,y),'“Een geweldige website gebouwd.',font=F('InterDisplay-Medium.otf',52),fill=INK)
