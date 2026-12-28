@@ -1406,4 +1406,21 @@ reset role;
 select t_ok((select cao_status = 'vakkracht' from employee_private where employee_id = 'a0000000-0000-0000-0000-000000000003'), 'update 86: medewerker kan dit niet zelf wijzigen');
 update employee_private set cao_status = null where employee_id = 'a0000000-0000-0000-0000-000000000003';
 set role authenticated;
+\echo == Update 87: beginnummer facturen instelbaar
+reset role;
+select t_ok((select invoice_start = 1007 from settings where id = 1), 'update 87: standaard 1007');
+select t_fails($$update settings set invoice_start = 0 where id = 1$$, 'update 87: nummer 0 geweigerd');
+update settings set invoice_start = 1020 where id = 1;
+insert into invoices (id, klant, lines) values ('71000000-0000-0000-0000-000000000087', 'Teller', '[{"n":"Diner","q":1,"p":10,"b":9}]');
+insert into invoices (id, klant, lines) values ('71000000-0000-0000-0000-000000000088', 'Teller 2', '[{"n":"Diner","q":1,"p":10,"b":9}]');
+set role authenticated; select as_user(1);
+select t_ok(finalize_invoice('71000000-0000-0000-0000-000000000087') = 1020, 'update 87: volgende factuur krijgt het ingestelde nummer');
+reset role; update settings set invoice_start = 1008 where id = 1; set role authenticated; select as_user(1);
+select t_ok(finalize_invoice('71000000-0000-0000-0000-000000000088') = 1021, 'update 87: teller te laag gezet: nooit een bestaand nummer, gewoon doortellen');
+select as_user(3);
+update settings set invoice_start = 5000 where id = 1;
+reset role;
+select t_ok((select invoice_start = 1008 from settings where id = 1), 'update 87: medewerker kan de teller niet wijzigen');
+update settings set invoice_start = 1007 where id = 1;
+set role authenticated;
 \echo 'ALLE DATABASETESTS GESLAAGD'

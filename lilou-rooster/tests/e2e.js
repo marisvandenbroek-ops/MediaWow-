@@ -2420,6 +2420,36 @@ async function test(name, fn) {
     await ctx.close(); pages.splice(pages.indexOf(p), 1);
   });
 
+  await test('directie zet het volgende factuurnummer; een gebruikt nummer kan niet opnieuw (ook in het Engels)', async () => {
+    const ctx = await browser.newContext({ viewport: { width: 1360, height: 900 }, locale: 'nl-NL', timezoneId: 'Europe/Amsterdam' }); const p = watch(await ctx.newPage());
+    await fresh(p, '#directie'); await login(p, 'Mark');
+    await tab(p, 'offertes'); await p.click('[data-offnrset]'); await p.waitForSelector('dialog[open] [name=invoice_start]');
+    assert.strictEqual(await p.inputValue('dialog[open] [name=invoice_start]'), '1007');
+    await p.fill('dialog[open] [name=invoice_start]', '1010'); await p.click('dialog[open] button[value=save]'); await p.waitForTimeout(500);
+    const L = [{ n: 'Diner', q: 2, p: 50, b: 9 }];
+    const nrs = await p.evaluate(async L => { const st = window.__rooster.store; const a = await st.saveInvoice({ klant: 'Klant A', lines: L }); const n1 = await st.finalizeInvoice(a.id);
+      await st.saveSettings({ invoice_start: 1002 }); const b = await st.saveInvoice({ klant: 'Klant B', lines: L }); return [n1, await st.finalizeInvoice(b.id)]; }, L);
+    assert.deepStrictEqual(nrs, [1010, 1011], 'eerst het ingestelde nummer, daarna doortellen, ook als de teller te laag staat');
+    await tab(p, 'planning'); await tab(p, 'offertes'); await p.click('[data-offnrset]'); await p.waitForSelector('dialog[open] [name=invoice_start]');
+    assert.strictEqual(await p.inputValue('dialog[open] [name=invoice_start]'), '1012');
+    await p.evaluate(() => { const i = document.querySelector('dialog[open] [name=invoice_start]'); i.removeAttribute('min'); i.value = '1010'; });
+    await p.click('dialog[open] button[value=save]'); await p.waitForTimeout(400);
+    assert.match(await p.locator('body').innerText(), /Nummer 1010 is al gebruikt/);
+    await p.evaluate(() => localStorage.setItem('lilou-lang', 'en')); await p.reload(); await p.waitForSelector('#view > *', { state: 'attached' }); await p.evaluate(() => document.querySelectorAll('dialog[open]').forEach(d => d.close()));
+    await tab(p, 'offertes'); await p.click('[data-offnrset]'); await p.waitForSelector('dialog[open] [name=invoice_start]');
+    const txt = await p.locator('dialog[open]').innerText(); assert.match(txt, /Next invoice gets number/); assert.match(txt, /Highest number in the app: 1011/); assert.ok(!/Hoogste|Volgende/.test(txt), txt);
+    await ctx.close(); pages.splice(pages.indexOf(p), 1);
+  });
+  await test('shiftleader ziet de knop Factuurnummer niet', async () => {
+    const ctx = await browser.newContext({ viewport: { width: 1360, height: 900 }, locale: 'nl-NL', timezoneId: 'Europe/Amsterdam' }); const p = watch(await ctx.newPage());
+    await fresh(p, '#directie'); await login(p, 'Mariska'); await tab(p, 'offertes');
+    assert.strictEqual(await p.locator('[data-offnrset]').count(), 1, 'directie ziet de knop');
+    await p.evaluate(() => { const k = Object.keys(localStorage).find(x => x.startsWith('lilou-rooster-demo-')); const db = JSON.parse(localStorage.getItem(k)); db.employees.find(x => x.name.startsWith('Mariska')).role = 'planner'; localStorage.setItem(k, JSON.stringify(db)); });
+    await p.reload(); await p.waitForSelector('#view > *', { state: 'attached' }); await p.evaluate(() => document.querySelectorAll('dialog[open]').forEach(d => d.close())); await tab(p, 'offertes');
+    assert.strictEqual(await p.locator('[data-offnrset]').count(), 0, 'shiftleader ziet de knop niet');
+    await ctx.close(); pages.splice(pages.indexOf(p), 1);
+  });
+
   await test('geen JavaScript-fouten', async () => assert.deepStrictEqual(errors, []));
   await browser.close(); server.close();
   console.log(`\n${passed} tests geslaagd${process.exitCode ? ', maar er zijn FOUTEN' : ''}`);

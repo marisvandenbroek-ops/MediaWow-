@@ -486,7 +486,7 @@ function demoStore() {
       if (o.status !== 'concept') throw new Error(`Deze factuur is al definitief (nummer ${o.nr}).`);
       if (!String(o.klant || '').trim()) throw new Error('Vul eerst in voor wie de factuur is.');
       if (!o.lines.some(l => l.h == null && l.n)) throw new Error('Zet eerst minstens één regel op de factuur.');
-      o.nr = Math.max(1006, ...db.invoices.map(x => x.nr || 0)) + 1; o.status = 'definitief'; o.finalized_at = new Date().toISOString(); o.finalized_by = mem; o.vervaldatum ||= offPlus(o.datum, 14);
+      o.nr = Math.max(Number(db.settings.invoice_start) || 1007, Math.max(0, ...db.invoices.map(x => x.nr || 0)) + 1); o.status = 'definitief'; o.finalized_at = new Date().toISOString(); o.finalized_by = mem; o.vervaldatum ||= offPlus(o.datum, 14);
       save(); return o.nr;
     },
     async setInvoicePaid(id, paid) {
@@ -7078,7 +7078,7 @@ async function viewClockMgr(el) {
 
 /* ================= Offertes & facturen ================= */
 // Shiftleaders en de directie maken offertes en facturen in Lilou-opmaak (A4, pdf via afdrukken).
-// Factuurnummers deelt de database uit bij 'Definitief maken' (doorlopend vanaf 1007); daarna ligt de factuur vast.
+// Factuurnummers deelt de database uit bij 'Definitief maken' (doorlopend vanaf het ingestelde beginnummer); daarna ligt de factuur vast.
 const OFF_PRESETS0 = [['Menu Lilou 3 gangen', 58, 9], ['Brood & boter', 6.5, 9], ['Pata Negra', 18, 9], ['Open keuken', 7, 9], ['Friandises', 18, 9], ['Koffie / thee', 3.95, 9], ['Water groot (fles)', 6, 9], ['Glas champagne Rothschild', 21, 21]];
 const OFF_VW = 'Deze offerte is geldig tot de genoemde datum. Alle prijzen zijn inclusief btw. Dranken die niet in deze offerte staan, worden achteraf berekend op basis van verbruik. Het definitieve aantal gasten ontvangen wij graag uiterlijk drie dagen van tevoren.\nU kunt deze offerte bevestigen door hem ondertekend terug te sturen naar info@lilou-ede.nl.';
 const OFF_QF = ['klant', 'tav', 'adres', 'pc', 'mail', 'datum', 'geldig', 'event_date', 'tijd', 'gasten', 'ruimte', 'contact', 'voorwaarden', 'lines'];
@@ -7227,6 +7227,24 @@ function offPreviewDialog(kind, d) {
 }
 
 // ---------- vaste regels (directie) ----------
+// Volgende factuurnummer: de directie zet de teller vooruit als er buiten de app een factuur is gemaakt. Een nummer dat al bestaat kan nooit opnieuw.
+async function offNumberDialog(after) {
+  const [st, inv] = await Promise.all([store.settings(), store.invoices()]);
+  const used = Math.max(0, ...inv.map(i => i.nr || 0)), next = Math.max(Number(st.invoice_start) || 1007, used + 1);
+  openDialog('Factuurnummer', `<p class="hint">De app deelt factuurnummers uit op volgorde, zonder dubbele nummers. Is er buiten de app een factuur gemaakt? Zet de teller dan hier vooruit.</p>
+    <label class="field">Volgende factuur krijgt nummer<input name="invoice_start" type="number" inputmode="numeric" min="${used + 1}" max="9999999" step="1" value="${next}" required></label>
+    <p class="hint">${used ? `Hoogste nummer in de app: ${used}. Lager dan ${used + 1} kan niet.` : 'Er is in de app nog geen definitieve factuur.'}</p>
+    <div class="dlg-foot"><button type="button" class="btn" data-close>Annuleren</button><button class="btn primary" value="save">Opslaan</button></div>`,
+    { async onSubmit(fd) {
+      const n = Number(fd.get('invoice_start'));
+      if (!Number.isInteger(n) || n < 1 || n > 9999999) throw new Error('Vul een heel nummer in.');
+      if (n <= used) throw new Error(`Nummer ${n} is al gebruikt. Het volgende nummer is minimaal ${used + 1}.`);
+      await store.saveSettings({ invoice_start: n });
+      toast(`Volgende factuur krijgt nummer ${n}`);
+      if (after) after();
+    } });
+}
+document.addEventListener('click', ev => { if (ev.target.closest('[data-offnrset]') && isMgr()) offNumberDialog(S.view === 'offertes' ? rerender : null); });
 async function offPresetsDialog(after) {
   const list = (await store.quotePresets()).map(p => ({ ...p }));
   const row = p => `<div class="off-prow"><label class="field">Omschrijving<input name="name" maxlength="80" value="${esc(p.name || '')}" required data-noi18n></label><label class="field">Prijs incl. btw<input name="price" inputmode="decimal" value="${p.price != null ? esc(String(p.price).replace('.', ',')) : ''}" required></label><label class="field">Btw<select name="vat"><option value="9" ${+p.vat !== 21 ? 'selected' : ''}>9%</option><option value="21" ${+p.vat === 21 ? 'selected' : ''}>21%</option></select></label><input type="hidden" name="id" value="${esc(p.id || '')}"><button type="button" class="btn ghost sm" data-prdel aria-label="Regel verwijderen">✕</button></div>`;
@@ -7334,7 +7352,7 @@ async function viewOffertes(el) {
       <div class="off-new"><button type="button" class="btn primary" data-offnew="q">+ Nieuwe offerte</button><button type="button" class="btn" data-offnew="i">+ Nieuwe factuur</button></div></div>
     <div class="off-bar"><div class="seg" role="group" aria-label="Onderdeel">
       <button type="button" class="${isQ ? 'on' : ''}" data-offtab="q">Offertes</button><button type="button" class="${isI ? 'on' : ''}" data-offtab="i">Facturen${openInv.length ? ` <span class="off-n">${openInv.length}</span>` : ''}</button>${isMgr() ? `<button type="button" class="${F.tab === 'o' ? 'on' : ''}" data-offtab="o">Overzicht</button>` : ''}
-    </div>${isMgr() ? '<button type="button" class="btn ghost sm" data-offpresets>Vaste regels</button>' : ''}</div>
+    </div>${isMgr() ? '<span class="off-mgr"><button type="button" class="btn ghost sm" data-offnrset>Factuurnummer</button><button type="button" class="btn ghost sm" data-offpresets>Vaste regels</button></span>' : ''}</div>
     ${body}`;
   el.onclick = async ev => {
     const tab = ev.target.closest('[data-offtab]'); if (tab) { Object.assign(F, { tab: tab.dataset.offtab, st: '', mon: '', by: '', q: '' }); return rerender(); }
@@ -7962,6 +7980,7 @@ Object.assign(EN, {
   'Periode verwijderen': 'Delete period', 'Verlof goedgekeurd': 'Time off approved', 'Soort diploma': 'Type of certificate', 'Geldig tot (leeg = verloopt niet)': 'Valid until (empty = does not expire)',
   'Niet overgenomen': 'Not accepted', 'Noodcontact': 'Emergency contact', 'Noodcontact:': 'Emergency contact:', 'telefoonlijst': 'phone list', 'Allergenen:': 'Allergens:',
   'Vakkracht volgens de cao': 'Skilled worker under the collective agreement', 'Nog niet ingevuld': 'Not filled in yet', 'Vakkracht': 'Skilled worker', 'Geen vakkracht': 'Not a skilled worker', 'vakkracht': 'skilled', 'geen vakkracht': 'not skilled', 'Vakkracht (cao)': 'Skilled worker (cao)', 'Vakkracht: 18 jaar of ouder, met vakdiploma of genoeg ervaring in de functie (in ieder geval na 1.976 uur). Dit bepaalt het cao-loon en staat in het contract.': 'Skilled worker: 18 or older, with a trade diploma or enough experience in the job (in any case after 1,976 hours). This sets the collective-agreement wage and is stated in the contract.', 'Onder de 18 kan iemand volgens de cao geen vakkracht zijn.': 'Under 18 nobody can be a skilled worker under the collective agreement.',
+  'Factuurnummer': 'Invoice number', 'De app deelt factuurnummers uit op volgorde, zonder dubbele nummers. Is er buiten de app een factuur gemaakt? Zet de teller dan hier vooruit.': 'The app hands out invoice numbers in order, without duplicates. Was an invoice made outside the app? Then move the counter forward here.', 'Volgende factuur krijgt nummer': 'Next invoice gets number', 'Er is in de app nog geen definitieve factuur.': 'There is no final invoice in the app yet.', 'Vul een heel nummer in.': 'Enter a whole number.',
   'Snelkeuze': 'Quick pick', 'Begin': 'Start', 'Brand:': 'Fire:', 'Gaslucht': 'Gas smell', 'Gaslucht:': 'Gas smell:', 'Afvinken': 'Tick off', 'Verlofuren': 'Time-off hours', 'Uurloon': 'Hourly wage', 'Loon': 'Wage',
   "Diploma's laden…": 'Loading certificates…', '📍 Werklocatie (gps)': '📍 Work location (GPS)', 'Geklokt': 'Clocked', 'werklocatie': 'work location',
   'bv. Anna': 'e.g. Anna', 'bv. Mark': 'e.g. Mark', 'bv. moeder': 'e.g. mother', 'bv. Kerstavond': 'e.g. Christmas Eve', 'bv. kippendij': 'e.g. chicken thigh', 'bv. Opening bediening': 'e.g. Floor opening',
@@ -8002,6 +8021,7 @@ const EN_FN = [
   k => { const m = k.match(/^(.+) · Mijn profiel$/); return m && (isPos(m[1]) || EN[m[1]]) ? `${EN[m[1]] ?? m[1]} · My profile` : null; },
 ];
 EN_RX.push(
+  [/^Hoogste nummer in de app: (\d+)\. Lager dan (\d+) kan niet\.$/, 'Highest number in the app: $1. Lower than $2 is not possible.'], [/^Nummer (\d+) is al gebruikt\. Het volgende nummer is minimaal (\d+)\.$/, 'Number $1 has already been used. The next number is at least $2.'], [/^Volgende factuur krijgt nummer (\d+)$/, 'Next invoice gets number $1'],
   [/^Verlof (.+?): (.+?) meegenomen uit (.+?) \+ (.+?) recht \(naar rato, in dienst sinds (.+?)\) − (.+?) opgenomen =$/, 'Time off $1: $2 carried over from $3 + $4 entitlement (pro rata, employed since $5) − $6 taken ='],
   [/^Tijd voor tijd t\/m (.+?):$/, (m, d) => `Time off in lieu up to ${enDate(d)}:`],
   [/^Verlof (−?\d[\d,.]*\su(?:\s\d+\smin)?|−?\d+\smin)(?: · Tijd voor tijd (.+))?$/, (m, a, b) => `Time off ${tr1(a) ?? a}` + (b ? ` · In lieu ${tr1(b) ?? b.replace(/\su\b/, ' h')}` : '')],
