@@ -18,7 +18,7 @@ def txt(im,lines,col=(250,248,244),pos='bl',size=30):
         d.text((x,y0+i*lh),l,font=f,fill=col)
     return im
 T={}
-T['hak']=txt(grade(crop(S+'mb-4-hak.jpg')),['Je website neemt op.','Ook als jij dat niet doet.'],(30,28,26),'tl')
+T['hak']=grade(crop(S+'mb-4-hak.jpg'))
 T['stoel']=grade(crop(S+'env-leren-stoel.jpg',.5,.6))
 p=grade(crop(S+'env-pumps.jpg',.5,.45),.85); d=ImageDraw.Draw(p)
 lg=Image.open(A+'logo-zwart.png').convert('RGBA'); lg=lg.resize((330,int(lg.height*330/lg.width)),Image.LANCZOS)
