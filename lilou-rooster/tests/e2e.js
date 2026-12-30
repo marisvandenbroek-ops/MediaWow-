@@ -2450,6 +2450,29 @@ async function test(name, fn) {
     await ctx.close(); pages.splice(pages.indexOf(p), 1);
   });
 
+  await test('directie ziet het verlofoverzicht: recht, opgenomen, aangevraagd en nog over, plus al het verlof (ook in het Engels); shiftleader niet', async () => {
+    const ctx = await browser.newContext({ viewport: { width: 1360, height: 900 }, locale: 'nl-NL', timezoneId: 'Europe/Amsterdam' }); const p = watch(await ctx.newPage());
+    await fresh(p, '#directie'); await login(p, 'Mark');
+    const y = new Date().getFullYear();
+    await setDemoDb(p, `const m = db.employees.find(e => e.name.startsWith('Mehmet')); db.private ||= {}; db.private[m.id] = { ...(db.private[m.id] || { employee_id: m.id }), leave_hours_year: 100, leave_opening: 10, leave_year: ${y} };
+      db.requests = db.requests.filter(r => r.employee_id !== m.id);
+      db.requests.push({ id: 'lv1', employee_id: m.id, type: 'vakantie', start_date: '${y}-03-02', end_date: '${y}-03-06', status: 'approved', leave_hours: 24, note: '', created_at: '${y}-01-15T10:00:00.000Z' }, { id: 'lv2', employee_id: m.id, type: 'vrij', start_date: '${y}-12-31', end_date: '${y}-12-31', status: 'pending', note: '', created_at: '${y}-02-01T10:00:00.000Z' });`);
+    await p.reload(); await p.waitForSelector('#view > *', { state: 'attached' }); await p.evaluate(() => document.querySelectorAll('dialog[open]').forEach(d => d.close()));
+    await tab(p, 'aanvragen'); await p.click('[data-f=saldo]'); await p.waitForSelector('table.list');
+    const row = (await p.locator('table.list >> nth=0').locator('tr', { hasText: 'Mehmet' }).innerText()).replace(/\s+/g, ' ');
+    assert.match(row, /110 u 24 u 1 86 u/, row);
+    const all = (await p.locator('table.list >> nth=1').innerText()).replace(/\s+/g, ' '); assert.match(all, /Mehmet[^]*24 u[^]*Goedgekeurd/); assert.match(all, /aangevraagd op/i); assert.match(all, /15 jan/, all); assert.match(all, /Mehmet[^]*Openstaand/, all);
+    await p.click(`[data-lvyear="${y + 1}"]`); await p.waitForTimeout(400); assert.match(await p.locator('#view').innerText(), new RegExp('Al het verlof in ' + (y + 1)));
+    await p.evaluate(() => localStorage.setItem('lilou-lang', 'en')); await p.reload(); await p.waitForSelector('#view > *', { state: 'attached' }); await p.evaluate(() => document.querySelectorAll('dialog[open]').forEach(d => d.close()));
+    await tab(p, 'aanvragen'); await p.click('[data-f=saldo]'); await p.waitForSelector('table.list');
+    const en = await p.locator('#view').innerText(); assert.match(en, /Time-off overview/); assert.match(en, /All time off in/); assert.ok(!/Nog over|Opgenomen|Verlofoverzicht|Al het verlof/.test(en), 'geen Nederlands meer');
+    await p.evaluate(() => localStorage.setItem('lilou-lang', 'nl'));
+    await p.evaluate(() => { const k = Object.keys(localStorage).find(x => x.startsWith('lilou-rooster-demo-')); const db = JSON.parse(localStorage.getItem(k)); db.employees.find(x => x.name.startsWith('Mark')).role = 'planner'; localStorage.setItem(k, JSON.stringify(db)); });
+    await p.reload(); await p.waitForSelector('#view > *', { state: 'attached' }); await p.evaluate(() => document.querySelectorAll('dialog[open]').forEach(d => d.close())); await tab(p, 'aanvragen');
+    assert.strictEqual(await p.locator('[data-f=saldo]').count(), 0, 'shiftleader ziet geen verlofoverzicht'); assert.strictEqual(await p.locator('table.list').count(), 0);
+    await ctx.close(); pages.splice(pages.indexOf(p), 1);
+  });
+
   await test('geen JavaScript-fouten', async () => assert.deepStrictEqual(errors, []));
   await browser.close(); server.close();
   console.log(`\n${passed} tests geslaagd${process.exitCode ? ', maar er zijn FOUTEN' : ''}`);

@@ -5139,6 +5139,34 @@ async function viewRequestsMgr(el) {
   return viewLeaveMgr(el);
 }
 
+// Verlofoverzicht (alleen directie): per medewerker recht, opgenomen, aangevraagd en wat er nog over is, plus al het verlof van dat jaar.
+async function leaveOverviewHTML(emps, privs, reqs) {
+  const now = new Date().getFullYear(), year = [now, now + 1].includes(S.lvYear) ? S.lvYear : now;
+  if (year !== now) await loadWorked(emps, Object.values(privs)).catch(() => {});
+  const tvt = {}, tvtFrom = emps.filter(e => teamGrp(e) === 'vast' && e.contract_start && e.active !== false).map(e => e.contract_start).sort()[0], tvtTo = tvtEnd();
+  if (tvtFrom && tvtFrom <= tvtTo) {
+    const [tEnts, tShifts, tSt] = await Promise.all([store.entries(tvtFrom, tvtTo), store.shifts(iso(addDays(parse(tvtFrom), -1)), tvtTo), store.settings()]).catch(() => [null]);
+    if (tEnts) emps.forEach(e => { const b = tvtBalance(e, privs[e.id], tEnts, tShifts, reqs, tSt, tvtTo); if (b) tvt[e.id] = b; });
+  }
+  const isLv = r => (r.type === 'vakantie' || r.type === 'vrij') && r.start_date.slice(0, 4) === String(year);
+  const act = emps.filter(e => e.active !== false);
+  const rows = [['vast', 'Vast team'], ['part', 'Parttimers'], ['dir', 'Directie']].map(([g, gl]) => {
+    const ge = act.filter(e => teamGrp(e) === g); if (!ge.length) return '';
+    return `<tr class="grp"><th colspan="6">${gl}</th></tr>` + ge.map(e => {
+      const b = leaveBalance(e, privs[e.id], reqs, year), has = b.entitlement || b.opening || b.used, tv = tvt[e.id] ? signH(tvt[e.id].saldo) : '';
+      return `<tr><td><div class="namecell"><span class="dot" style="background:${esc(e.color || COLORS[0])}"></span><span class="nm" data-noi18n>${esc(e.name)}</span></div>${tv ? `<small class="show-sm muted">Tijd voor tijd ${tv}</small>` : ''}${b.pending ? `<small class="show-sm muted">${b.pending} aangevraagd</small>` : ''}</td>
+        <td class="num hide-sm">${has ? fmtH(b.opening + b.entitlement) : '—'}</td><td class="num">${b.used ? fmtH(b.used) : '—'}</td>
+        <td class="num hide-sm">${b.pending ? `<span class="pill warn">${b.pending}</span>` : '—'}</td><td class="num"><strong>${has ? (b.rest < 0 ? '−' : '') + fmtH(Math.abs(b.rest)) : '—'}</strong></td><td class="num hide-sm">${tv || '—'}</td></tr>`;
+    }).join('');
+  }).join('');
+  const byId = Object.fromEntries(emps.map(e => [e.id, e]));
+  const lv = reqs.filter(isLv).sort((a, b) => a.start_date.localeCompare(b.start_date));
+  return `<div class="toolbar"><div class="seg" role="group" aria-label="Jaar">${[now, now + 1].map(y => `<button type="button" class="${y === year ? 'on' : ''}" data-lvyear="${y}">${y}</button>`).join('')}</div></div>
+    <div class="card" style="padding:0;overflow-x:auto"><table class="list"><thead><tr><th>Medewerker</th><th class="num hide-sm">Recht ${year}</th><th class="num">Opgenomen</th><th class="num hide-sm">Aangevraagd</th><th class="num">Nog over</th><th class="num hide-sm">Tijd voor tijd</th></tr></thead><tbody>${rows}</tbody></table></div>
+    <p class="hint" style="margin-top:10px">Recht = verlofuren van dit jaar plus wat is meegenomen uit het vorige jaar. Opgenomen = goedgekeurd verlof. Aangevraagd = aantal aanvragen dat nog op jouw antwoord wacht. Het saldo zelf pas je aan bij Team, in het venster van de medewerker.</p>
+    <h2 style="margin:24px 0 10px">Al het verlof in ${year}</h2>
+    ${lv.length ? `<div class="card" style="padding:0;overflow-x:auto"><table class="list"><thead><tr><th>Medewerker</th><th>Wanneer</th><th class="hide-sm">Aangevraagd op</th><th class="num">Uren</th><th class="hide-sm">Status</th></tr></thead><tbody>${lv.map(r => `<tr><td><span data-noi18n>${esc(byId[r.employee_id]?.name || 'Onbekend')}</span><small class="show-sm"><span class="status ${r.status}">${STATUS[r.status]}</span></small></td><td>${reqDates(r)}${r.created_at ? `<small class="show-sm muted">Aangevraagd op ${fmtShort(iso(new Date(r.created_at)))}</small>` : ''}</td><td class="hide-sm">${r.created_at ? fmtShort(iso(new Date(r.created_at))) + ' ' + new Date(r.created_at).getFullYear() : '—'}</td><td class="num">${r.status === 'approved' && r.leave_hours ? fmtH(Number(r.leave_hours)) : '—'}</td><td class="hide-sm"><span class="status ${r.status}">${STATUS[r.status]}</span></td></tr>`).join('')}</tbody></table></div>` : `<div class="card empty">Nog geen verlof aangevraagd in ${year}.</div>`}`;
+}
 async function viewLeaveMgr(el) {
   const [reqs, emps, privList] = await Promise.all([store.requests(), store.employees(), store.privates()]);
   if (isMgr()) await loadWorked(emps, privList);   // opbouw per gewerkt uur: ook hier het echte tegoed
@@ -5157,8 +5185,8 @@ async function viewLeaveMgr(el) {
   el.innerHTML = `
     <div class="page-head"><div><h1>Aanvragen</h1><p>Verlof, ruilen, open diensten en beschikbaarheid van het team.</p></div></div>
     ${await reqTabsHTML()}
-    <div class="toolbar"><div class="filters"><button data-f="pending" class="${S.reqFilter === 'pending' ? 'active' : ''}">Openstaand (${pend.length + asks.length})</button><button data-f="all" class="${S.reqFilter === 'all' ? 'active' : ''}">Alle</button></div></div>
-    ${list.length ? `<div class="reqs">${list.map(r => {
+    <div class="toolbar"><div class="filters"><button data-f="pending" class="${S.reqFilter === 'pending' ? 'active' : ''}">Openstaand (${pend.length + asks.length})</button><button data-f="all" class="${S.reqFilter === 'all' ? 'active' : ''}">Alle</button>${isMgr() ? `<button data-f="saldo" class="${S.reqFilter === 'saldo' ? 'active' : ''}">Verlofoverzicht</button>` : ''}</div></div>
+    ${isMgr() && S.reqFilter === 'saldo' ? await leaveOverviewHTML(emps, privs, reqs) : list.length ? `<div class="reqs">${list.map(r => {
       const e = byId[r.employee_id] || { name: 'Onbekend' };
       const c = conflicts[r.id] || [];
       return `<article class="card req"><div class="req-head"><span class="dot" style="background:${esc(e.color || COLORS[0])};margin:0"></span><strong>${esc(e.name)}</strong><span class="badge">${esc(REQ[r.type])}</span><span class="status ${r.cancel_asked_at ? 'pending' : r.status}">${r.cancel_asked_at ? 'Intrekken gevraagd' : STATUS[r.status]}</span></div>
@@ -5177,6 +5205,7 @@ async function viewLeaveMgr(el) {
   el.onclick = async ev => {
     if (rtClick(ev)) return;
     const f = ev.target.closest('[data-f]'); if (f) { S.reqFilter = f.dataset.f; return rerender(); }
+    const ly = ev.target.closest('[data-lvyear]'); if (ly) { S.lvYear = Number(ly.dataset.lvyear); return rerender(); }
     const okB = ev.target.closest('[data-ok]'); if (okB) return approveRequest(reqs.find(x => x.id === okB.dataset.ok), { reqs, byId, privs, conflicts: conflicts[okB.dataset.ok] });
     const no = ev.target.closest('[data-no]'); if (no) return rejectRequest(no.dataset.no);
     const wd = ev.target.closest('[data-wd]');
@@ -7981,6 +8010,8 @@ Object.assign(EN, {
   'Niet overgenomen': 'Not accepted', 'Noodcontact': 'Emergency contact', 'Noodcontact:': 'Emergency contact:', 'telefoonlijst': 'phone list', 'Allergenen:': 'Allergens:',
   'Vakkracht volgens de cao': 'Skilled worker under the collective agreement', 'Nog niet ingevuld': 'Not filled in yet', 'Vakkracht': 'Skilled worker', 'Geen vakkracht': 'Not a skilled worker', 'vakkracht': 'skilled', 'geen vakkracht': 'not skilled', 'Vakkracht (cao)': 'Skilled worker (cao)', 'Vakkracht: 18 jaar of ouder, met vakdiploma of genoeg ervaring in de functie (in ieder geval na 1.976 uur). Dit bepaalt het cao-loon en staat in het contract.': 'Skilled worker: 18 or older, with a trade diploma or enough experience in the job (in any case after 1,976 hours). This sets the collective-agreement wage and is stated in the contract.', 'Onder de 18 kan iemand volgens de cao geen vakkracht zijn.': 'Under 18 nobody can be a skilled worker under the collective agreement.',
   'Factuurnummer': 'Invoice number', 'De app deelt factuurnummers uit op volgorde, zonder dubbele nummers. Is er buiten de app een factuur gemaakt? Zet de teller dan hier vooruit.': 'The app hands out invoice numbers in order, without duplicates. Was an invoice made outside the app? Then move the counter forward here.', 'Volgende factuur krijgt nummer': 'Next invoice gets number', 'Er is in de app nog geen definitieve factuur.': 'There is no final invoice in the app yet.', 'Vul een heel nummer in.': 'Enter a whole number.',
+  'Verlofoverzicht': 'Time-off overview', 'Opgenomen': 'Taken', 'Aangevraagd': 'Requested', 'Nog over': 'Left', 'Wanneer': 'When', 'Aangevraagd op': 'Requested on', 'Jaar': 'Year',
+  'Recht = verlofuren van dit jaar plus wat is meegenomen uit het vorige jaar. Opgenomen = goedgekeurd verlof. Aangevraagd = aantal aanvragen dat nog op jouw antwoord wacht. Het saldo zelf pas je aan bij Team, in het venster van de medewerker.': 'Entitlement = time-off hours for this year plus what was carried over from last year. Taken = approved time off. Requested = number of requests still waiting for your answer. You change the balance itself under Team, in the employee window.',
   'Snelkeuze': 'Quick pick', 'Begin': 'Start', 'Brand:': 'Fire:', 'Gaslucht': 'Gas smell', 'Gaslucht:': 'Gas smell:', 'Afvinken': 'Tick off', 'Verlofuren': 'Time-off hours', 'Uurloon': 'Hourly wage', 'Loon': 'Wage',
   "Diploma's laden…": 'Loading certificates…', '📍 Werklocatie (gps)': '📍 Work location (GPS)', 'Geklokt': 'Clocked', 'werklocatie': 'work location',
   'bv. Anna': 'e.g. Anna', 'bv. Mark': 'e.g. Mark', 'bv. moeder': 'e.g. mother', 'bv. Kerstavond': 'e.g. Christmas Eve', 'bv. kippendij': 'e.g. chicken thigh', 'bv. Opening bediening': 'e.g. Floor opening',
@@ -8021,6 +8052,9 @@ const EN_FN = [
   k => { const m = k.match(/^(.+) · Mijn profiel$/); return m && (isPos(m[1]) || EN[m[1]]) ? `${EN[m[1]] ?? m[1]} · My profile` : null; },
 ];
 EN_RX.push(
+  [/^(\d+) aangevraagd$/, '$1 requested'],
+  [/^Aangevraagd op (.+)$/, (m, d) => 'Requested on ' + d],
+  [/^Recht (\d{4})$/, 'Entitlement $1'], [/^Al het verlof in (\d{4})$/, 'All time off in $1'], [/^Nog geen verlof aangevraagd in (\d{4})\.$/, 'No time off requested in $1 yet.'],
   [/^Hoogste nummer in de app: (\d+)\. Lager dan (\d+) kan niet\.$/, 'Highest number in the app: $1. Lower than $2 is not possible.'], [/^Nummer (\d+) is al gebruikt\. Het volgende nummer is minimaal (\d+)\.$/, 'Number $1 has already been used. The next number is at least $2.'], [/^Volgende factuur krijgt nummer (\d+)$/, 'Next invoice gets number $1'],
   [/^Verlof (.+?): (.+?) meegenomen uit (.+?) \+ (.+?) recht \(naar rato, in dienst sinds (.+?)\) − (.+?) opgenomen =$/, 'Time off $1: $2 carried over from $3 + $4 entitlement (pro rata, employed since $5) − $6 taken ='],
   [/^Tijd voor tijd t\/m (.+?):$/, (m, d) => `Time off in lieu up to ${enDate(d)}:`],
